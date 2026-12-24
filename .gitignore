@@ -1,0 +1,51 @@
+# Bauergebnisse
+/out/
+/build/
+*.o
+*.a
+*.so
+*.so.*
+*.zip
+*.elf
+*.map
+
+# Vorschau-Ausgaben
+/preview/
+*.ppm
+
+# Niemals ins Repo: BMW-/QNX-Dateien und Fahrzeugdaten
+fs0.img
+*.img
+HmiMain
+dvd_dm642*.bin
+*.ifs
+CICVER/
+qnx*/
+QNX*/
+*.ncd
+*.NCD
+*.fa
+*.FA
+
+# Schlüssel, Zertifikate, Tokens
+*.pem
+*.key
+*.p7b
+*.pk8
+*.p12
+*.pfx
+*.crt
+id_*
+.env
+*.token
+
+# Logs (können Fahrzeugdaten enthalten)
+*.log
+*.TXT
+logs/
+
+# Editor/System
+.DS_Store
+*~
+*.swp
+__pycache__/
