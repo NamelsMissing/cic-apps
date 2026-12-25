@@ -14,6 +14,7 @@
 #include "../host.h"
 #include "../log.h"
 #include "../vdata.h"
+#include "../vdiag.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -125,6 +126,7 @@ static int run_script(const char *script, const char *out) {
         else if (str_eq(a, "long")) send(EV_BACK, 0);
         else if (str_eq(a, "tilt")) send(EV_TILT, str_eq(b, "up") ? TILT_UP : str_eq(b, "down") ? TILT_DOWN : str_eq(b, "left") ? TILT_LEFT : TILT_RIGHT);
         else if (str_eq(a, "scn")) { int s = scn_of(b); if (s >= 0) vdata_init(VSRC_SIM, s); }
+        else if (str_eq(a, "noxdrive")) vdiag_sim_reset(0);
         else if (str_eq(a, "shot")) {
             char path[512];
             shell_draw(&c);
@@ -186,6 +188,7 @@ int main(int argc, char **argv) {
         log_open(lp, 1 << 20);
     }
     vdata_init(src, scn);
+    vdiag_init(src == VSRC_SIM ? VDT_SIM : VDT_NONE);
     vdata_update(0);
     if (app && !app_find(app) && !str_eq(app, "launcher")) { fprintf(stderr, "cicsim: App %s unbekannt\n", app); return 2; }
     shell_init(app && !str_eq(app, "launcher") ? app_find(app) : 0, 0);

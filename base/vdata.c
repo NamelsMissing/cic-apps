@@ -184,17 +184,3 @@ void vdata_update(u32 now) {
         g_parked = 0;
     }
 }
-
-/* Beispiel-Fehler fuer die Vorschau; Codes und Texte sind erfunden, keine Fahrzeugdaten. */
-static const vfault k_sim_faults[] = {
-    {"DDE", "Motorsteuerung", 0x4A1B, "Beispiel: Ladedruck zu niedrig", 0},
-    {"FRM", "Fußraummodul", 0xA0B2, "Beispiel: Glühlampe Kennzeichen", 1},
-    {"CIC", "Car Information Computer", 0xE1C4, "Beispiel: MOST Botschaft fehlt", 0},
-    {"KOMBI", "Instrumentenkombination", 0xD90F, "", 0},
-};
-
-int vdata_faults(const vfault **list) {
-    if (g_src != VSRC_SIM) { *list = 0; return -1; }
-    *list = k_sim_faults;
-    return ARRAY_N(k_sim_faults);
-}

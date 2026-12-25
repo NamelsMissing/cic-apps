@@ -17,6 +17,7 @@
 #include "../host.h"
 #include "../log.h"
 #include "../vdata.h"
+#include "../vdiag.h"
 #include "knob_core.h"
 #include "screen_cic.h"
 #include <devctl.h>
@@ -87,6 +88,34 @@ static int as_read(void *ctx, kc_u32 addr, void *buf, kc_u32 n) {
     return r;
 }
 
+/* Schreiben in HmiMain: NUR 4 Bytes an eine Gate-Adresse aus gate_allowed (gefundene Reglerobjekte). */
+#define MAX_GATES 8
+static kc_u32 g_gates[MAX_GATES];
+static int g_ngates;
+
+static int gate_allowed(kc_u32 addr) {
+    int i;
+    for (i = 0; i < g_ngates; i++) if (g_gates[i] == addr) return 1;
+    return 0;
+}
+
+static int as_write(void *ctx, kc_u32 addr, const void *buf, kc_u32 n) {
+    as_ctx *a = (as_ctx *)ctx;
+    int r;
+    if (n != 4 || !gate_allowed(addr)) { log_line("FEHLER: Schreiben 0x%08x (%u Bytes) verweigert", addr, n); return -1; }
+    pthread_mutex_lock(&g_as_lock);
+    if (lseek(a->fd, (off_t)addr, SEEK_SET) == (off_t)-1) r = -1;
+    else r = (int)write(a->fd, buf, n);
+    pthread_mutex_unlock(&g_as_lock);
+    return r;
+}
+
+/* Zustand fuer --restore: "pid", dann je Zeile "gate wert" */
+#define KNOB_STATE "/tmp/cicapps/knob.state"
+static int g_hmi_pid;
+
+static void state_write(void);
+
 /* Prozess mit ausfuehrbarer Datei "HmiMain"; 0 keiner, -1 mehrere */
 static int find_hmi(kc_u32 *base) {
     DIR *d = opendir("/proc");
@@ -147,6 +176,7 @@ static kc_layout g_layout;
 static kc_ctrl g_ctrl[KC_MAX];
 static int g_nctrl;
 static volatile int g_knob_run, g_knob_err;
+static int g_keep_n;
 
 static void evq_put(const ev *e) {
     unsigned h = g_evh;
@@ -174,6 +204,17 @@ static void *knob_main(void *arg) {
     for (i = 0; i < KC_MAX; i++) knob_reset(&dec[i]);
     while (g_knob_run) {
         u32 now = host_ms();
+        if (g_mem.write && ++g_keep_n >= 20) { /* etwa alle 200 ms */
+            int changed = 0;
+            g_keep_n = 0;
+            for (i = 0; i < g_nctrl; i++) {
+                kc_u32 before = g_ctrl[i].saved;
+                int was = g_ctrl[i].muted;
+                if (kc_keep_muted(&g_mem, &g_ctrl[i]) != KC_OK) g_knob_err++;
+                if (before != g_ctrl[i].saved || was != g_ctrl[i].muted) changed = 1;
+            }
+            if (changed) state_write();
+        }
         for (i = 0; i < g_nctrl; i++) {
             ev out[4];
             int n, k;
@@ -218,6 +259,55 @@ static void load_manifest(void) {
     }
 }
 
+static void state_write(void) {
+    char buf[400];
+    int pos, i;
+    pos = fmt_s(buf, sizeof buf, "%d\n", g_hmi_pid);
+    for (i = 0; i < g_nctrl && pos < (int)sizeof buf - 40; i++)
+        if (g_ctrl[i].muted) pos += fmt_s(buf + pos, (int)sizeof buf - pos, "%u %u\n", g_ctrl[i].gate, g_ctrl[i].saved);
+    file_write_all(KNOB_STATE, buf, pos);
+}
+
+static void unmute_all(void) {
+    int i, bad = 0;
+    if (!g_mem.write) return;
+    for (i = 0; i < g_nctrl; i++) if (kc_unmute(&g_mem, &g_ctrl[i]) != KC_OK) bad++;
+    log_line("Knopf an HmiMain zurueck (%d Fehler)", bad);
+    if (!bad) unlink(KNOB_STATE);
+}
+
+/* nach Absturz: Gates aus KNOB_STATE zuruecksetzen (nur wenn HmiMain noch derselbe Prozess ist) */
+static int restore_knob(void) {
+    static char buf[400];
+    char *cur = buf, *line, path[40];
+    int pid, fd, bad = 0;
+    kc_u32 base = 0;
+    as_ctx as;
+    if (file_read_all(KNOB_STATE, buf, sizeof buf) <= 0) return 0;
+    line = line_next(&cur);
+    pid = line ? str_atoi(line) : 0;
+    if (pid <= 0 || find_hmi(&base) != pid) { unlink(KNOB_STATE); return 0; } /* HmiMain neu gestartet: nichts zu tun */
+    fmt_s(path, sizeof path, "/proc/%d/as", pid);
+    if ((fd = open(path, O_RDWR)) < 0) return 1;
+    as.fd = fd;
+    g_mem.ctx = &as;
+    g_mem.read = as_read;
+    g_mem.write = as_write;
+    while ((line = line_next(&cur)) != 0) {
+        kc_u32 gate = 0, val = 0;
+        char *s = line;
+        while (*s >= '0' && *s <= '9') gate = gate * 10 + (kc_u32)(*s++ - '0');
+        while (*s == ' ') s++;
+        while (*s >= '0' && *s <= '9') val = val * 10 + (kc_u32)(*s++ - '0');
+        if (!gate) continue;
+        if (g_ngates < MAX_GATES) g_gates[g_ngates++] = gate;
+        if (kc_restore_gate(&g_mem, gate, val) != KC_OK) bad++;
+    }
+    close(fd);
+    if (!bad) unlink(KNOB_STATE);
+    return bad ? 1 : 0;
+}
+
 static u32 g_fb[CIC_W * CIC_H];
 
 int main(int argc, char **argv) {
@@ -238,7 +328,8 @@ int main(int argc, char **argv) {
         else if (str_eq(argv[i], "--app") && i + 1 < argc) start = argv[++i];
         else if (str_eq(argv[i], "--restore")) {
             /* nach einem Absturz: HmiMains Ebene wieder zeigen (nur vom Stick-Skript bei unnormalem Ende) */
-            return scr_restore_hmi() == 0 ? 0 : 1;
+            int rk = restore_knob(), rs = scr_restore_hmi();
+            return rk == 0 && rs == 0 ? 0 : 1;
         }
     }
     fmt_s(g_appdir, sizeof g_appdir, "%s/CICAPPS", g_stick);
@@ -257,13 +348,17 @@ int main(int argc, char **argv) {
     log_line("Manifest: %d Apps", g_manifest.n);
     write_next(0);
     vdata_init(VSRC_NONE, 0);
+    vdiag_init(VDT_NONE); /* Diagnoseweg vom CIC aus noch nicht belegt */
 
     /* Drehknopf: HmiMain finden und Aufbau lesen (nur lesen) */
     pid = find_hmi(&base);
     if (pid <= 0) { log_line("HmiMain: %s - Ende", pid < 0 ? "mehrere" : "nicht gefunden"); kv_set(&g_info, "knob", "HmiMain nicht gefunden"); return 3; }
     log_line("HmiMain pid %d, Basis 0x%08x", pid, base);
     fmt_s(p, sizeof p, "/proc/%d/as", pid);
-    if ((fd = open(p, O_RDONLY)) < 0) { log_line("%s: errno %d - Ende", p, errno); return 3; }
+    g_hmi_pid = pid;
+    if ((fd = open(p, O_RDWR)) >= 0) g_mem.write = as_write; /* Stummschalten moeglich */
+    else if ((fd = open(p, O_RDONLY)) >= 0) log_line("%s nur lesbar: Knopf wird nicht stummgeschaltet", p);
+    else { log_line("%s: errno %d - Ende", p, errno); return 3; }
     as.fd = fd;
     g_mem.ctx = &as;
     g_mem.read = as_read;
@@ -283,9 +378,21 @@ int main(int argc, char **argv) {
     for (i = 0; i < g_nctrl; i++)
         log_line("Regler %d: Art %s obj 0x%08x von 0x%x an 0x%x", i, g_ctrl[i].kind == KC_CCS ? "CCS" : "EC", g_ctrl[i].obj, g_ctrl[i].from, g_ctrl[i].to);
     kv_set(&g_info, "hmi_known", "ja (Drehknopf gefunden)");
-    kv_set(&g_info, "knob", g_ctrl[0].kind == KC_CCS ? "HmiMain lesen (CCS)" : "HmiMain lesen (EC)");
+    for (i = 0; i < g_nctrl && g_ngates < MAX_GATES; i++) g_gates[g_ngates++] = g_ctrl[i].gate;
+    if (g_mem.write) {
+        int muted = 0;
+        for (i = 0; i < g_nctrl; i++) {
+            rc = kc_mute(&g_mem, &g_ctrl[i]);
+            if (rc == KC_OK && g_ctrl[i].muted) muted++;
+            else if (rc != KC_OK) log_line("Regler %d stummschalten: %s", i, kc_err(rc));
+        }
+        state_write();
+        log_line("Knopf stummgeschaltet: %d von %d Reglern", muted, g_nctrl);
+    }
+    kv_set(&g_info, "knob", g_ctrl[0].kind == KC_CCS ? (g_mem.write ? "HmiMain (CCS), stumm" : "HmiMain lesen (CCS)")
+                                                    : (g_mem.write ? "HmiMain (EC), stumm" : "HmiMain lesen (EC)"));
 
-    if (scr_open(scr_log, OUR_CID, 0, 0) != 0) { log_line("Bildschirm nicht verfuegbar - Ende"); scr_close(); close(fd); return 5; }
+    if (scr_open(scr_log, OUR_CID, 0, 0) != 0) { log_line("Bildschirm nicht verfuegbar - Ende"); scr_close(); unmute_all(); close(fd); return 5; }
     g_knob_run = 1;
     if (pthread_create(&th, 0, knob_main, 0) == 0) th_ok = 1;
     else log_line("Thread: errno %d", errno);
@@ -315,6 +422,7 @@ int main(int argc, char **argv) {
     shell_stop_all();
     g_knob_run = 0;
     if (th_ok) pthread_join(th, 0);
+    unmute_all();
     scr_close();
     close(fd);
     if (shell_exit() == EXIT_EXTERNAL && shell_external()) { write_next(shell_external()); exit_code = 10; }

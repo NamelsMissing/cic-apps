@@ -5,7 +5,10 @@
  * kein Code uebernommen):
  *  - Symbole in HmiMains .dynsym: Vtables der Reglerobjekte (CMainMenuCCSController bzw.
  *    CMainMenuECController) und ihrer Proxy-Mitglieder; die Versaetze stehen im Code der Handler.
- *  - Es wird NICHTS geschrieben. Ohne Stummschalten reagiert HmiMain hinter unserer Ebene mit.
+ *  - Lesen ueberall. Geschrieben wird NUR das "Gate" eines gefundenen Reglerobjekts (int, HmiMain wertet den
+ *    Knopf nur bei 3, 4 oder 5 aus): Stummschalten = Gate auf KC_SENTINEL, Freigabe = alter Wert zurueck,
+ *    jeweils mit Kontroll-Lesen. Freigabe vom Nutzer am 2026-12-25. Notfall: "cicapps --restore", spaetestens
+ *    CIC-Neustart (HmiMain beginnt dann frisch).
  *  - Jede Annahme wird geprueft (ELF, Symbole, beide Handler muessen uebereinstimmen, Vtables der
  *    gefundenen Objekte). Passt etwas nicht: Fehlercode, kein Raten. */
 #ifndef KNOB_CORE_H
@@ -16,9 +19,11 @@ typedef unsigned int kc_u32;
 typedef struct {
     void *ctx;
     int (*read)(void *ctx, kc_u32 addr, void *buf, kc_u32 n); /* gelesene Bytes, < 0 Fehler */
+    int (*write)(void *ctx, kc_u32 addr, const void *buf, kc_u32 n); /* 0 = nur lesen (kein Stummschalten) */
 } kc_mem;
 
-enum { KC_OK = 0, KC_E_READ = -1, KC_E_ELF = -2, KC_E_SYM = -3, KC_E_CODE = -4, KC_E_NONE = -5 };
+enum { KC_OK = 0, KC_E_READ = -1, KC_E_ELF = -2, KC_E_SYM = -3, KC_E_CODE = -4, KC_E_NONE = -5, KC_E_WRITE = -6,
+       KC_E_STATE = -7 };
 enum { KC_CCS = 0, KC_EC = 1 };
 
 typedef struct { kc_u32 hash, sym, str, strsz, nbucket, nchain; } kc_elf;
@@ -38,7 +43,12 @@ typedef struct {
     int received; /* CCS: Position stammt aus einer Botschaft */
     int pos, push, tilt;
     kc_u32 raw_turn[6], raw_push[7];
+    kc_u32 gate;  /* Adresse des Gates */
+    kc_u32 saved; /* Wert zum Zurueckschreiben, solange muted */
+    int muted;
 } kc_ctrl;
+
+#define KC_SENTINEL 0x43410001u /* "CA" + 1: keine Betriebsart, HmiMain ignoriert den Knopf */
 
 #define KC_MAX 8
 #define KC_GROUP_KNOB 0x1e
@@ -56,6 +66,15 @@ int kc_scan(const kc_mem *m, const kc_layout *l, kc_u32 addr, const unsigned cha
             kc_ctrl *out, int *n, int max);
 /* Werte eines Reglers neu lesen: pos, push */
 int kc_read(const kc_mem *m, const kc_layout *l, kc_ctrl *c);
+
+/* Stummschalten: nur wenn das Gate 3..5 haelt (sonst ignoriert HmiMain den Knopf ohnehin -> nichts schreiben). */
+int kc_mute(const kc_mem *m, kc_ctrl *c);
+/* zyklisch: schreibt HmiMain eine neue Betriebsart ueber unseren Wert, wird sie gemerkt und neu stummgeschaltet */
+int kc_keep_muted(const kc_mem *m, kc_ctrl *c);
+/* Freigabe: schreibt den gemerkten Wert nur zurueck, wenn noch KC_SENTINEL drinsteht */
+int kc_unmute(const kc_mem *m, kc_ctrl *c);
+/* Freigabe nach Absturz aus gespeicherten Werten: gate-Adresse und Wert; nur wenn KC_SENTINEL drinsteht */
+int kc_restore_gate(const kc_mem *m, kc_u32 gate, kc_u32 value);
 
 /* Symbolnamen (auch fuer Tests) */
 #define KC_SYM_CCS_OBJ "_ZTV22CMainMenuCCSController"

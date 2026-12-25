@@ -70,9 +70,7 @@ int vdec(int key); /* Nachkommastellen der Anzeige */
 int vdisp(int key, int raw); /* Rohwert -> Anzeigewert (in Einheit vunit, mit vdec Stellen) */
 int vfmt(int key, char *buf, int n); /* formatiert, "--" wenn ungueltig; Rueckgabe 1 = gueltig */
 
-/* Fehlerspeicher (nur lesen). Rueckgabe: Anzahl, -1 = keine Diagnosequelle */
-typedef struct { const char *ecu; const char *ecu_name; u32 code; const char *text; int active; } vfault;
-int vdata_faults(const vfault **list);
+/* Fehlerspeicher und Steuerbefehle: base/vdiag.h */
 
 /* fuer Tests: Werte direkt setzen (Quelle bleibt) */
 void vdata_inject(int key, int v, int ok, u32 now);

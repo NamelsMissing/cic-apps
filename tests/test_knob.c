@@ -10,7 +10,21 @@
 #define HEAP_SIZE 0x4000u
 
 static unsigned char img[IMG_SIZE], heap[HEAP_SIZE];
-static int reads;
+static int reads, writes;
+static kc_u32 last_write_addr;
+
+static int mem_write(void *ctx, kc_u32 addr, const void *buf, kc_u32 n) {
+    (void)ctx;
+    writes++;
+    last_write_addr = addr;
+    if (addr >= HEAP_BASE && addr + n <= HEAP_BASE + HEAP_SIZE) { memcpy(heap + (addr - HEAP_BASE), buf, n); return (int)n; }
+    return -1;
+}
+
+static kc_u32 hget32(kc_u32 addr) {
+    const unsigned char *b = heap + (addr - HEAP_BASE);
+    return (kc_u32)b[0] | ((kc_u32)b[1] << 8) | ((kc_u32)b[2] << 16) | ((kc_u32)b[3] << 24);
+}
 
 static int mem_read(void *ctx, kc_u32 addr, void *buf, kc_u32 n) {
     (void)ctx;
@@ -125,6 +139,7 @@ int main(void) {
     kc_u32 before;
     m.ctx = 0;
     m.read = mem_read;
+    m.write = 0;
 
     build_image(1, 1);
     rc = kc_layout_find(&m, IMG_BASE, &l, &what);
@@ -165,6 +180,41 @@ int main(void) {
     before = (kc_u32)reads;
     CHECK(before > 0);
     CHECK_EQ(heap[OBJ - HEAP_BASE + GATE], 3);
+
+    /* Stummschalten: ohne Schreib-Rueckruf nichts */
+    CHECK_EQ(kc_mute(&m, &c[0]), KC_E_WRITE);
+    CHECK_EQ(writes, 0);
+    m.write = mem_write;
+    CHECK_EQ(c[0].gate, OBJ + GATE);
+    CHECK_EQ(kc_mute(&m, &c[0]), KC_OK);
+    CHECK_EQ(c[0].muted, 1);
+    CHECK_EQ(c[0].saved, 3);
+    CHECK_EQ(hget32(OBJ + GATE), KC_SENTINEL);
+    CHECK_EQ(last_write_addr, OBJ + GATE); /* nur das Gate */
+    turn_msg(12);                          /* Werte kommen trotzdem an */
+    kc_read(&m, &l, &c[0]);
+    CHECK_EQ(c[0].pos, 12);
+    hput32(OBJ + GATE, 4);                 /* HmiMain setzt neue Betriebsart */
+    CHECK_EQ(kc_keep_muted(&m, &c[0]), KC_OK);
+    CHECK_EQ(c[0].saved, 4);
+    CHECK_EQ(hget32(OBJ + GATE), KC_SENTINEL);
+    CHECK_EQ(kc_unmute(&m, &c[0]), KC_OK);
+    CHECK_EQ(hget32(OBJ + GATE), 4);
+    CHECK_EQ(c[0].muted, 0);
+    hput32(OBJ + GATE, 7);                 /* inaktive Betriebsart: nichts schreiben */
+    writes = 0;
+    CHECK_EQ(kc_mute(&m, &c[0]), KC_OK);
+    CHECK_EQ(c[0].muted, 0);
+    CHECK_EQ(writes, 0);
+    hput32(OBJ + GATE, KC_SENTINEL);       /* Rest eines abgestuerzten Laufs */
+    CHECK_EQ(kc_mute(&m, &c[0]), KC_E_STATE);
+    CHECK_EQ(kc_restore_gate(&m, OBJ + GATE, 5), KC_OK);
+    CHECK_EQ(hget32(OBJ + GATE), 5);
+    CHECK_EQ(kc_restore_gate(&m, OBJ + GATE, 9), KC_E_STATE); /* nur gueltige Betriebsarten zurueck */
+    hput32(OBJ + GATE, 3);
+    CHECK_EQ(kc_restore_gate(&m, OBJ + GATE, 5), KC_OK);      /* nichts von uns drin: unveraendert */
+    CHECK_EQ(hget32(OBJ + GATE), 3);
+    m.write = 0;
 
     /* Fehlerfaelle */
     build_image(0, 1);

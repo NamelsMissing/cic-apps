@@ -1,4 +1,4 @@
-/* knob_core.c: siehe knob_core.h. Nur lesende Zugriffe. */
+/* knob_core.c: siehe knob_core.h. Geschrieben wird nur das Gate (kc_mute/kc_keep_muted/kc_unmute/kc_restore_gate). */
 #include "knob_core.h"
 #include <string.h>
 
@@ -29,6 +29,8 @@ const char *kc_err(int rc) {
     case KC_E_SYM: return "Symbol fehlt";
     case KC_E_CODE: return "Handler-Code passt nicht";
     case KC_E_NONE: return "kein Reglerobjekt gefunden";
+    case KC_E_WRITE: return "Schreiben/Kontrolle des Gates fehlgeschlagen";
+    case KC_E_STATE: return "Gate haelt unerwarteten Wert";
     default: return "?";
     }
 }
@@ -220,6 +222,7 @@ static int check_obj(const kc_mem *m, const kc_layout *l, int kind, kc_u32 obj, 
     c->kind = kind;
     c->obj = obj;
     c->proxy = p;
+    c->gate = obj + k->off_gate;
     if (kind == KC_CCS && (rd32(m, obj + k->off_gate - 8, &c->from) || rd32(m, obj + k->off_gate - 4, &c->to))) return 0;
     return 1;
 }
@@ -268,4 +271,59 @@ int kc_read(const kc_mem *m, const kc_layout *l, kc_ctrl *c) {
         c->tilt = (int)c->raw_push[4];
     }
     return KC_OK;
+}
+
+/* ---- Stummschalten (nur das Gate, mit Kontroll-Lesen) ---- */
+static int active_mode(kc_u32 v) { return v == 3 || v == 4 || v == 5; }
+
+static int wr32(const kc_mem *m, kc_u32 a, kc_u32 v) {
+    unsigned char b[4];
+    kc_u32 back;
+    if (!m->write) return KC_E_WRITE;
+    b[0] = (unsigned char)v; b[1] = (unsigned char)(v >> 8); b[2] = (unsigned char)(v >> 16); b[3] = (unsigned char)(v >> 24);
+    if (m->write(m->ctx, a, b, 4) != 4) return KC_E_WRITE;
+    if (rd32(m, a, &back) != KC_OK || back != v) return KC_E_WRITE;
+    return KC_OK;
+}
+
+int kc_mute(const kc_mem *m, kc_ctrl *c) {
+    kc_u32 v;
+    int rc;
+    if (!m->write || !c->gate) return KC_E_WRITE;
+    if (rd32(m, c->gate, &v)) return KC_E_READ;
+    if (v == KC_SENTINEL) return c->muted ? KC_OK : KC_E_STATE; /* von einem frueheren Lauf: --restore noetig */
+    if (!active_mode(v)) return KC_OK;                         /* HmiMain ignoriert den Knopf gerade ohnehin */
+    if ((rc = wr32(m, c->gate, KC_SENTINEL)) != KC_OK) return rc;
+    c->saved = v;
+    c->muted = 1;
+    return KC_OK;
+}
+
+int kc_keep_muted(const kc_mem *m, kc_ctrl *c) {
+    kc_u32 v;
+    if (!c->muted) return kc_mute(m, c); /* z. B. erst spaeter in eine aktive Betriebsart gewechselt */
+    if (rd32(m, c->gate, &v)) return KC_E_READ;
+    if (v == KC_SENTINEL) return KC_OK;
+    c->saved = v;                       /* HmiMain hat eine neue Betriebsart gesetzt: merken */
+    if (!active_mode(v)) { c->muted = 0; return KC_OK; }
+    return wr32(m, c->gate, KC_SENTINEL);
+}
+
+int kc_unmute(const kc_mem *m, kc_ctrl *c) {
+    kc_u32 v;
+    int rc;
+    if (!c->muted) return KC_OK;
+    if (rd32(m, c->gate, &v)) return KC_E_READ;
+    if (v != KC_SENTINEL) { c->muted = 0; return KC_OK; } /* HmiMain hat selbst einen Wert gesetzt */
+    if ((rc = wr32(m, c->gate, c->saved)) != KC_OK) return rc;
+    c->muted = 0;
+    return KC_OK;
+}
+
+int kc_restore_gate(const kc_mem *m, kc_u32 gate, kc_u32 value) {
+    kc_u32 v;
+    if (!active_mode(value)) return KC_E_STATE;
+    if (rd32(m, gate, &v)) return KC_E_READ;
+    if (v != KC_SENTINEL) return KC_OK; /* nichts von uns drin */
+    return wr32(m, gate, value);
 }

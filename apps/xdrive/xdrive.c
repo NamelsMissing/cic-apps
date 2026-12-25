@@ -1,37 +1,101 @@
-/* xdrive.c: "xDrive" - Momentverteilung anzeigen. Das Umschalten auf Hinterradantrieb waere ein
- * Steuerbefehl an das Verteilergetriebe (Diagnose-Routine/Stellgliedtest) und ist GESPERRT:
- * nach den Projektregeln nur mit Einzelfreigabe des Nutzers, im Stand, und erst nach Recherche des
- * genauen Befehls. Hier ist kein Sendeweg eingebaut. */
+/* xdrive.c: "xDrive" - prueft, ob xDrive verbaut ist, und schaltet die Laengsmomentverteilung aus/ein.
+ *
+ * Weg (F-Reihe, belegt in den DSC-Beschreibungen dsc_01/DSC_10, wie bei der G-Reihe):
+ *   $22 DB E1 an DSC 0x29 -> LMV_FUNKTION 1 aktiv / 0 inaktiv; Ablehnung "requestOutOfRange" = kein xDrive.
+ *   $2E DB E1 00 -> aus, $2E DB E1 01 -> ein. Gilt nur bis zum naechsten Klemme-15-Wechsel.
+ *   Danach steht im DSC 0x480684 "Codierung - Notlaufregler aktiv oder LMV inaktiv" (im Fehlerspeicher loeschbar).
+ * Vorpruefung wie im E91-VTG-Projekt (dort KWP DXC_90 STEUERN_KUPPLUNG): Stand, Funktion lesbar und aktiv,
+ * Rueckfrage. Ausschalten nur im Stand; Einschalten (Serienzustand) geht immer.
+ * Am E91 fielen im Passivzustand ABS/DSC aus - ob das beim F11 auch so ist: unbekannt (erst im Stand pruefen). */
 #include "app.h"
 #include "fmt.h"
 #include "host.h"
 #include "imath.h"
 #include "ui.h"
 #include "vdata.h"
+#include "vdiag.h"
 
-#define XD_VERSION "0.1.0"
+#define XD_VERSION "0.2.0"
 
-static int g_sel, g_info;
+enum { X_CHECK = 0, X_NODIAG, X_NONE, X_READY };
+static int g_state, g_lmv, g_sel, g_dialog, g_dsel, g_msg;
+static u32 g_last_read;
+static char g_msgtxt[2][96];
 
-static void x_open(void) { g_sel = 0; g_info = 0; }
+static void read_state(void) {
+    int r = vd_lmv_read();
+    if (r == VD_E_NOTRANSPORT) { g_state = X_NODIAG; return; }
+    if (r == VD_E_TIMEOUT || (r == VD_E_NEG && vdiag_last_nrc() == 0x31)) { g_state = X_NONE; return; }
+    if (r < 0) { g_state = X_READY; g_lmv = -1; return; } /* DSC antwortet, Wert unklar */
+    g_state = X_READY;
+    g_lmv = r;
+}
+
+static void x_open(void) {
+    g_state = X_CHECK;
+    g_sel = g_dialog = g_msg = 0;
+    g_lmv = -1;
+    g_last_read = 0;
+}
+
+static void x_tick(u32 now) {
+    if (g_state == X_CHECK || (g_state == X_READY && !g_dialog && now - g_last_read > 3000)) {
+        read_state();
+        g_last_read = now;
+    }
+}
+
+static int precheck_ok(void) { return vdata_parked() && g_lmv == 1; }
+
+static void result(int rc, int want) {
+    read_state();
+    if (rc == VD_OK && g_lmv == want) {
+        fmt_s(g_msgtxt[0], sizeof g_msgtxt[0], "xDrive ist %s.", want ? "wieder an" : "aus");
+        str_cpy(g_msgtxt[1], want ? "Serienzustand." : "Bis Zündung aus. Danach automatisch wieder an.", sizeof g_msgtxt[1]);
+    } else {
+        fmt_s(g_msgtxt[0], sizeof g_msgtxt[0], "Nicht umgeschaltet (%s).", rc == VD_OK ? "Rückmeldung passt nicht" : vdiag_err(rc));
+        fmt_s(g_msgtxt[1], sizeof g_msgtxt[1], "Status jetzt: %s.", g_lmv == 1 ? "an" : g_lmv == 0 ? "aus" : "unbekannt");
+    }
+    g_msg = 1;
+}
 
 static int x_input(const ev *e) {
-    if (g_info) { if (e->type == EV_PRESS || e->type == EV_BACK) g_info = 0; return 1; }
+    if (g_msg) { if (e->type == EV_PRESS || e->type == EV_BACK) g_msg = 0; return 1; }
+    if (g_dialog) {
+        if (e->type == EV_TURN) g_dsel = CLAMP(g_dsel + (e->v > 0 ? 1 : -1), 0, 1);
+        else if (e->type == EV_BACK || (e->type == EV_PRESS && g_dsel == 1)) g_dialog = 0;
+        else if (e->type == EV_PRESS && g_dsel == 0) {
+            g_dialog = 0;
+            if (precheck_ok()) result(vd_lmv_set(0), 0);
+        }
+        return 1;
+    }
     if (e->type == EV_TURN) g_sel = CLAMP(g_sel + (e->v > 0 ? 1 : -1), 0, 1);
-    else if (e->type == EV_PRESS) g_info = 1;
-    else if (e->type == EV_BACK) return 0;
+    else if (e->type == EV_PRESS) {
+        if (g_state != X_READY) return 0;
+        if (g_sel == 0) result(vd_lmv_set(1), 1);
+        else { g_dialog = 1; g_dsel = 1; }
+    } else if (e->type == EV_BACK) return 0;
     return 1;
+}
+
+static void check_line(canvas *c, int y, const char *txt, int ok) {
+    cv_disc(c, 300, y + 14, 9, ok ? COL_OK : COL_BAD);
+    txt_draw(c, F_BODY, 320, y, txt, ok ? COL_TEXT : COL_BAD, AL_LEFT);
 }
 
 static void x_draw(canvas *c) {
     int f, ok = vget(V_FRONT_PCT, &f), i;
-    char b[32];
+    char b[48];
     static const char *const btn[2] = {"xDrive - EIN", "xDrive - AUS"};
+    const char *head = g_state == X_NODIAG ? "kein Diagnosezugang" : g_state == X_NONE ? "nicht verbaut" :
+                       g_state == X_CHECK ? "prüfe ..." : g_lmv == 1 ? "xDrive an" : g_lmv == 0 ? "xDrive AUS" : "Status unklar";
     cv_fill(c, COL_BG);
-    ui_header(c, "xDrive", "Umschalten gesperrt");
+    ui_header(c, "xDrive", head);
     ui_panel(c, 20, CONTENT_Y, 520, CONTENT_H);
     ui_car_top(c, 280, CONTENT_Y + CONTENT_H / 2, 320, -1, -1);
-    if (ok) {
+    if (g_state == X_NONE || g_state == X_NODIAG) txt_draw(c, F_SMALL, 280, CONTENT_Y + 16, "-", COL_DIM, AL_CENTER);
+    else if (ok && g_lmv != 0) {
         int fw = imap(f, 0, 100, 0, 180), rw = 180 - fw;
         cv_rrect(c, 280 - fw / 2, CONTENT_Y + 92, fw, 16, 8, COL_ACCENT2);
         cv_rrect(c, 280 - rw / 2, CONTENT_Y + CONTENT_H - 104, rw, 16, 8, COL_SPORT);
@@ -39,22 +103,40 @@ static void x_draw(canvas *c) {
         txt_draw(c, F_BODYB, 470, CONTENT_Y + 84, b, COL_ACCENT2, AL_RIGHT);
         fmt_s(b, sizeof b, "%d %%", 100 - f);
         txt_draw(c, F_BODYB, 470, CONTENT_Y + CONTENT_H - 112, b, COL_SPORT, AL_RIGHT);
+    } else if (g_lmv == 0) {
+        cv_rrect(c, 190, CONTENT_Y + CONTENT_H - 104, 180, 16, 8, COL_SPORT);
+        txt_draw(c, F_BODYB, 470, CONTENT_Y + CONTENT_H - 112, "100 %", COL_SPORT, AL_RIGHT);
+        txt_draw(c, F_SMALL, 280, CONTENT_Y + 16, "Hinterradantrieb", COL_WARN, AL_CENTER);
     } else txt_draw(c, F_SMALL, 280, CONTENT_Y + 16, "Momentverteilung: keine Daten", COL_DIM, AL_CENTER);
+
+    if (g_state == X_NODIAG || g_state == X_NONE) {
+        ui_panel(c, 570, CONTENT_Y, 690, CONTENT_H);
+        txt_draw(c, F_TITLE, 600, CONTENT_Y + 30, g_state == X_NONE ? "Kein xDrive erkannt" : "Kein Diagnosezugang", COL_WARN, AL_LEFT);
+        txt_draw(c, F_BODY, 600, CONTENT_Y + 90, g_state == X_NONE ? "Das DSC kennt die Funktion LMV nicht" : "Der Weg vom CIC zum DSC ist noch", COL_DIM, AL_LEFT);
+        txt_draw(c, F_BODY, 600, CONTENT_Y + 124, g_state == X_NONE ? "oder antwortet nicht." : "nicht belegt (Auto-Test nötig).", COL_DIM, AL_LEFT);
+        return;
+    }
     for (i = 0; i < 2; i++) {
-        int y = CONTENT_Y + 10 + i * 96;
-        cv_rrect(c, 570, y, 690, 84, 14, i == g_sel ? COL_PANEL2 : COL_PANEL);
-        if (i == g_sel) cv_rframe(c, 570, y, 690, 84, 14, 2, COL_FAINT);
-        txt_draw_vc(c, F_TITLE, 600, y, 84, btn[i], COL_FAINT, AL_LEFT);
-        ui_badge(c, 1110, y + 28, "gesperrt", COL_BAD);
+        int y = CONTENT_Y + 10 + i * 96, on = (i == 0 && g_lmv == 1) || (i == 1 && g_lmv == 0);
+        cv_rrect(c, 570, y, 690, 84, 14, i == g_sel ? COL_ACCENT : COL_PANEL);
+        txt_draw_vc(c, F_TITLE, 600, y, 84, btn[i], COL_TEXT, AL_LEFT);
+        if (on) ui_badge(c, 1130, y + 28, "aktuell", COL_OK);
     }
     ui_panel(c, 570, CONTENT_Y + 206, 690, 194);
-    txt_draw(c, F_BODYB, 596, CONTENT_Y + 224, "Warum gesperrt?", COL_WARN, AL_LEFT);
-    txt_draw(c, F_BODY, 596, CONTENT_Y + 264, "Umschalten ist ein Steuerbefehl ans Fahrzeug.", COL_DIM, AL_LEFT);
-    txt_draw(c, F_BODY, 596, CONTENT_Y + 298, "Nur mit deiner Einzelfreigabe, im Stand.", COL_DIM, AL_LEFT);
-    txt_draw(c, F_BODY, 596, CONTENT_Y + 332, "Ob dieser F11 xDrive hat: unbekannt.", COL_DIM, AL_LEFT);
-    if (g_info) {
+    txt_draw(c, F_BODYB, 596, CONTENT_Y + 222, "Nur für Schnee/Testgelände, nicht für den Alltag.", COL_WARN, AL_LEFT);
+    txt_draw(c, F_BODY, 596, CONTENT_Y + 262, "AUS gilt bis Zündung aus, dann wieder an.", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 596, CONTENT_Y + 296, "Ausschalten nur im Stand. DSC speichert 480684.", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 596, CONTENT_Y + 330, "Am E91 fielen dabei ABS/DSC aus - F11: ungeprüft.", COL_DIM, AL_LEFT);
+    if (g_dialog) {
+        static const char *const bt[2] = {"Ausschalten", "Abbrechen"};
+        ui_dialog(c, "xDrive ausschalten?", 0, bt, precheck_ok() ? 2 : 1, precheck_ok() ? g_dsel : 0);
+        check_line(c, 205, "Fahrzeug steht", vdata_parked());
+        check_line(c, 245, "xDrive ist an (LMV_FUNKTION = 1)", g_lmv == 1);
+        if (!precheck_ok()) { g_dsel = 1; }
+    }
+    if (g_msg) {
         static const char *const okb[1] = {"OK"};
-        ui_dialog(c, "Nicht verfügbar", "In dieser Version wird kein Befehl gesendet.", okb, 1, 0);
+        ui_dialog(c, g_msgtxt[0], g_msgtxt[1], okb, 1, 0);
     }
 }
 
@@ -66,5 +148,5 @@ static void x_icon(canvas *c, int x, int y, int s) {
 }
 
 const app_def g_app_xdrive = {"xdrive", "xDrive", XD_VERSION,
-                              "Momentverteilung vorne/hinten. Umschalten gesperrt (braucht Freigabe).",
-                              APP_ALPHA | APP_LOCKED | APP_NEEDS_DATA, x_open, x_input, 0, x_draw, 0, 0, x_icon};
+                              "Prüft, ob xDrive verbaut ist, und schaltet auf Hinterradantrieb (bis Zündung aus).",
+                              APP_ALPHA | APP_NEEDS_DATA, x_open, x_input, x_tick, x_draw, 0, 0, x_icon};

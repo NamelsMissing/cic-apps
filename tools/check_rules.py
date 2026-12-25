@@ -43,11 +43,40 @@ for p in c_files():
     if re.search(r"O_(RDWR|WRONLY)[^;]*/proc|/proc[^;]*O_(RDWR|WRONLY)", code):
         errors.append(f"{rel}: /proc schreibend geoeffnet")
 
-main_cic = (ROOT / "base/cic/main_cic.c").read_text(encoding="utf-8")
-if re.search(r"\bwrite\s*\(\s*fd\b|\bpwrite\b", strip_comments(main_cic)):
-    errors.append("base/cic/main_cic.c: Schreiben auf den HmiMain-Deskriptor")
-if "->write" in (ROOT / "base/cic/knob_core.c").read_text(encoding="utf-8"):
-    errors.append("knob_core.c: Schreibzugriff")
+# Schreiben in HmiMain: nur ueber as_write (main_cic.c), das nur freigegebene Gate-Adressen und 4 Bytes zulaesst;
+# im Kern nur ueber wr32, das nur die Stummschalt-Funktionen benutzen.
+main_cic = strip_comments((ROOT / "base/cic/main_cic.c").read_text(encoding="utf-8"))
+if re.search(r"\bpwrite\b", main_cic):
+    errors.append("main_cic.c: pwrite")
+m = re.search(r"static int as_write\([^)]*\)\s*\{(.*?)\n\}", main_cic, re.S)
+if not m or "gate_allowed(addr)" not in m.group(1) or "n != 4" not in m.group(1):
+    errors.append("main_cic.c: as_write ohne Gate-Freigabeliste/4-Byte-Pruefung")
+rest = main_cic.replace(m.group(0), "") if m else main_cic
+if re.search(r"(?<![a-z_])write\s*\(", rest):
+    errors.append("main_cic.c: write() ausserhalb von as_write")
+core = strip_comments((ROOT / "base/cic/knob_core.c").read_text(encoding="utf-8"))
+if core.count("m->write(") != 1:
+    errors.append("knob_core.c: m->write ausserhalb von wr32")
+def functions(code):
+    """Top-Level-Funktionen: Name -> Rumpf (einfacher Klammerzaehler)."""
+    out, depth, start, name = {}, 0, 0, None
+    for i, ch in enumerate(code):
+        if ch == "{":
+            if depth == 0:
+                head = code[max(0, code.rfind(";", 0, i), code.rfind("}", 0, i)) + 1:i]
+                mm = re.search(r"(\w+)\s*\([^()]*\)\s*$", head.strip())
+                name, start = (mm.group(1) if mm else None), i
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0 and name:
+                out[name] = code[start:i]
+    return out
+
+
+callers = {n for n, body in functions(core).items() if re.search(r"\bwr32\(", body) and n != "wr32"}
+if not callers <= {"kc_mute", "kc_keep_muted", "kc_unmute", "kc_restore_gate"}:
+    errors.append("knob_core.c: wr32 auch in " + ", ".join(sorted(callers)))
 
 FLAG = {"APP_ALPHA": 2, "APP_PARKED": 1, "APP_EXTERNAL": 8}
 for app in cic_lib.load_apps():

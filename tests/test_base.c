@@ -9,6 +9,7 @@
 #include "input.h"
 #include "testlib.h"
 #include "vdata.h"
+#include "vdiag.h"
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -172,12 +173,54 @@ static void t_vdata(void) {
     CHECK(vget(V_SPEED, &v)); CHECK_EQ(v, 0);
     vdata_update(10000);
     CHECK(vget(V_SPEED, &v)); CHECK(v > 900);
-    {
-        const vfault *f;
-        CHECK(vdata_faults(&f) > 0);
-        vdata_init(VSRC_NONE, 0);
-        CHECK_EQ(vdata_faults(&f), -1);
-    }
+}
+
+static void park(u32 t0) { /* Stand herstellen: Tempo 0 fuer 3 s */
+    u32 t;
+    for (t = t0; t <= t0 + 3000; t += 500) { vdata_inject(V_SPEED, 0, 1, t); vdata_update(t); }
+}
+
+static void t_vdiag(void) {
+    vd_dtc d[VD_MAX_DTC];
+    int n;
+    vdata_init(VSRC_NONE, 0);
+    vdiag_init(VDT_NONE);
+    CHECK(!vdiag_available());
+    CHECK_EQ(vd_read_dtcs(0x12, d, VD_MAX_DTC), VD_E_NOTRANSPORT);
+    CHECK_EQ(vd_lmv_read(), VD_E_NOTRANSPORT);
+    vdiag_init(VDT_SIM);
+    CHECK_EQ(vd_read_dtcs(0x12, d, VD_MAX_DTC), 2);
+    CHECK_EQ(d[0].code, 0x4A1B10);
+    CHECK_EQ(vd_read_dtcs(0x7F, d, VD_MAX_DTC), VD_E_TIMEOUT);       /* kein Steuergeraet */
+    /* Loeschen und xDrive-Aus nur im Stand (Fahrzustand unbekannt = faehrt) */
+    CHECK_EQ(vd_clear_dtcs(0x12, 0x4A1B10), VD_E_MOVING);
+    CHECK_EQ(vd_lmv_set(0), VD_E_MOVING);
+    park(10000);
+    CHECK(vdata_parked());
+    CHECK_EQ(vd_clear_dtcs(0x12, 0x4A1B10), VD_OK);                    /* einzeln */
+    n = vd_read_dtcs(0x12, d, VD_MAX_DTC);
+    CHECK_EQ(n, 1);
+    CHECK_EQ(d[0].code, 0x29CF00);
+    CHECK_EQ(vd_clear_dtcs(0x12, 0x123456), VD_E_NEG);                 /* nicht vorhanden */
+    CHECK_EQ(vdiag_last_nrc(), 0x31);
+    CHECK_EQ(vd_clear_dtcs(0x12, VD_DTC_ALL), VD_OK);                  /* Steuergeraet */
+    CHECK_EQ(vd_read_dtcs(0x12, d, VD_MAX_DTC), 0);
+    CHECK_EQ(vd_clear_dtcs(0x12, 0x1000000), VD_E_ARG);
+    /* xDrive: vorhanden, aus, Fehler 480684 im DSC, wieder an */
+    CHECK_EQ(vd_lmv_read(), 1);
+    CHECK_EQ(vd_lmv_set(0), VD_OK);
+    CHECK_EQ(vd_lmv_read(), 0);
+    n = vd_read_dtcs(VD_ADDR_DSC, d, VD_MAX_DTC);
+    CHECK(n >= 1);
+    CHECK_EQ(d[0].code, 0x480684);
+    CHECK_STR(vd_dtc_text(VD_ADDR_DSC, 0x480684), "Notlaufregler aktiv oder LMV inaktiv");
+    vdata_inject(V_SPEED, 500, 1, 14000); vdata_update(14000);         /* faehrt */
+    CHECK_EQ(vd_lmv_set(1), VD_OK);                                    /* einschalten geht immer */
+    CHECK_EQ(vd_lmv_read(), 1);
+    /* Fahrzeug ohne xDrive */
+    vdiag_sim_reset(0);
+    CHECK_EQ(vd_lmv_read(), VD_E_NEG);
+    CHECK_EQ(vdiag_last_nrc(), 0x31);
 }
 
 static void t_shell(void) {
@@ -240,6 +283,7 @@ int main(void) {
     t_math();
     t_gfx();
     t_vdata();
+    t_vdiag();
     t_shell();
     TEST_DONE();
 }

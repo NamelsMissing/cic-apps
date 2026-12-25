@@ -23,7 +23,7 @@ import cic_lib  # noqa: E402
 ROOT = cic_lib.ROOT
 EXE = ".exe" if platform.system() == "Windows" else ""
 CORE = ["base/imath.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/fileio.c", "base/log.c",
-        "base/input.c", "base/vdata.c", "base/ui.c", "base/shell.c", "apps/applist.c", "launcher/launcher.c"]
+        "base/input.c", "base/vdata.c", "base/vdiag.c", "base/ui.c", "base/shell.c", "apps/applist.c", "launcher/launcher.c"]
 PROBE = ["base/cic/probe.c", "base/cic/screen_cic.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/imath.c"]
 
 

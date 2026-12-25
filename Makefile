@@ -3,14 +3,14 @@
 #   make test       -> alle Logik-Tests (gcc) + Python-Tests der Werkzeuge + Regelpruefung
 #   make sh4check   -> jede CIC-Quelldatei mit SH4-gcc uebersetzen (nur Pruefung, kein lauffaehiges QNX-Programm)
 #   make previews   -> Vorschaubilder fuer den Store (out/previews)
-#   make store      -> Store-Seite (out/store) aus Katalog und Vorschaubildern
+#   make site       -> Store-Seite docs/ (GitHub Pages): Katalog, Vorschaubilder, Vorlagen, Programme
 
 CC ?= gcc
 CFLAGS ?= -std=gnu99 -O2 -g -Wall -Wextra -Werror -Wno-unused-parameter -Wshadow -Wpointer-arith -Wno-missing-field-initializers
 INC = -Ibase
 
 BASE_SRC = base/imath.c base/gfx.c base/font.c base/font_data.c base/fmt.c base/fileio.c base/log.c \
-           base/input.c base/vdata.c base/ui.c base/shell.c
+           base/input.c base/vdata.c base/vdiag.c base/ui.c base/shell.c
 APP_SRC = apps/applist.c launcher/launcher.c $(sort $(wildcard apps/*/*.c))
 CORE_SRC = $(BASE_SRC) $(APP_SRC)
 
@@ -61,10 +61,12 @@ sh4check:
 previews: $(PC)/cicsim
 	python3 -I tools/render_previews.py
 
-store: previews
+site: previews
 	python3 -I tools/build_store.py
+
+store: site
 
 clean:
 	rm -rf $(OUT)
 
-.PHONY: all test sh4check previews store clean
+.PHONY: all test sh4check previews site store clean
