@@ -1,0 +1,259 @@
+{
+ "apps": {
+  "launcher": [
+   {
+    "file": "launcher/01.png",
+    "thumb": "launcher/01_s.jpg",
+    "caption": "Startmenü"
+   },
+   {
+    "file": "launcher/02.png",
+    "thumb": "launcher/02_s.jpg",
+    "caption": "Startmenü, App gewählt"
+   }
+  ],
+  "cockpit": [
+   {
+    "file": "cockpit/01.png",
+    "thumb": "cockpit/01_s.jpg",
+    "caption": "Standard, Stadtfahrt (Simulation)"
+   },
+   {
+    "file": "cockpit/02.png",
+    "thumb": "cockpit/02_s.jpg",
+    "caption": "Sport"
+   },
+   {
+    "file": "cockpit/03.png",
+    "thumb": "cockpit/03_s.jpg",
+    "caption": "Fahrt"
+   },
+   {
+    "file": "cockpit/04.png",
+    "thumb": "cockpit/04_s.jpg",
+    "caption": "xDrive"
+   },
+   {
+    "file": "cockpit/05.png",
+    "thumb": "cockpit/05_s.jpg",
+    "caption": "Ohne Datenquelle (heute im Auto)"
+   }
+  ],
+  "sport": [
+   {
+    "file": "sport/01.png",
+    "thumb": "sport/01_s.jpg",
+    "caption": "Leistung und Drehmoment (Simulation)"
+   },
+   {
+    "file": "sport/02.png",
+    "thumb": "sport/02_s.jpg",
+    "caption": "Große Werte"
+   },
+   {
+    "file": "sport/03.png",
+    "thumb": "sport/03_s.jpg",
+    "caption": "Optionen"
+   }
+  ],
+  "timer": [
+   {
+    "file": "timer/01.png",
+    "thumb": "timer/01_s.jpg",
+    "caption": "Messung mit Ergebnissen (Simulation)"
+   },
+   {
+    "file": "timer/02.png",
+    "thumb": "timer/02_s.jpg",
+    "caption": "Verlauf"
+   }
+  ],
+  "ambient": [
+   {
+    "file": "ambient/01.png",
+    "thumb": "ambient/01_s.jpg",
+    "caption": "Uhr"
+   },
+   {
+    "file": "ambient/02.png",
+    "thumb": "ambient/02_s.jpg",
+    "caption": "Leiste"
+   }
+  ],
+  "miniview": [
+   {
+    "file": "miniview/01.png",
+    "thumb": "miniview/01_s.jpg",
+    "caption": "Einstellungen mit Vorschau"
+   },
+   {
+    "file": "miniview/02.png",
+    "thumb": "miniview/02_s.jpg",
+    "caption": "Vollbild"
+   }
+  ],
+  "dpf": [
+   {
+    "file": "dpf/01.png",
+    "thumb": "dpf/01_s.jpg",
+    "caption": "Regeneration läuft (Simulation)"
+   },
+   {
+    "file": "dpf/02.png",
+    "thumb": "dpf/02_s.jpg",
+    "caption": "Normalbetrieb"
+   },
+   {
+    "file": "dpf/03.png",
+    "thumb": "dpf/03_s.jpg",
+    "caption": "Grenzwerte"
+   }
+  ],
+  "fehler": [
+   {
+    "file": "fehler/01.png",
+    "thumb": "fehler/01_s.jpg",
+    "caption": "Steuergeräte mit Fehlern (Simulation)"
+   },
+   {
+    "file": "fehler/02.png",
+    "thumb": "fehler/02_s.jpg",
+    "caption": "Fehler eines Steuergeräts"
+   },
+   {
+    "file": "fehler/03.png",
+    "thumb": "fehler/03_s.jpg",
+    "caption": "Rückfrage vor dem Löschen"
+   },
+   {
+    "file": "fehler/04.png",
+    "thumb": "fehler/04_s.jpg",
+    "caption": "Nach dem Löschen"
+   },
+   {
+    "file": "fehler/05.png",
+    "thumb": "fehler/05_s.jpg",
+    "caption": "Ohne Diagnosezugang (heute im Auto)"
+   }
+  ],
+  "sysinfo": [
+   {
+    "file": "sysinfo/01.png",
+    "thumb": "sysinfo/01_s.jpg",
+    "caption": "CIC"
+   },
+   {
+    "file": "sysinfo/02.png",
+    "thumb": "sysinfo/02_s.jpg",
+    "caption": "Codierung (nur gelesen)"
+   },
+   {
+    "file": "sysinfo/03.png",
+    "thumb": "sysinfo/03_s.jpg",
+    "caption": "Stick"
+   }
+  ],
+  "daten": [
+   {
+    "file": "daten/01.png",
+    "thumb": "daten/01_s.jpg",
+    "caption": "Simulation"
+   },
+   {
+    "file": "daten/02.png",
+    "thumb": "daten/02_s.jpg",
+    "caption": "Heute im Auto: keine Quelle"
+   }
+  ],
+  "tanken": [
+   {
+    "file": "tanken/01.png",
+    "thumb": "tanken/01_s.jpg",
+    "caption": "Übersicht (Beispieldaten)"
+   },
+   {
+    "file": "tanken/02.png",
+    "thumb": "tanken/02_s.jpg",
+    "caption": "Neuer Eintrag"
+   },
+   {
+    "file": "tanken/03.png",
+    "thumb": "tanken/03_s.jpg",
+    "caption": "Einträge"
+   }
+  ],
+  "fahrten": [
+   {
+    "file": "fahrten/01.png",
+    "thumb": "fahrten/01_s.jpg",
+    "caption": "Aufzeichnung läuft (Simulation)"
+   },
+   {
+    "file": "fahrten/02.png",
+    "thumb": "fahrten/02_s.jpg",
+    "caption": "Fahrten (Beispieldaten)"
+   },
+   {
+    "file": "fahrten/03.png",
+    "thumb": "fahrten/03_s.jpg",
+    "caption": "Details"
+   }
+  ],
+  "snake": [
+   {
+    "file": "snake/01.png",
+    "thumb": "snake/01_s.jpg",
+    "caption": "Start"
+   },
+   {
+    "file": "snake/02.png",
+    "thumb": "snake/02_s.jpg",
+    "caption": "Im Spiel"
+   },
+   {
+    "file": "snake/03.png",
+    "thumb": "snake/03_s.jpg",
+    "caption": "Gesperrt während der Fahrt"
+   }
+  ],
+  "freedoom": [
+   {
+    "file": "freedoom/03.png",
+    "thumb": "freedoom/03_s.jpg",
+    "caption": "Demo-Spielszene - echte Engine, PC-Vorschau"
+   },
+   {
+    "file": "freedoom/02.png",
+    "thumb": "freedoom/02_s.jpg",
+    "caption": "Titel - echte Engine, PC-Vorschau"
+   },
+   {
+    "file": "freedoom/01.png",
+    "thumb": "freedoom/01_s.jpg",
+    "caption": "Bedienung"
+   }
+  ],
+  "xdrive": [
+   {
+    "file": "xdrive/01.png",
+    "thumb": "xdrive/01_s.jpg",
+    "caption": "xDrive erkannt (Simulation)"
+   },
+   {
+    "file": "xdrive/02.png",
+    "thumb": "xdrive/02_s.jpg",
+    "caption": "Vorprüfung vor dem Ausschalten"
+   },
+   {
+    "file": "xdrive/03.png",
+    "thumb": "xdrive/03_s.jpg",
+    "caption": "xDrive aus - Hinterradantrieb"
+   },
+   {
+    "file": "xdrive/04.png",
+    "thumb": "xdrive/04_s.jpg",
+    "caption": "Fahrzeug ohne xDrive"
+   }
+  ]
+ }
+}

@@ -8,7 +8,7 @@ Notfall: Stick abziehen. Bleibt das Bild hängen: Notfall-Stick einstecken; sons
 ## Test 1 – Machbarkeit (Test-Stick, freier Bau)
 Ziel: Läuft ein selbst gebautes Programm? Erscheint die eigene Ebene? Was macht die Rückfahrkamera?
 
-1. Stick: `cicapps-0.1.0-test-machbarkeit.zip` (Store → „Test-Stick“) auf FAT32-Stick entpacken.
+1. Store-Seite → „Weitere Sticks“ → **Test-Stick**; ZIP auf einen FAT32-Stick entpacken.
 2. Einstecken, **Drehknopf nicht benutzen** (das BMW-Menü dahinter würde reagieren).
 3. Erwartet nach wenigen Sekunden: Testbild mit Farbbalken, „CIC Apps – Testbild“, Umlauten und Countdown
    von 15 → 1. Danach von selbst wieder das BMW-Menü.
@@ -17,14 +17,18 @@ Ziel: Läuft ein selbst gebautes Programm? Erscheint die eigene Ebene? Was macht
 5. Mögliche Ergebnisse:
    - kein Bild, BMW-Menü bleibt: Programm startet nicht → Logs zeigen warum (Lader, Bibliothek, rc).
    - Testbild bleibt hängen: Stick ab; dann Notfall-Stick; notfalls CIC-Neustart.
-6. Zurückbringen: `CICAPPS/LOG/START.TXT`, `HALLO.TXT`, `BILD.TXT`.
+6. Zurückbringen: `CICAPPS/LOG/START.TXT`, `HALLO.TXT`, `BILD.TXT`, `SYSTEM.TXT` (Systemliste, ohne FIN).
+
+## Test 1b – Analyse-Stick (optional, für Diagnoseweg und Plugin)
+Wie Test 1, zusätzlich wird der Flash-Inhalt **gelesen** und als `CICAPPS/LOG/fs0.img` auf den Stick kopiert
+(dauert einige Minuten, Motor laufen lassen). Die Datei enthält private Fahrzeugdaten: nur lokal auf den Pi, nie teilen.
 
 ## Test 2 – App-Stick (später, wenn `cicapps` für das CIC gebaut ist)
 1. Store → Apps wählen → „Stick erstellen“.
 2. Erwartet: Startmenü „CIC Apps“ mit Kacheln. Drehen bewegt die Auswahl, Drücken öffnet, lang Drücken
-   (0,8 s) zurück. Bekannt: Das BMW-Menü dahinter reagiert mit (Knopf wird nur gelesen) → vorher im
-   BMW-Menü eine harmlose Seite öffnen, Telefon nicht verbunden.
+   (0,8 s) zurück. Das BMW-Menü dahinter darf **nicht** mitreagieren (Knopf stummgeschaltet) – sonst notieren.
 3. Prüfen: Datenquelle (zeigt „keine“), Systeminfo (REMOTE_HMI, CarPlay = ja), Tankbuch (Eintrag speichern),
-   Spiele zeigen „Nur im Stand – Fahrzustand unbekannt“.
+   Spiele zeigen „Nur im Stand – Fahrzustand unbekannt“, Fehlerspeicher/xDrive zeigen „Kein Diagnosezugang“.
+   Nach dem Schließen: Drehknopf bedient das BMW-Menü wieder normal.
 4. Ende: Kachel „Schließen“ oder 2 min nichts tun → BMW-Menü kommt zurück.
 5. Zurückbringen: `CICAPPS/LOG/` (START.TXT, CICAPPS.TXT, STDOUT.TXT).

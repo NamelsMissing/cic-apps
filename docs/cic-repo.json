@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
+  "stick_version": "0.2.0",
+  "deploy": "usb-stick-weg-a",
+  "apps": [
+    {
+      "id": "cockpit",
+      "name": "Cockpit",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "speed",
+        "rpm",
+        "coolant",
+        "oil",
+        "battery",
+        "fuel",
+        "range",
+        "gear",
+        "lights",
+        "doors",
+        "front_pct"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Fahrdaten auf dem ganzen Bildschirm in vier Seiten: Standard (Tempo, Drehzahl, Gang, Temperaturen, Batterie, Tank, Reichweite, Auto von oben mit Licht und Türen), Sport (Rundinstrumente), Fahrt (Strecke, Dauer, Durchschnitt seit Start) und xDrive (Momentverteilung). Nur lesen."
+    },
+    {
+      "id": "sport",
+      "name": "Sportanzeigen",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "power",
+        "torque",
+        "boost",
+        "intake",
+        "coolant",
+        "oil",
+        "load",
+        "egt",
+        "rpm",
+        "gear"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Leistung und Drehmoment als große Rundinstrumente mit Spitzenwert, darunter Ladedruck, Ansaugluft, Temperaturen, Last und Abgas. Seite 2: Drehzahl, Gang und Ladedruck groß. Skalenenden einstellbar. Nur lesen."
+    },
+    {
+      "id": "timer",
+      "name": "Beschleunigung",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "speed"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Misst gleichzeitig 0-50, 0-100, 0-150, 0-200, 80-120, 100-200, 1/8 und 1/4 Meile (mit Endtempo) und den Bremsweg 100-0. Zeitpunkte werden zwischen den Messwerten interpoliert. Bestzeiten und Verlauf liegen auf dem Stick. Nur wo erlaubt und sicher."
+    },
+    {
+      "id": "ambient",
+      "name": "Ambiente",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "speed",
+        "rpm",
+        "coolant",
+        "outside"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Ruhiger, dunkler Bildschirm mit großer Uhr und Datum, darunter Tempo, Drehzahl, Kühlmittel und Außentemperatur. Drehen wechselt auf eine schmale Leiste. Leichter Versatz gegen Einbrennen."
+    },
+    {
+      "id": "miniview",
+      "name": "Mini-Anzeige",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "coolant",
+        "oil",
+        "boost",
+        "speed",
+        "rpm",
+        "power",
+        "torque",
+        "range",
+        "fuel",
+        "outside",
+        "battery"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Ein oder zwei frei wählbare Werte groß als Vollbild. Ziel ist die Anzeige neben der Uhr in den BMW-Menüs - das braucht eine kleine Ebene neben HmiMain und ist im Weg A noch nicht möglich (experimentell)."
+    },
+    {
+      "id": "dpf",
+      "name": "DPF",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "soot",
+        "ash",
+        "egt",
+        "regen_km",
+        "regen"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Für Diesel: Rußbeladung, Asche, Abgastemperatur, Kilometer seit der letzten Regeneration und ob gerade regeneriert wird. Grenzwerte für die Balken einstellbar. Nur lesen, startet keine Regeneration."
+    },
+    {
+      "id": "fehler",
+      "name": "Fehlerspeicher",
+      "version": "0.2.0",
+      "stage": "beta",
+      "needs": [
+        "diag"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Liest die Fehler aller Steuergeräte und löscht sie: einen einzelnen Fehler, alle eines Steuergeräts oder alle auf einmal. Löschen nur im Stand und mit Rückfrage; die Liste wird vorher als CSV auf dem Stick gesichert und danach neu gelesen. Diagnose über UDS ($19 lesen, $14 löschen). Braucht einen Diagnoseweg vom CIC zu den Steuergeräten – der ist noch nicht belegt."
+    },
+    {
+      "id": "sysinfo",
+      "name": "Systeminfo",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [],
+      "parked": false,
+      "external": false,
+      "desc": "Zeigt CIC-Software, Betriebssystem, freien Speicher, die Codierung REMOTE_HMI (nur gelesen mit codingtool get), ob CarPlay bzw. Android Auto von bmw-cic-mmi installiert ist und ob Plugins (Weg B) möglich sind."
+    },
+    {
+      "id": "daten",
+      "name": "Datenquelle",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [],
+      "parked": false,
+      "external": false,
+      "desc": "Zeigt, welche Fahrzeugwerte gerade ankommen, mit Wert und Status. Gegenstück zum Live-Datenleser und wichtig beim Test im Auto: sofort sichtbar, was eine Datenquelle liefert."
+    },
+    {
+      "id": "tanken",
+      "name": "Tankbuch",
+      "version": "0.1.0",
+      "stage": "alpha",
+      "needs": [
+        "odo"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Tankvorgänge mit Datum, Kilometerstand, Litern, Preis und Volltank eintragen - alles mit dem Drehknopf. Zeigt Verbrauch (zwischen Volltankungen), Kosten je 100 km und Durchschnittspreis. Daten und CSV-Export auf dem Stick. Funktioniert auch ohne Fahrzeugdaten."
+    },
+    {
+      "id": "fahrten",
+      "name": "Fahrtenbuch",
+      "version": "0.1.0",
+      "stage": "alpha",
+      "needs": [
+        "speed",
+        "rpm",
+        "coolant",
+        "battery",
+        "position"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Zeichnet Fahrten auf: Start, Dauer, Strecke, Durchschnitts- und Höchsttempo, Drehzahl, Kühlmittel, Batterie und Position (wenn vorhanden). Liste, Details und CSV-Export auf dem Stick. Im Weg A nur, solange CIC Apps läuft (kein Autostart)."
+    },
+    {
+      "id": "snake",
+      "name": "Warnschlange",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "speed"
+      ],
+      "parked": true,
+      "external": false,
+      "desc": "Ein Touring zieht Anhänger: grüne Marken sammeln, Warnleuchten und den Rand meiden, Öl lässt kurz rutschen. Drehen lenkt, Drücken pausiert, Rekord auf dem Stick. Nur im Stand - ohne Geschwindigkeit gesperrt."
+    },
+    {
+      "id": "freedoom",
+      "name": "Freedoom",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "speed"
+      ],
+      "parked": true,
+      "external": true,
+      "desc": "Der freie Shooter Freedoom (Phase 1, BSD) auf der freien Engine doomgeneric (GPL-2.0), gesteuert mit dem Drehknopf. Eigenes Programm, startet nach dem Menü. Nur im Stand. Größte App des Sticks."
+    },
+    {
+      "id": "xdrive",
+      "name": "xDrive",
+      "version": "0.2.0",
+      "stage": "alpha",
+      "needs": [
+        "diag",
+        "front_pct"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Prüft, ob xDrive verbaut ist (DSC kennt die Funktion LMV), und schaltet auf Hinterradantrieb und zurück. Gilt bis Zündung aus, danach automatisch wieder Allrad. Ausschalten nur im Stand mit Vorprüfung und Rückfrage, Einschalten immer. Weg wie bei der G-Reihe: DSC-Funktion LMV_FUNKTION (0xDBE1), belegt in den F-Reihe-Diagnosedateien. Am E91 fielen im Passivzustand ABS/DSC aus – beim F11 ungeprüft. Braucht den Diagnoseweg vom CIC."
+    }
+  ]
+}

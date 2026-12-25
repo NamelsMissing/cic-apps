@@ -34,7 +34,7 @@ def check_zip_bytes(data: bytes) -> list:
         for line in z.read("CICAPPS/MANIFEST.TXT").decode("ascii", "replace").splitlines():
             if line.startswith("mode="):
                 mode = line[5:]
-        progs = ["CICAPPS/bin/probe"] if mode == "probe" else ["CICAPPS/bin/cicapps", "CICAPPS/bin/probe"] if mode == "notfall" else ["CICAPPS/bin/cicapps"]
+        progs = ["CICAPPS/bin/probe"] if mode in ("probe", "analyse") else ["CICAPPS/bin/cicapps", "CICAPPS/bin/probe"] if mode == "notfall" else ["CICAPPS/bin/cicapps"]
         if not any(x in names for x in progs):
             p.append("fehlt: " + " oder ".join(progs))
     for n in names:

@@ -1,0 +1,14 @@
+CIC Apps - Stick {version} ({mode})
+==============================
+
+So geht's:
+1. Inhalt dieses ZIP in die Wurzel eines FAT32-Sticks kopieren (MBR, 4-32 GB).
+2. Auto im Stand, Zuendung an. CIC vollstaendig hochfahren lassen.
+3. Stick ins Handschuhfach-USB stecken. Das CIC startet copie_scr.sh.
+4. Bedienung: Drehen = Auswahl, Druecken = Start, lang Druecken = zurueck/Ende.
+   Nach 2 Minuten ohne Eingabe gibt CIC Apps den Bildschirm von selbst zurueck.
+5. Abbruch jederzeit: Stick abziehen. Notfalls CIC neu starten (Ein/Aus lange druecken).
+
+Es wird nichts installiert und nichts am CIC geaendert. Protokolle: CICAPPS/LOG/.
+Unabhaengiges Projekt, keine Verbindung zu BMW. Nutzung auf eigene Gefahr.
+Enthalten: {apps}

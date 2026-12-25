@@ -6,7 +6,7 @@
 | `make` | `out/pc/cicsim` – PC-Vorschau (simulierte Zeit, Skript-Eingaben, Bilder 1280x480) |
 | `make test` | Logik-Tests (gcc), Werkzeug-Tests (Python), Regelprüfung |
 | `make sh4check` | jede CIC-Quelle mit freiem SH4-GCC übersetzt, Prüfung auf Gleitkomma-Rechnung |
-| `make store` | Vorschaubilder + Store-Seite `out/store` |
+| `make site` | Vorschaubilder + Store-Seite `docs/` (GitHub Pages) |
 | `python3 -I tools/qnxfree/build_probe.py` | **freier QNX-Bau** des Testprogramms `probe` |
 | `sh tools/freedoom/fetch.sh && sh tools/freedoom/build_pc.sh` | Freedoom-PC-Vorschau (echte Engine) |
 
@@ -30,3 +30,11 @@ SysV-Hash, Ladeadresse `0x08040000`, keine GNU-Programmköpfe. Ergebnis hat die 
 ## Stick
 `python3 -I tools/stick_build.py --bin DIR --out X.zip [--apps …] [--probe|--notfall]` und
 `python3 -I tools/stick_check.py X.zip`. Ablage: `CIC-Arbeit/build-out/sticks/`.
+
+## Was zum Bauen fehlt
+- **Testprogramm `probe`:** nichts – fertig (freier Bau).
+- **App-Programm `cicapps`:** entweder QNX Momentics 6.3.0 SP3 (proprietär, nicht vorhanden) **oder** freier Bau
+  Stufe 2; dafür nötig: erfolgreicher Auto-Test 1 und belegte QNX-Werte (open-Flags, `dirent`, `devctl`/`procfs`),
+  z. B. aus dem Analyse-Stick (QNX-`libc` und Programme im Flash-Abbild).
+- **Plugin (Installation):** zusätzlich die C++-Schnittstelle des HmiMain-Plugins (Wissen aus bmw-cic-mmi) und
+  ein C++-Bau, der zu gcc 3.3.5 passt (VERMUTUNG: gcc 14 mit passender ABI-Einstellung).

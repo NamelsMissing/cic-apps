@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Tests der Werkzeuge: Kodierer, Stick-Bau, Stick-Pruefung, Katalog."""
 import io
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -121,7 +123,8 @@ class Stick(unittest.TestCase):
         self.assertEqual(cic_lib.check_script(text), [])
 
     def test_rules_catch_bad_lines(self):
-        for bad in ["slay HmiMain", "codingtool set gHMI fX vAKTIV", "cp x /mnt/EFS_RO/bin/y", "dd if=a of=b", "mount -uw /mnt/EFS_RO"]:
+        self.assertEqual(cic_lib.check_script('cat /dev/fs0 >"$LOGD/fs0.img" 2>>"$LOG"'), [])
+        for bad in ["cat /dev/fs0 > /tmp/x", "echo x > /dev/fs0", "dd if=x of=/dev/fs0", "slay HmiMain", "codingtool set gHMI fX vAKTIV", "cp x /mnt/EFS_RO/bin/y", "dd if=a of=b", "mount -uw /mnt/EFS_RO"]:
             self.assertTrue(cic_lib.check_script(bad), bad)
         self.assertEqual(cic_lib.check_script("# slay HmiMain im Kommentar"), [])
 
@@ -130,6 +133,54 @@ class Stick(unittest.TestCase):
         self.assertTrue(cic_lib.check_filename("fs0.img"))
         self.assertTrue(cic_lib.check_filename("CICAPPS/Leer zeichen.txt"))
         self.assertEqual(cic_lib.check_filename("CICAPPS/bin/cicapps"), "")
+
+
+NODE = shutil.which("node")
+
+
+@unittest.skipUnless(NODE, "node fehlt")
+class WebBuilder(unittest.TestCase):
+    """docs/stickbuilder.js (Webseite) muss einen Stick bauen, den stick_check.py annimmt und der zum Python-Bau passt."""
+
+    def run_js(self, mode, bindir, apps=""):
+        out = Path(self.tmp.name) / f"js-{mode}.zip"
+        r = subprocess.run([NODE, str(ROOT / "tools/stick_js_build.cjs"), mode, str(out), apps, str(bindir)],
+                           capture_output=True, text=True)
+        return r, out
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.bin = Path(self.tmp.name) / "bin"
+        self.bin.mkdir()
+        (self.bin / "probe").write_bytes(fake_elf())
+        (self.bin / "cicapps").write_bytes(fake_elf())
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_modes_pass_check(self):
+        for mode, apps in (("probe", ""), ("notfall", ""), ("analyse", ""), ("apps", "cockpit,fehler,xdrive")):
+            r, out = self.run_js(mode, self.bin, apps)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(stick_check.check_zip_bytes(out.read_bytes()), [], mode)
+
+    def test_same_script_as_python(self):
+        r, out = self.run_js("probe", self.bin)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        py = Path(self.tmp.name) / "py.zip"
+        stick_build.build(self.bin, py, ["all"], probe=True)
+        zj, zp = zipfile.ZipFile(out), zipfile.ZipFile(py)
+        self.assertEqual(zj.read("copie_scr.sh"), zp.read("copie_scr.sh"))
+        self.assertEqual(zj.read("CICAPPS/LIESMICH.TXT"), zp.read("CICAPPS/LIESMICH.TXT"))
+        self.assertEqual(zj.read("CICAPPS/bin/probe"), zp.read("CICAPPS/bin/probe"))
+        self.assertEqual(sorted(zj.namelist()), sorted(zp.namelist()))
+
+    def test_errors(self):
+        r, _ = self.run_js("apps", self.bin, "")
+        self.assertNotEqual(r.returncode, 0)
+        (self.bin / "probe").write_bytes(fake_elf(machine=62))
+        r, _ = self.run_js("probe", self.bin)
+        self.assertNotEqual(r.returncode, 0)
 
 
 class Catalog(unittest.TestCase):

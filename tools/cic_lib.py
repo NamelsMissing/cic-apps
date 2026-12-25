@@ -13,7 +13,8 @@ ORDER = ["cockpit", "sport", "timer", "ambient", "miniview", "dpf", "fehler", "s
 # Woerter, die im (dekodierten) Stick-Skript nie vorkommen duerfen: Flash, HmiMain anhalten, Codieren,
 # Schreiben in BMW-Bereiche. Die Pruefung ist bewusst grob: lieber ein Fehlalarm als ein CIC zu viel.
 FORBIDDEN_SCRIPT = [
-    (r"/dev/fs0", "Zugriff auf den Flash"),
+    (r"/dev/fs0(?!\S*\s*>\s*\"\$LOGD/fs0\.img\")", "Zugriff auf den Flash (erlaubt nur: cat /dev/fs0 > \"$LOGD/fs0.img\")"),
+    (r">\s*/dev/fs0|of=/dev/fs0|(cp|mv|dd)\s+\S+\s+/dev/fs0", "Schreiben auf den Flash"),
     (r"\bslay\b", "Prozesse beenden"),
     (r"\bkill\s+-?\d*\s*\$?\(?\s*pidin", "Prozesse beenden"),
     (r"HmiMain", "HmiMain im Skript"),

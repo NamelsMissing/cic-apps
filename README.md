@@ -1,47 +1,62 @@
-# cic-apps (Arbeitsname)
+# CIC Apps
 
-Eigene App-Sammlung mit App-Store für das BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480, Bedienung per iDrive).
-Eigenständiges Projekt – kein Fork, kein übernommener Code. CarPlay/Android Auto gehören nicht hierher.
+Eigene Apps für das BMW **CIC HIGH** (CIC Professional, 1280×480, Bedienung per iDrive) – mit öffentlichem
+App-Store, der den USB-Stick direkt im Browser baut.
 
-**Stand 0.1.0:** 14 Apps + Startmenü laufen in der PC-Vorschau; Store (iPad) baut Sticks.
-Im Auto **noch nicht getestet**. Für das Auto gibt es zuerst einen Machbarkeits-Test-Stick (freier Bau).
+**👉 App-Store / Stick-Ersteller: https://namelsmissing.github.io/cic-apps/**
+
+> Unabhängiges Hobbyprojekt, keine Verbindung zu BMW. **Beta – im Auto noch nicht getestet.** Nutzung auf eigene
+> Gefahr. Nicht für CCC, NBT, NBT EVO oder das kleine CIC. [English](README.en.md)
+
+## Stand (Version 0.2.0)
+- 14 Apps + Startmenü laufen in der PC-Vorschau (alle Bilder im Store sind echte Vorschau-Bilder).
+- Test-Stick fertig: prüft im Auto, ob selbst gebaute Programme laufen (freier Bau ohne QNX-SDK).
+- App-Stick fürs Auto folgt nach dem Test. Fahrzeugdaten und Diagnose brauchen noch einen belegten Zugang vom CIC.
 
 ## Apps
-| App | Inhalt | Hinweis |
-|---|---|---|
-| Cockpit | Tempo, Drehzahl, Temperaturen, Tank, Fahrt, xDrive-Seite | Daten |
-| Sportanzeigen | Leistung/Drehmoment-Rundinstrumente, Ladedruck | Daten |
-| Beschleunigung | 0-100, Durchzug, 1/4 Meile, Bremsweg, Bestzeiten | Daten |
-| Ambiente | große Uhr, ruhige Werte | |
-| Mini-Anzeige | 1–2 Werte; neben BMW-Uhr experimentell | experimentell |
-| DPF | Ruß, Asche, Abgas, Regeneration | Daten, Diesel |
-| Fehlerspeicher | Fehler lesen, **kein Löschen** | Diagnose nötig |
-| Systeminfo | Software, REMOTE_HMI (nur gelesen), CarPlay installiert? | |
-| Datenquelle | zeigt, welche Werte ankommen | Test-Hilfe |
-| Tankbuch | Tankvorgänge, Verbrauch, Kosten, CSV | geht ohne Daten |
-| Fahrtenbuch | Fahrten aufzeichnen, CSV | Alpha |
-| Warnschlange | Spiel | nur im Stand |
-| Freedoom | Retro-Shooter (doomgeneric) | nur im Stand, eigenes Programm |
-| xDrive | Momentverteilung, Umschalten **gesperrt** | braucht Freigabe |
-
-## Ordner
-| Ordner | Inhalt |
+| App | Inhalt |
 |---|---|
-| `base/` | Basis: Zeichnen, Schrift, UI, Eingabe, Fahrzeugdaten, Shell; `pc/` Vorschau, `cic/` CIC |
-| `launcher/` | Startmenü |
-| `apps/<id>/` | je App Code + `app.ini` (Version, Store-Text) |
-| `store/` | Web-Store (iPad) |
-| `stick/` | Startskript-Vorlage, Stick-Version |
-| `tools/` | Katalog, Stick-Bau/-Prüfung, Kodierer, Vorschau, CIC-Bau, freier QNX-Bau, Freedoom |
-| `tests/` | Logik- und Werkzeug-Tests |
-| `docs/` | STORE, BAUEN, AUTO_CHECKLISTE, DATENQUELLEN, CODEX_PROMPT |
+| Cockpit | Tempo, Drehzahl, Temperaturen, Tank, Fahrt, xDrive-Seite |
+| Sportanzeigen | Leistung/Drehmoment-Rundinstrumente, Ladedruck |
+| Beschleunigung | 0-100, Durchzug, 1/8 und 1/4 Meile, Bremsweg, Bestzeiten |
+| Ambiente | große Uhr, ruhige Werte |
+| Mini-Anzeige | 1–2 Werte groß; neben der BMW-Uhr experimentell |
+| DPF | Ruß, Asche, Abgas, Regeneration (Diesel) |
+| Fehlerspeicher | Fehler lesen und löschen: einzeln, je Steuergerät oder alle |
+| Systeminfo | Software, Codierung (nur gelesen), CarPlay installiert? |
+| Datenquelle | zeigt, welche Fahrzeugwerte ankommen |
+| Tankbuch | Tankvorgänge, Verbrauch, Kosten, CSV |
+| Fahrtenbuch | Fahrten aufzeichnen, CSV |
+| Warnschlange | Spiel, nur im Stand |
+| Freedoom | Retro-Shooter (doomgeneric), nur im Stand – noch nicht im Stick |
+| xDrive | erkennt xDrive, Hinterradantrieb bis Zündung aus |
 
-Katalog: `cic-repo.json` (wie `mgu-repo.json`). Schnellstart: `make test && make store`.
+## So funktioniert es
+1. Store öffnen, Apps wählen, **Stick erstellen** – das ZIP entsteht im Browser.
+2. Inhalt in die Wurzel eines FAT32-Sticks, Auto im Stand, Stick ins Handschuhfach-USB.
+3. Das CIC startet `copie_scr.sh` vom Stick: Startmenü auf eigener Bildschirmebene, nichts wird installiert.
+   Drehen = Auswahl, Drücken = Start, lang Drücken = zurück. 2 Minuten ohne Eingabe → zurück ins BMW-Menü.
+
+Mehr: [Store](docs/STORE.md) · [Installation (Plan)](docs/INSTALLATION.md) · [Bauen](docs/BAUEN.md) ·
+[Auto-Test](docs/AUTO_CHECKLISTE.md) · [Daten & Diagnose](docs/DATENQUELLEN.md)
 
 ## Sicherheit
-- Weg A: Apps laufen nur vom Stick bzw. aus `/tmp`; nichts wird installiert.
-- Nie auf `/dev/fs0*` schreiben, HmiMain nie beenden, keine BMW-Dateien ändern; HmiMain wird nur gelesen.
-- Spiele nur im Stand; Fahrzustand unbekannt = fährt. Kein Fehlerspeicher-Löschen, keine Steuerbefehle.
-- Rückfahrkamera, PDC, Warnungen und Telefon haben Vorrang (Verhalten im Auto wird mit Test 1 geprüft).
+- Nichts wird in den Flash geschrieben, HmiMain wird nie beendet, keine BMW-Dateien werden geändert.
+- Vom HmiMain-Speicher wird gelesen; geschrieben wird nur ein Wert, damit das BMW-Menü den Drehknopf ignoriert,
+  solange CIC Apps offen ist – auf jedem Weg zurückgesetzt (Notfall-Stick, spätestens CIC-Neustart).
+- Fehler löschen und xDrive aus nur im Stand, mit Rückfrage; Fehlerliste wird vorher auf dem Stick gesichert.
+- Spiele nur im Stand; Fahrzustand unbekannt = fährt. Rückfahrkamera/PDC/Telefon haben Vorrang.
 
-Lizenz: noch nicht festgelegt (Freedoom-Anbindung: GPL-2.0-or-later, siehe THIRD_PARTY_NOTICES.md).
+## Entwicklung
+```
+make test      # Logik-, Werkzeug- und Webseiten-Tests, Regelprüfung
+make sh4check  # alle CIC-Quellen für SH4 übersetzen (ohne Gleitkomma)
+make site      # Vorschaubilder + Store-Seite in docs/
+```
+Aufbau: `base/` (Grafik, Schrift, UI, Eingabe, Daten, Diagnose, CIC-/PC-Unterbau) · `launcher/` · `apps/<id>/`
+(Code + `app.ini`) · `docs/` (Store-Seite + Doku) · `stick/` · `tools/` · `tests/`. Katalog: `cic-repo.json`.
+
+## Lizenz
+Noch nicht festgelegt (alle Rechte vorbehalten, bis eine Lizenz ergänzt ist). `apps/freedoom/port/` ist
+GPL-2.0-or-later. Drittanbieter: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Kein Code aus bmw-cic-mmi
+übernommen, nur Erkenntnisse.

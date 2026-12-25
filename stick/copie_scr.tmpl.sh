@@ -58,13 +58,29 @@ if [ "$MODE" = "notfall" ]; then
 fi
 
 # Machbarkeitstest: laeuft ein selbst gebautes Programm? Zeigt die eigene Ebene ein Testbild?
-if [ "$MODE" = "probe" ]; then
+if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
     if [ -f "$T/lock" ]; then say "Sperre vorhanden - kein Test"; flush; exit 0; fi
     mkdir -p "$T" 2>/dev/null || { say "FEHLER $T"; flush; exit 80; }
     echo $$ >"$T/lock"
     KEEPLOCK=0
     say "uname: $(uname -a 2>/dev/null)"
     say "Lader: $(ls -l /usr/lib/ldqnx.so.2 2>&1)"
+    # Systemlisten fuer die Auswertung (nur lesen)
+    {
+        echo "== pidin"; pidin -f na 2>&1 | head -300
+        echo "== /dev"; ls -l /dev /dev/* 2>&1 | head -400
+        echo "== libs"; ls -l /lib /lib/dll /usr/lib /proc/boot 2>&1 | head -600
+        echo "== mnt"; ls -l /mnt /mnt/hbdebug /mnt/EFS_RO/Hmi/data/ro/Plugins 2>&1 | head -200
+        echo "== df"; df -k 2>&1
+        echo "== coding"; /opt/bin/codingtool get gHMI fREMOTE_HMI 2>&1 | head -5
+    } >"$LOGD/SYSTEM.TXT" 2>&1
+    if [ "$MODE" = "analyse" ]; then
+        # Kopie des Flash-Inhalts NUR LESEN, fuer die Auswertung am PC (enthaelt private Daten: nicht teilen)
+        say "Flash lesen nach $LOGD/fs0.img ..."
+        cat /dev/fs0 >"$LOGD/fs0.img" 2>>"$LOG"
+        say "Flash-Kopie Ende rc=$? Groesse $(size "$LOGD/fs0.img")"
+        flush
+    fi
     for L in libc.so.2 libgf.so.1 libproject_qnxapp_collect_srvlayermanager_client.so; do
         say "$L: $(ls /lib/$L /usr/lib/$L /proc/boot/$L /lib/dll/$L 2>/dev/null)"
     done

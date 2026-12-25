@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>CIC App-Store</title>
+<meta name="description" content="Eigene Apps für das BMW CIC (CIC HIGH): Apps auswählen, Stick erstellen, im Auto starten.">
+<title>CIC App-Store – Stick-Ersteller</title>
 <link rel="stylesheet" href="store.css">
 </head>
 <body>
@@ -16,22 +17,36 @@
 <section class="how">
   <ol>
     <li><b>Apps wählen</b></li>
-    <li><b>Stick erstellen</b> (ZIP)</li>
+    <li><b>Stick erstellen</b> – das ZIP entsteht hier im Browser</li>
     <li>ZIP in die Wurzel eines <b>FAT32-Sticks</b> entpacken</li>
-    <li>Im Auto (Stand, CIC hochgefahren) ins <b>Handschuhfach-USB</b> stecken</li>
+    <li>Auto im Stand, CIC hochgefahren: Stick ins <b>Handschuhfach-USB</b></li>
   </ol>
   <p class="note" id="honest"></p>
+  <p class="note warnline">Unabhängiges Hobbyprojekt, keine Verbindung zu BMW. Beta, im Auto noch nicht getestet – Nutzung auf eigene Gefahr.
+    Nur für CIC HIGH (Professional, 1280×480). <a href="https://github.com/NamelsMissing/cic-apps">Quelltext auf GitHub</a></p>
 </section>
 
 <main id="grid" class="grid" aria-live="polite"></main>
+
+<section class="how dev">
+  <details>
+    <summary>Weitere Sticks</summary>
+    <p><b>Test-Stick</b>: prüft, ob selbst gebaute Programme auf deinem CIC laufen (15 s Testbild, Systemliste ins Protokoll).<br>
+      <b>Notfall-Stick</b>: gibt Bildschirm und Drehknopf an das BMW-Menü zurück und hebt die Absturzsperre auf.<br>
+      <b>Analyse-Stick</b>: wie Test-Stick, dazu eine Kopie des CIC-Flash-Inhalts auf den Stick (nur lesen; enthält private Fahrzeugdaten – nicht teilen).</p>
+    <div class="btns">
+      <button id="probe" class="ghost">Test-Stick</button>
+      <button id="sos" class="ghost">Notfall-Stick</button>
+      <button id="analyse" class="ghost">Analyse-Stick</button>
+    </div>
+  </details>
+</section>
 
 <footer class="dock">
   <span id="count">0 Apps gewählt</span>
   <div class="btns">
     <button id="all" class="ghost">Alle</button>
     <button id="none" class="ghost">Keine</button>
-    <button id="probe" class="ghost" title="Prüft im Auto, ob selbst gebaute Programme laufen und das Testbild erscheint">Test-Stick</button>
-    <button id="sos" class="ghost" title="Gibt den Bildschirm an das BMW-Menü zurück und hebt die Absturzsperre auf">Notfall-Stick</button>
     <button id="build" class="primary">Stick erstellen</button>
   </div>
 </footer>
@@ -54,6 +69,7 @@
   <div class="dfoot"><button id="rclose" class="ghost">Schließen</button></div>
 </dialog>
 
+<script src="stickbuilder.js"></script>
 <script src="store.js"></script>
 </body>
 </html>

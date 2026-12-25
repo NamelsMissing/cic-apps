@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
-  "stick_version": "0.1.0",
+  "stick_version": "0.2.0",
   "deploy": "usb-stick-weg-a",
   "apps": [
     {
@@ -115,14 +115,14 @@
     {
       "id": "fehler",
       "name": "Fehlerspeicher",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "stage": "beta",
       "needs": [
         "diag"
       ],
       "parked": false,
       "external": false,
-      "desc": "Listet die Steuergeräte mit gespeicherten Fehlern und zeigt Code, Text und Status. Nur lesen - Löschen ist bewusst nicht enthalten. Braucht einen Diagnosezugang, den es im Weg A noch nicht gibt."
+      "desc": "Liest die Fehler aller Steuergeräte und löscht sie: einen einzelnen Fehler, alle eines Steuergeräts oder alle auf einmal. Löschen nur im Stand und mit Rückfrage; die Liste wird vorher als CSV auf dem Stick gesichert und danach neu gelesen. Diagnose über UDS ($19 lesen, $14 löschen). Braucht einen Diagnoseweg vom CIC zu den Steuergeräten – der ist noch nicht belegt."
     },
     {
       "id": "sysinfo",
@@ -199,14 +199,15 @@
     {
       "id": "xdrive",
       "name": "xDrive",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "stage": "alpha",
       "needs": [
+        "diag",
         "front_pct"
       ],
       "parked": false,
       "external": false,
-      "desc": "Zeigt die Momentverteilung vorne/hinten. Das Umschalten auf Hinterradantrieb wäre ein Steuerbefehl ans Fahrzeug und ist gesperrt: nur nach Recherche des Befehls und mit Einzelfreigabe, im Stand. Ob der F11 xDrive hat, ist offen."
+      "desc": "Prüft, ob xDrive verbaut ist (DSC kennt die Funktion LMV), und schaltet auf Hinterradantrieb und zurück. Gilt bis Zündung aus, danach automatisch wieder Allrad. Ausschalten nur im Stand mit Vorprüfung und Rückfrage, Einschalten immer. Weg wie bei der G-Reihe: DSC-Funktion LMV_FUNKTION (0xDBE1), belegt in den F-Reihe-Diagnosedateien. Am E91 fielen im Passivzustand ABS/DSC aus – beim F11 ungeprüft. Braucht den Diagnoseweg vom CIC."
     }
   ]
 }

@@ -1,49 +1,34 @@
 # CIC App-Store
 
-## Warum kein Store *auf* dem CIC
-Beim MGU gibt es eine Store-App auf dem Gerät, die Apps aus einem Git-Katalog lädt. Beim CIC geht das nicht:
-kein Internetzugang für eigene Programme, kein App-Framework, keine Installation ohne Plugin-Eingriff (Weg B).
-Darum ist der Store hier **zweigeteilt** – gleiches Prinzip, anderer Transport:
+**Öffentlich:** https://namelsmissing.github.io/cic-apps/ (GitHub Pages aus `docs/` auf `main`).
+
+## Prinzip
+Beim MGU lädt eine Store-App auf dem Gerät Apps aus einem Git-Katalog. Beim CIC geht das nicht (kein Internet für
+eigene Programme, kein App-System). Darum: gleicher Katalog, anderer Transport.
 
 | MGU | CIC (dieses Projekt) |
 |---|---|
 | Katalog `mgu-repo.json` | Katalog `cic-repo.json` (aus `apps/*/app.ini`) |
-| Store-App auf der MGU lädt und installiert | **Web-Store** auf dem Pi (iPad/iPhone) stellt einen **Stick** zusammen |
-| App läuft installiert | App läuft **vom Stick** über das Startmenü (Weg A, nichts installiert) |
+| Store-App auf der MGU installiert | **Webseite** baut im Browser einen **Stick** (ZIP); kein Server, keine Datenübertragung |
+| App läuft installiert | App läuft vom Stick über das Startmenü; Installation als Plugin geplant (INSTALLATION.md) |
 
 ## Ablauf
-1. iPad: Store öffnen (`http://100.65.28.85:8795/` über Tailscale).
-2. Apps antippen (Bilder, Beschreibung, ehrlicher Status) und auswählen.
-3. **Stick erstellen** → ZIP. In „Dateien“ entpacken, Inhalt in die Wurzel eines FAT32-Sticks.
-4. Auto: Stand, CIC hochgefahren, Stick ins Handschuhfach-USB. `copie_scr.sh` startet das Startmenü.
-5. Startmenü: Drehen = Auswahl, Drücken = Start, lang Drücken = zurück/Ende. Logs in `CICAPPS/LOG/`.
+1. Seite öffnen (iPad/iPhone/PC), Apps antippen (Bilder, Beschreibung, Status), auswählen.
+2. **Stick erstellen** → ZIP wird im Browser gebaut (Kodierung von `copie_scr.sh`, Prüfsummen) und geladen.
+3. ZIP in die Wurzel eines FAT32-Sticks entpacken, im Auto (Stand, CIC hochgefahren) ins Handschuhfach-USB.
+4. Startmenü: Drehen = Auswahl, Drücken = Start, lang Drücken = zurück/Ende. Protokolle in `CICAPPS/LOG/`.
 
-Zusätzlich: **Test-Stick** (Machbarkeit: läuft ein selbst gebautes Programm, erscheint das Testbild?) und
-**Notfall-Stick** (Bildschirm an das BMW-Menü zurück, Absturzsperre aufheben).
+Weitere Sticks: **Test-Stick** (läuft ein selbst gebautes Programm? Testbild + Systemliste), **Notfall-Stick**
+(Bildschirm und Drehknopf zurück an das BMW-Menü, Absturzsperre aufheben), **Analyse-Stick** (Test + Kopie des
+Flash-Inhalts, nur lesen – enthält private Daten).
 
-## Stick-Inhalt
-```
-copie_scr.sh              kodiertes Startskript (tools/cicenc.py, Vorlage stick/copie_scr.tmpl.sh)
-CICAPPS/bin/cicapps       ein Programm: Startmenü + alle eingebauten Apps
-CICAPPS/bin/freedoom      nur wenn gewählt und gebaut (eigenes Programm)
-CICAPPS/MANIFEST.TXT      gewählte Apps mit Version  -> das Startmenü zeigt nur diese
-CICAPPS/SHA256.TXT        Prüfsummen aller Dateien
-CICAPPS/LIESMICH.TXT      Kurzanleitung
-CICAPPS/data/             App-Daten (Tankbuch, Fahrten, Rekorde, Einstellungen)
-CICAPPS/LOG/              Protokolle (START.TXT, CICAPPS.TXT, ...)
-```
-Jeder Stick wird vor der Ausgabe geprüft (`tools/stick_check.py`): Pflichtdateien, FAT-taugliche Namen, keine
-verbotenen Dateien, Skript dekodiert sauber und enthält keine verbotenen Befehle (Flash, HmiMain beenden,
-Codieren, Schreiben in BMW-Bereiche, Neustart), Programme sind SH4-ELF, Prüfsummen stimmen.
+## Technik
+- `docs/stickbuilder.js`: Kodierung, SHA-256, ZIP – identisch zu `tools/stick_build.py` (geprüft in `make test`).
+- `docs/bin/`: CIC-Programme mit Prüfsummen (`index.json`); die Seite prüft sie vor dem Einpacken.
+- `make site` erneuert Katalog, Vorschaubilder, Vorlagen und Programme in `docs/`.
+- Lokal ansehen: `python3 -I tools/store_server.py` → http://127.0.0.1:8795/
 
-## Sicherheit im Skript
-- Nur `/tmp/cicapps` wird beschrieben (Kopie des Programms), Vergleich nach dem Kopieren.
-- Absturzsperre: nach unnormalem Ende bleibt `/tmp/cicapps/lock` bis zum CIC-Neustart → kein Neustart-Kreislauf.
-- Schleifenschutz: höchstens 20 Läufe je Stick-Einstecken.
-- Codierung nur lesen (`codingtool get gHMI fREMOTE_HMI`).
-
-## Server starten (bmwdev, Pi)
-```
-cd /mnt/bmw-data/Projekte/CIC-Arbeit/repos/cic-apps && make store && python3 -I tools/store_server.py --host 127.0.0.1 --host 100.65.28.85
-```
-Port 8795. Nur localhost und Tailscale, nicht das Heimnetz.
+## Sicherheit im Startskript
+Nur `/tmp/cicapps` wird beschrieben, Kopie wird verglichen; Absturzsperre bis zum CIC-Neustart; höchstens
+20 Läufe je Einstecken; Codierung nur lesen; Flash nur lesen (nur Analyse-Stick). Jeder Stick wird geprüft
+(`tools/stick_check.py`): verbotene Befehle/Dateien, Kodierung, SH4-Programme, Prüfsummen.

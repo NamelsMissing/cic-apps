@@ -38,10 +38,11 @@ SHOTS = {
     "dpf": [("Regeneration läuft (Simulation)", "regen", "sim", "wait 6000; shot 01"),
             ("Normalbetrieb", "parked", "sim", "wait 500; shot 02"),
             ("Grenzwerte", "parked", "sim", "wait 500; turn 1; shot 03")],
-    "fehler": [("Lesen", "parked", "sim", "wait 300; shot 01"),
-               ("Steuergeräte (Beispielfehler)", "parked", "sim", "wait 2500; shot 02"),
-               ("Details", "parked", "sim", "wait 2500; press; shot 03"),
-               ("Ohne Diagnosequelle (heute im Auto)", "parked", "none", "wait 2500; shot 04")],
+    "fehler": [("Steuergeräte mit Fehlern (Simulation)", "parked", "sim", "wait 2500; shot 01"),
+               ("Fehler eines Steuergeräts", "parked", "sim", "wait 2500; press; shot 02"),
+               ("Rückfrage vor dem Löschen", "parked", "sim", "wait 2500; press; press; shot 03"),
+               ("Nach dem Löschen", "parked", "sim", "wait 2500; press; press; turn -1; press; shot 04"),
+               ("Ohne Diagnosezugang (heute im Auto)", "parked", "none", "wait 2500; shot 05")],
     "sysinfo": [("CIC", "parked", "sim", "wait 300; shot 01"),
                 ("Codierung (nur gelesen)", "parked", "sim", "wait 300; turn 1; shot 02"),
                 ("Stick", "parked", "sim", "wait 300; turn 1; turn 1; shot 03")],
@@ -57,7 +58,10 @@ SHOTS = {
               ("Im Spiel", "parked", "sim", "wait 2500; press; wait 1500; turn -1; wait 800; turn 1; wait 1500; shot 02"),
               ("Gesperrt während der Fahrt", "city", "sim", "wait 9000; shot 03")],
     "freedoom": [("Bedienung", "parked", "sim", "wait 2500; shot 01")],
-    "xdrive": [("Momentverteilung, Umschalten gesperrt", "launch", "sim", "wait 9000; shot 01")],
+    "xdrive": [("xDrive erkannt (Simulation)", "launch", "sim", "wait 9000; shot 01"),
+               ("Vorprüfung vor dem Ausschalten", "parked", "sim", "wait 3000; turn 1; press; shot 02"),
+               ("xDrive aus - Hinterradantrieb", "parked", "sim", "wait 3000; turn 1; press; turn -1; press; shot 03"),
+               ("Fahrzeug ohne xDrive", "parked", "sim", "noxdrive; wait 3500; shot 04")],
 }
 
 

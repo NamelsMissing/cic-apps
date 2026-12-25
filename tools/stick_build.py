@@ -22,23 +22,11 @@ import cic_lib  # noqa: E402
 import cicenc  # noqa: E402
 import stick_check  # noqa: E402
 
-LIESMICH = """CIC Apps - Stick {version} ({mode})
-==============================
-
-So geht's:
-1. Inhalt dieses ZIP in die Wurzel eines FAT32-Sticks kopieren (MBR, 4-32 GB).
-2. Auto im Stand, Zuendung an. CIC vollstaendig hochfahren lassen.
-3. Stick ins Handschuhfach-USB stecken. Das CIC startet copie_scr.sh.
-4. Bedienung: Drehen = Auswahl, Druecken = Start, lang Druecken = zurueck/Ende.
-   Nach 2 Minuten ohne Eingabe gibt CIC Apps den Bildschirm von selbst zurueck.
-5. Abbruch jederzeit: Stick abziehen. Notfalls CIC neu starten (Ein/Aus lange druecken).
-
-Es wird nichts installiert und nichts am CIC geaendert. Protokolle: CICAPPS/LOG/.
-Enthaltene Apps: {apps}
-"""
+LIESMICH = (cic_lib.ROOT / "stick" / "LIESMICH.tmpl.txt").read_text(encoding="utf-8")
 
 
-def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool = False) -> dict:
+def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool = False, analyse: bool = False) -> dict:
+    probe = probe or analyse
     catalog = cic_lib.build_catalog()
     by_id = {a["id"]: a for a in catalog["apps"]}
     if app_ids == ["all"]:
@@ -71,7 +59,7 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
             chosen.remove("freedoom")
             print("Hinweis: Freedoom-Programm/WAD fehlt - App nicht auf dem Stick", file=sys.stderr)
     version = catalog["stick_version"]
-    mode = "probe" if probe else "notfall" if notfall else "apps"
+    mode = "analyse" if analyse else "probe" if probe else "notfall" if notfall else "apps"
     plain = (cic_lib.ROOT / "stick" / "copie_scr.tmpl.sh").read_text(encoding="utf-8")
     plain = plain.replace("@VERSION@", version).replace("@MODE@", mode)
     files["copie_scr.sh"] = cicenc.transform(plain.encode("utf-8"))
@@ -79,7 +67,8 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
     manifest = [f"stick={version}", f"mode={mode}", f"built={built}"]
     manifest += [f"app={a}|{by_id[a]['version']}" for a in chosen]
     files["CICAPPS/MANIFEST.TXT"] = ("\n".join(manifest) + "\n").encode("ascii")
-    names = ", ".join(by_id[a]["name"] for a in chosen) if chosen else ("keine (Machbarkeitstest: Hallo + Testbild)" if probe else "keine (Notfall-Stick)")
+    names = (", ".join(by_id[a]["name"] for a in chosen) if chosen else "keine (Notfall-Stick)" if mode == "notfall"
+             else "keine (Analyse: Test + Flash-Kopie)" if mode == "analyse" else "keine (Machbarkeitstest: Hallo + Testbild)")
     files["CICAPPS/LIESMICH.TXT"] = LIESMICH.format(version=version, mode=mode, apps=names).encode("utf-8")
     sums = "".join(f"{cic_lib.sha256(d)}  {n}\n" for n, d in sorted(files.items()))
     files["CICAPPS/SHA256.TXT"] = sums.encode("ascii")
@@ -109,8 +98,9 @@ def main(argv) -> int:
     ap.add_argument("--apps", default="all")
     ap.add_argument("--notfall", action="store_true")
     ap.add_argument("--probe", action="store_true")
+    ap.add_argument("--analyse", action="store_true", help="wie --probe, dazu Kopie des Flash-Inhalts (nur lesen)")
     a = ap.parse_args(argv)
-    res = build(a.bin, a.out, a.apps.split(","), a.notfall, a.probe)
+    res = build(a.bin, a.out, a.apps.split(","), a.notfall, a.probe, a.analyse)
     print(json.dumps(res, ensure_ascii=False))
     return 0
 
