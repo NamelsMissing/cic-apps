@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CIC App-Store</title>
+<link rel="stylesheet" href="store.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="bar"></span><h1>CIC App-Store</h1></div>
+  <div id="status" class="chips"></div>
+</header>
+
+<section class="how">
+  <ol>
+    <li><b>Apps wählen</b></li>
+    <li><b>Stick erstellen</b> (ZIP)</li>
+    <li>ZIP in die Wurzel eines <b>FAT32-Sticks</b> entpacken</li>
+    <li>Im Auto (Stand, CIC hochgefahren) ins <b>Handschuhfach-USB</b> stecken</li>
+  </ol>
+  <p class="note" id="honest"></p>
+</section>
+
+<main id="grid" class="grid" aria-live="polite"></main>
+
+<footer class="dock">
+  <span id="count">0 Apps gewählt</span>
+  <div class="btns">
+    <button id="all" class="ghost">Alle</button>
+    <button id="none" class="ghost">Keine</button>
+    <button id="probe" class="ghost" title="Prüft im Auto, ob selbst gebaute Programme laufen und das Testbild erscheint">Test-Stick</button>
+    <button id="sos" class="ghost" title="Gibt den Bildschirm an das BMW-Menü zurück und hebt die Absturzsperre auf">Notfall-Stick</button>
+    <button id="build" class="primary">Stick erstellen</button>
+  </div>
+</footer>
+
+<dialog id="detail">
+  <div class="dhead">
+    <img id="dicon" alt="">
+    <div><h2 id="dname"></h2><div id="dbadges" class="badges"></div></div>
+    <button class="close" id="dclose" aria-label="Schließen">✕</button>
+  </div>
+  <div class="gallery" id="dgallery"></div>
+  <p id="ddesc"></p>
+  <dl id="dfacts" class="facts"></dl>
+  <div class="dfoot"><button id="dtoggle" class="primary"></button></div>
+</dialog>
+
+<dialog id="result">
+  <h2 id="rtitle"></h2>
+  <div id="rbody"></div>
+  <div class="dfoot"><button id="rclose" class="ghost">Schließen</button></div>
+</dialog>
+
+<script src="store.js"></script>
+</body>
+</html>

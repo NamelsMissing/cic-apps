@@ -1,3 +1,4 @@
 # stick
 
-Vorlagen für Stick-Skripte (Klartext). Kodierung für `copie_scr.sh` erfolgt beim Paketbau.
+`copie_scr.tmpl.sh` = Klartext-Vorlage des Startskripts (Modi: apps, probe, notfall); beim Paketbau
+kodiert (`tools/cicenc.py`). `VERSION` = Stick-Version.
