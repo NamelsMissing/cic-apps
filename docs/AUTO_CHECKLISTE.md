@@ -1,0 +1,30 @@
+# Auto-Checklisten
+
+Alle Tests: Auto steht (P, Handbremse), Zündung an bzw. Motor läuft, CIC vollständig hochgefahren.
+Handschuhfach-USB. Nach dem Test den ganzen Ordner `CICAPPS/LOG/` zurückbringen (enthält keine FIN).
+Notfall: Stick abziehen. Bleibt das Bild hängen: Notfall-Stick einstecken; sonst CIC neu starten
+(höchstens einmal je Test).
+
+## Test 1 – Machbarkeit (Test-Stick, freier Bau)
+Ziel: Läuft ein selbst gebautes Programm? Erscheint die eigene Ebene? Was macht die Rückfahrkamera?
+
+1. Stick: `cicapps-0.1.0-test-machbarkeit.zip` (Store → „Test-Stick“) auf FAT32-Stick entpacken.
+2. Einstecken, **Drehknopf nicht benutzen** (das BMW-Menü dahinter würde reagieren).
+3. Erwartet nach wenigen Sekunden: Testbild mit Farbbalken, „CIC Apps – Testbild“, Umlauten und Countdown
+   von 15 → 1. Danach von selbst wieder das BMW-Menü.
+4. Während des Countdowns (Bremse treten): **R einlegen** – erscheint die Rückfahrkamera **über** dem Testbild?
+   Dann wieder P. Ergebnis notieren (ja / nein / Kamera erst nach Ende).
+5. Mögliche Ergebnisse:
+   - kein Bild, BMW-Menü bleibt: Programm startet nicht → Logs zeigen warum (Lader, Bibliothek, rc).
+   - Testbild bleibt hängen: Stick ab; dann Notfall-Stick; notfalls CIC-Neustart.
+6. Zurückbringen: `CICAPPS/LOG/START.TXT`, `HALLO.TXT`, `BILD.TXT`.
+
+## Test 2 – App-Stick (später, wenn `cicapps` für das CIC gebaut ist)
+1. Store → Apps wählen → „Stick erstellen“.
+2. Erwartet: Startmenü „CIC Apps“ mit Kacheln. Drehen bewegt die Auswahl, Drücken öffnet, lang Drücken
+   (0,8 s) zurück. Bekannt: Das BMW-Menü dahinter reagiert mit (Knopf wird nur gelesen) → vorher im
+   BMW-Menü eine harmlose Seite öffnen, Telefon nicht verbunden.
+3. Prüfen: Datenquelle (zeigt „keine“), Systeminfo (REMOTE_HMI, CarPlay = ja), Tankbuch (Eintrag speichern),
+   Spiele zeigen „Nur im Stand – Fahrzustand unbekannt“.
+4. Ende: Kachel „Schließen“ oder 2 min nichts tun → BMW-Menü kommt zurück.
+5. Zurückbringen: `CICAPPS/LOG/` (START.TXT, CICAPPS.TXT, STDOUT.TXT).
