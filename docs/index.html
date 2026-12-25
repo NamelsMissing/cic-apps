@@ -18,6 +18,7 @@
   <ol>
     <li><b>Apps wählen</b></li>
     <li><b>Stick erstellen</b> – das ZIP entsteht hier im Browser</li>
+    <li>Im Auto: <b>Apps verwalten</b> → installieren, aktualisieren, deinstallieren</li>
     <li>ZIP in die Wurzel eines <b>FAT32-Sticks</b> entpacken</li>
     <li>Auto im Stand, CIC hochgefahren: Stick ins <b>Handschuhfach-USB</b></li>
   </ol>
@@ -28,13 +29,23 @@
 
 <main id="grid" class="grid" aria-live="polite"></main>
 
+<section class="how dev" id="picsec">
+  <b>Bilder für den Bilderrahmen</b> <span class="note">(GIF, auch animiert, bis 8 MB je Bild – kommen mit auf den Stick)</span>
+  <div class="btns"><label class="ghost filebtn">Bilder hinzufügen<input id="pics" type="file" accept=".gif,image/gif" multiple hidden></label>
+    <button id="picclear" class="ghost">Bilder entfernen</button><span id="picinfo" class="note"></span></div>
+</section>
+
 <section class="how dev">
   <details>
     <summary>Weitere Sticks</summary>
-    <p><b>Test-Stick</b>: prüft, ob selbst gebaute Programme auf deinem CIC laufen (15 s Testbild, Systemliste ins Protokoll).<br>
+    <p><b>Start-Stick</b>: startet die auf dem CIC installierten Apps (klein, ohne Programm).<br>
+      <b>Deinstallations-Stick</b>: entfernt CIC Apps samt Daten vom CIC (nur den eigenen Ordner).<br>
+      <b>Test-Stick</b>: prüft, ob selbst gebaute Programme auf deinem CIC laufen (15 s Testbild, Systemliste ins Protokoll).<br>
       <b>Notfall-Stick</b>: gibt Bildschirm und Drehknopf an das BMW-Menü zurück und hebt die Absturzsperre auf.<br>
       <b>Analyse-Stick</b>: wie Test-Stick, dazu eine Kopie des CIC-Flash-Inhalts auf den Stick (nur lesen; enthält private Fahrzeugdaten – nicht teilen).</p>
     <div class="btns">
+      <button id="start" class="ghost">Start-Stick</button>
+      <button id="uninst" class="ghost">Deinstallations-Stick</button>
       <button id="probe" class="ghost">Test-Stick</button>
       <button id="sos" class="ghost">Notfall-Stick</button>
       <button id="analyse" class="ghost">Analyse-Stick</button>

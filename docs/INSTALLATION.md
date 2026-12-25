@@ -1,25 +1,55 @@
-# Installation auf dem CIC – Plan
+# Installation auf dem CIC
 
-## Warum heute noch nichts installiert wird
-1. **Es gibt noch kein CIC-Programm, das nachweislich läuft.** Ob selbst gebaute Programme auf dem CIC starten,
-   klärt erst der Test-Stick (Auto-Test 1). Eine Installation ohne das wäre blind.
-2. **Installieren heißt beim CIC: ein HMI-Plugin wie CarPlay.** Nur so erscheint „CIC Apps“ im BMW-Menü und
-   startet ohne Stick. Das Plugin ist ebenfalls selbst gebauter Code – es hängt an derselben Frage wie Punkt 1.
-3. Sicherheitsregel des Projekts: zuerst Weg A (nur Stick, nichts auf dem CIC), dann Weg B (Installation).
+## Was der App-Stick kann (ab Stick 0.3.0)
+Im Startmenü gibt es **Apps verwalten**. Dort steht je App die Version auf dem Stick und auf dem CIC:
+„nicht installiert“, „installiert 0.1.0“, „Update 0.1.0 → 0.2.0“, „installiert (neuer als Stick)“.
+Drücken wählt *Installieren*, *Aktualisieren* oder *Deinstallieren*; „Alle installieren / aktualisieren“ markiert
+alles Neue. „Ausführen“ → Rückfrage → das Stick-Skript arbeitet den Auftrag ab und zeigt danach das Ergebnis.
 
-## So installiert CarPlay (bmw-cic-mmi, nur zum Vergleich gelesen)
-- Plugin-Dateien (`.so`, `.xml`, `.manifest`) nach `/mnt/EFS_RO/Hmi/data/ro/Plugins/CPL` (Ordnername genau
-  3 Buchstaben), große Dateien nach `/mnt/hbdebug/cpl` (Festplatte), eigener Installations-Stick, **ein**
-  CIC-Neustart, eigener Deinstallations-Stick.
-- HmiMain lädt Plugins nur mit Codierung `REMOTE_HMI = aktiv` (bei dir vermutlich schon aktiv, weil CarPlay läuft).
+## Wo installiert wird
+Ausschließlich in einen eigenen Ordner auf der **Festplatte** des CIC – nichts im Flash, keine BMW-Datei:
 
-## Geplante Stufen für CIC Apps
-| Stufe | Inhalt | Voraussetzung |
+```
+/mnt/hbdebug/cicapps/
+  bin/cicapps        Programm: Startmenü + Code aller eingebauten Apps
+  bin/doom           nur wenn Doom installiert ist (eigenes Programm)
+  doom/*.wad         Spieldaten (eigene DOOM.WAD oder Freedoom)
+  INSTALLED.TXT      core=<Version>, app=<id>|<Version> – welche Apps installiert sind
+  data/              Daten und Einstellungen (Tankbuch, Fahrten, Service, Rekorde …)
+```
+
+- Beim ersten Installieren werden die Daten vom Stick (`CICAPPS/data`) übernommen.
+- **Updates behalten die Daten.** Eine einzelne App deinstallieren lässt ihre Daten liegen (Neuinstallation findet
+  sie wieder). „Alles deinstallieren“ bzw. der Deinstallations-Stick entfernt den ganzen Ordner.
+- Jede Kopie wird verglichen (`cmp`), der freie Platz wird vorher geprüft, das Programm wird erst als `.new`
+  kopiert und dann umbenannt (alte Fassung bleibt bis dahin erhalten). Protokoll: `CICAPPS/LOG/START.TXT`.
+
+## Können alle Apps konfliktfrei parallel installiert sein?
+Ja:
+- **Ein Programm, ein Ordner:** Alle eingebauten Apps stecken im selben Programm und laufen nie gleichzeitig –
+  das Startmenü öffnet immer genau eine. Sie teilen sich keinen Speicher und keine Bildschirmebene.
+- **Eigene Dateien je App** in `data/` (Dateinamen beginnen mit der App-Kennung) – keine App überschreibt eine andere.
+- **Neben CarPlay/Android Auto (bmw-cic-mmi):** eigener Ordner (`cicapps`, nicht `cpl`/`aap`), keine
+  Plugin-Dateien, eigene Ebenen-Nummer (301/302). Der Drehknopf wird nur stummgeschaltet, solange CIC Apps offen
+  ist, und danach zurückgegeben.
+- **Doom** ist ein eigenes Programm, startet erst, wenn das Menü beendet ist, und gibt danach zurück.
+- Geprüft im Ablauftest `tests/test_installer.py` (u. a.: fremder Ordner `/mnt/hbdebug/cpl` bleibt unberührt).
+
+## Start nach der Installation
+Ohne Plugin startet das CIC eigene Programme nur über einen Stick. Nach der Installation genügt der kleine
+**Start-Stick** (nur `copie_scr.sh`, kein Programm): er startet `/mnt/hbdebug/cicapps/bin/cicapps` direkt von der
+Festplatte, Daten bleiben auf dem CIC.
+
+**Ohne Stick, mit Eintrag im BMW-Menü** (wie CarPlay) braucht es zusätzlich ein HMI-Plugin
+(`/mnt/EFS_RO/Hmi/data/ro/Plugins/<3 Buchstaben>`, Codierung `REMOTE_HMI = aktiv`). Das ist die nächste Stufe –
+erst wenn feststeht, dass selbst gebaute Programme auf dem CIC laufen (Test-Stick) und nach deiner Freigabe.
+Kein Autostart vor einem stabilen Auto-Test, danach nur mit Absturzsperre.
+
+## Sticks im Überblick
+| Stick | Inhalt | Wirkung |
 |---|---|---|
-| 0 (jetzt) | Stick mit Startmenü (Weg A) | Test-Stick: Programme laufen |
-| 1 | Plugin `CIA` (3 Buchstaben, nicht CPL/AAP) → Eintrag „CIC Apps“ im BMW-Menü, Programm und Daten unter `/mnt/hbdebug/cicapps` | Stufe 0 im Auto gelaufen, deine Freigabe |
-| 2 | Fahrzeugdaten über das Plugin (RHMI: `vehicle.speed`, `vehicle.mileage_in_km`, `vehicle.tankrange`) → Tempo für Timer, Spiele im Stand freigeben | Stufe 1 |
-
-Pflicht für jede Installation: Speicherprüfung, Dateivergleich nach dem Kopieren, Protokoll auf dem Stick,
-vorher fertiger Deinstallations-Stick, höchstens ein CIC-Neustart, kein Autostart bis zum stabilen Auto-Test,
-danach nur mit Absturzsperre. HmiMain-Adressen nur nach Build-Prüfung (Fingerabdruck); unbekannter Build → nichts tun.
+| App-Stick | Programm + gewählte Apps | Startmenü, Apps verwalten (installieren/aktualisieren/deinstallieren) |
+| Start-Stick | nur Startskript | startet die installierten Apps |
+| Deinstallations-Stick | Startskript (+ Programm für die Rückgabe) | entfernt `/mnt/hbdebug/cicapps` komplett |
+| Notfall-Stick | Programm | Bildschirm und Drehknopf zurück an das BMW-Menü, Absturzsperre weg |
+| Test-/Analyse-Stick | Testprogramm | Machbarkeit (Testbild), Systemliste, optional Flash-Kopie (nur lesen) |

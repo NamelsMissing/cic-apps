@@ -7,6 +7,11 @@ int file_write_all(const char *path, const char *data, int len); /* erst .tmp, d
 int file_append(const char *path, const char *data, int len);     /* 0 = ok */
 int file_exists(const char *path);
 void path_join(char *out, int n, const char *dir, const char *name);
+/* Dateien eines Ordners mit Endung ext (ohne Gross/Klein), sortiert. Rueckgabe Anzahl (max), -1 = Ordner fehlt */
+#define DIR_NAME 64
+int dir_list(const char *dir, const char *ext, char names[][DIR_NAME], int max);
+/* ganze Datei in einen neuen Speicher (malloc), Laenge in *len; 0 = Fehler oder groesser als max */
+unsigned char *file_load(const char *path, int max, int *len);
 
 #define KV_MAX 48
 typedef struct { char key[24]; char val[72]; } kv_item;

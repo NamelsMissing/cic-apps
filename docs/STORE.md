@@ -10,7 +10,7 @@ eigene Programme, kein App-System). Darum: gleicher Katalog, anderer Transport.
 |---|---|
 | Katalog `mgu-repo.json` | Katalog `cic-repo.json` (aus `apps/*/app.ini`) |
 | Store-App auf der MGU installiert | **Webseite** baut im Browser einen **Stick** (ZIP); kein Server, keine Datenübertragung |
-| App läuft installiert | App läuft vom Stick über das Startmenü; Installation als Plugin geplant (INSTALLATION.md) |
+| App läuft installiert | App-Stick installiert auf die Festplatte des CIC (Apps verwalten); Start per Start-Stick, BMW-Menü-Eintrag (Plugin) folgt |
 
 ## Ablauf
 1. Seite öffnen (iPad/iPhone/PC), Apps antippen (Bilder, Beschreibung, Status), auswählen.
@@ -18,9 +18,11 @@ eigene Programme, kein App-System). Darum: gleicher Katalog, anderer Transport.
 3. ZIP in die Wurzel eines FAT32-Sticks entpacken, im Auto (Stand, CIC hochgefahren) ins Handschuhfach-USB.
 4. Startmenü: Drehen = Auswahl, Drücken = Start, lang Drücken = zurück/Ende. Protokolle in `CICAPPS/LOG/`.
 
-Weitere Sticks: **Test-Stick** (läuft ein selbst gebautes Programm? Testbild + Systemliste), **Notfall-Stick**
-(Bildschirm und Drehknopf zurück an das BMW-Menü, Absturzsperre aufheben), **Analyse-Stick** (Test + Kopie des
-Flash-Inhalts, nur lesen – enthält private Daten).
+Weitere Sticks: **Start-Stick** (startet installierte Apps), **Deinstallations-Stick** (entfernt alles),
+**Test-Stick** (läuft ein selbst gebautes Programm? Testbild + Systemliste), **Notfall-Stick** (Bildschirm und
+Drehknopf zurück, Absturzsperre aufheben), **Analyse-Stick** (Test + Kopie des Flash-Inhalts, nur lesen – privat).
+Für den Bilderrahmen lassen sich GIF-Bilder direkt auf der Seite hinzufügen; sie kommen mit in den Stick.
+Details zur Installation: [INSTALLATION.md](INSTALLATION.md).
 
 ## Technik
 - `docs/stickbuilder.js`: Kodierung, SHA-256, ZIP – identisch zu `tools/stick_build.py` (geprüft in `make test`).

@@ -1,0 +1,5 @@
+core=0.2.0
+app=cockpit|0.1.0
+app=fehler|0.1.0
+app=tanken|0.1.0
+app=snake|0.1.0

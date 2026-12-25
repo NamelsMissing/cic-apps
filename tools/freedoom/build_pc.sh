@@ -1,5 +1,5 @@
 #!/bin/sh
-# build_pc.sh: baut die Freedoom-PC-Vorschau (doomgeneric + apps/freedoom/port/dg_cicapps.c) -> out/pc/freedoom_sim
+# build_pc.sh: baut die Freedoom-PC-Vorschau (doomgeneric + apps/doom/port/dg_cicapps.c) -> out/pc/freedoom_sim
 # und erzeugt zwei Vorschaubilder (Titel, Demo-Spielszene). Voraussetzung: tools/freedoom/fetch.sh
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -14,7 +14,7 @@ for s in $SRC; do
     o=$OUT/obj/$(basename "$s" .c).o
     [ "$o" -nt "$DG/$s" ] || gcc $CF -c "$DG/$s" -o "$o"
 done
-gcc $CF -c "$ROOT/apps/freedoom/port/dg_cicapps.c" -o "$OUT/obj/dg_cicapps.o"
+gcc $CF -c "$ROOT/apps/doom/port/dg_cicapps.c" -o "$OUT/obj/dg_cicapps.o"
 for b in gfx font font_data fmt imath; do gcc -O2 -I"$ROOT/base" -c "$ROOT/base/$b.c" -o "$OUT/obj/cic_$b.o"; done
 gcc -o "$ROOT/out/pc/freedoom_sim" "$OUT/obj"/*.o -lm
 echo "gebaut: out/pc/freedoom_sim"

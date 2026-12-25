@@ -32,3 +32,18 @@ Wie Test 1, zusätzlich wird der Flash-Inhalt **gelesen** und als `CICAPPS/LOG/f
    Nach dem Schließen: Drehknopf bedient das BMW-Menü wieder normal.
 4. Ende: Kachel „Schließen“ oder 2 min nichts tun → BMW-Menü kommt zurück.
 5. Zurückbringen: `CICAPPS/LOG/` (START.TXT, CICAPPS.TXT, STDOUT.TXT).
+
+## Test 3 – Installieren (später, mit App-Stick)
+1. App-Stick einstecken → Startmenü → **Apps verwalten**. Erwartet: alle Apps „nicht installiert“, oben „CIC nichts installiert“.
+2. „Alle installieren / aktualisieren“ → „Ausführen“ → „Ja“. Das BMW-Menü ist kurz zu sehen, dann kommt die
+   Verwaltung mit „n erledigt, 0 Fehler“ zurück.
+3. Menü schließen, Stick abziehen. **Start-Stick** einstecken: Startmenü erscheint, installierte Apps sind da,
+   Tankbuch-Einträge sind noch vorhanden.
+4. Optional: eine App deinstallieren, prüfen, dass sie aus dem Menü verschwindet.
+5. Am Ende **Deinstallations-Stick**: entfernt alles; danach startet der Start-Stick nichts mehr.
+6. Zurückbringen: `CICAPPS/LOG/START.TXT` (enthält Auftrag, Vergleiche, freien Speicher).
+
+## Ohne Tempo testen
+Spiele und „nur im Stand“-Funktionen fragen bei unbekanntem Tempo **„Steht das Fahrzeug?“**. „Steht – starten“
+gilt, bis CIC Apps schließt oder ein gültiges Tempo > 0 ankommt. Fehlerspeicher löschen und xDrive aus fragen
+dasselbe in ihrer Rückfrage. Nur bestätigen, wenn das Auto wirklich steht.

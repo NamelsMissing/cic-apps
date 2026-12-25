@@ -7,11 +7,11 @@
 
 CC ?= gcc
 CFLAGS ?= -std=gnu99 -O2 -g -Wall -Wextra -Werror -Wno-unused-parameter -Wshadow -Wpointer-arith -Wno-missing-field-initializers
-INC = -Ibase
+INC = -Ibase -Iapps
 
 BASE_SRC = base/imath.c base/gfx.c base/font.c base/font_data.c base/fmt.c base/fileio.c base/log.c \
-           base/input.c base/vdata.c base/vdiag.c base/ui.c base/shell.c
-APP_SRC = apps/applist.c launcher/launcher.c $(sort $(wildcard apps/*/*.c))
+           base/input.c base/vdata.c base/vdiag.c base/pkg.c base/gif.c base/ui.c base/shell.c
+APP_SRC = apps/applist.c apps/logic.c launcher/launcher.c launcher/manager.c $(sort $(wildcard apps/*/*.c))
 CORE_SRC = $(BASE_SRC) $(APP_SRC)
 
 OUT = out
@@ -53,6 +53,7 @@ $(OBJ)/base/cic/knob_core.o: base/cic/knob_core.c base/cic/knob_core.h
 test: $(PC)/cicsim $(TEST_BIN)
 	@set -e; for t in $(TEST_BIN); do echo "== $$t"; $$t; done
 	python3 -I tests/test_tools.py
+	python3 -I tests/test_installer.py
 	python3 -I tools/check_rules.py
 
 sh4check:

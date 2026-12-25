@@ -20,7 +20,25 @@ PDATA = ROOT / "tools" / "preview_data"
 # je App: Liste von (Bildunterschrift, Szenario, Quelle, Skript); Skript endet mit "shot NN"
 SHOTS = {
     "launcher": [("Startmenü", "parked", "sim", "wait 300; shot 01"),
-                 ("Startmenü, App gewählt", "parked", "sim", "wait 300; turn 11; shot 02")],
+                 ("Startmenü, weiter rechts", "parked", "sim", "wait 300; turn 17; shot 02")],
+    "manager": [("Apps verwalten: Versionen auf Stick und CIC", "parked", "sim", "MAN wait 300; shot 01"),
+                ("Auswahl: alle installieren / aktualisieren", "parked", "sim", "MAN wait 300; turn 7; press; turn -7; shot 02"),
+                ("Rückfrage vor dem Ausführen", "parked", "sim", "MAN wait 300; turn 7; press; turn 1; press; shot 03"),
+                ("Ergebnis nach der Installation", "parked", "sim", "MANRES wait 300; shot 04")],
+    "schaltblitz": [("Vorwarnung (Simulation)", "dyno", "sim", "wait 7000; shot 01"),
+                    ("Schaltblitz", "dyno", "sim", "wait 8580; shot 03"),
+                    ("Einstellungen", "parked", "sim", "wait 300; turn 1; shot 02")],
+    "gkraft": [("Kurvenfahrt (Simulation)", "city", "sim", "wait 11000; shot 01")],
+    "leistung": [("Messung mit Kurve (Simulation)", "dyno", "sim", "wait 2500; press; wait 40000; shot 01"),
+                 ("Masse einstellen", "parked", "sim", "wait 300; turn 1; shot 02")],
+    "warmlauf": [("Kaltstart (Simulation)", "cold", "sim", "wait 300000; shot 01")],
+    "service": [("Übersicht (Beispieldaten)", "parked", "sim", "wait 300; shot 01"),
+                ("Eintrag bearbeiten", "parked", "sim", "wait 300; press; shot 02")],
+    "eco": [("Wertung (Simulation)", "city", "sim", "wait 60000; shot 01")],
+    "bilder": [("Animiertes GIF (eigenes Beispiel)", "parked", "sim", "wait 3500; shot 01"),
+               ("Nächstes Bild", "parked", "sim", "wait 3000; turn 1; wait 3000; shot 02")],
+    "bloecke": [("Im Spiel", "parked", "sim", "wait 2500; press; wait 3000; turn -3; tilt down; wait 1500; turn 2; press; wait 3500; shot 01"),
+                ("Tempo unbekannt: Stand bestätigen", "parked", "none", "wait 500; shot 02")],
     "cockpit": [("Standard, Stadtfahrt (Simulation)", "city", "sim", "wait 9000; shot 01"),
                 ("Sport", "highway", "sim", "wait 3000; turn 1; shot 02"),
                 ("Fahrt", "city", "sim", "wait 30000; turn 1; turn 1; shot 03"),
@@ -57,7 +75,7 @@ SHOTS = {
     "snake": [("Start", "parked", "sim", "wait 2500; shot 01"),
               ("Im Spiel", "parked", "sim", "wait 2500; press; wait 1500; turn -1; wait 800; turn 1; wait 1500; shot 02"),
               ("Gesperrt während der Fahrt", "city", "sim", "wait 9000; shot 03")],
-    "freedoom": [("Bedienung", "parked", "sim", "wait 2500; shot 01")],
+    "doom": [("Bedienung", "parked", "sim", "wait 2500; shot 01")],
     "xdrive": [("xDrive erkannt (Simulation)", "launch", "sim", "wait 9000; shot 01"),
                ("Vorprüfung vor dem Ausschalten", "parked", "sim", "wait 3000; turn 1; press; shot 02"),
                ("xDrive aus - Hinterradantrieb", "parked", "sim", "wait 3000; turn 1; press; turn -1; press; shot 03"),
@@ -97,7 +115,7 @@ def main() -> int:
     OUT.mkdir(parents=True)
     index = {"apps": {}}
     apps = apps_list()
-    known = {a["id"] for a in apps} | {"launcher"}
+    known = {a["id"] for a in apps} | {"launcher", "manager"}
     missing = known - set(SHOTS)
     if missing:
         print("Ohne Vorschau-Skript:", ", ".join(sorted(missing)), file=sys.stderr)
@@ -112,14 +130,20 @@ def main() -> int:
         entry = []
         for caption, scn, src, script in shots:
             name = script.rsplit("shot", 1)[1].strip()
+            extra = []
+            if script.startswith("MAN"):
+                extra = ["--stickman", str(PDATA / "manager_stick.txt"), "--inst", str(PDATA / "manager_inst.txt")]
+                if script.startswith("MANRES"):
+                    extra += ["--result", str(PDATA / "install_res.txt")]
+                script = script.split(" ", 1)[1]
             run(["--app", aid, "--scn", scn, "--src", src, "--data", str(data), "--info", str(PDATA / "sysinfo.txt"),
-                 "--out", str(d), "--script", script])
+                 "--out", str(d), "--script", script] + extra)
             to_png(d / f"{name}.ppm", d / f"{name}.png", d / f"{name}_s.jpg")
             entry.append({"file": f"{aid}/{name}.png", "thumb": f"{aid}/{name}_s.jpg", "caption": caption})
-        if aid != "launcher":
+        if aid not in ("launcher",):
             run(["--icon", aid, "192", str(d / "icon.ppm")])
             to_png(d / "icon.ppm", d / "icon.png")
-        if aid == "freedoom":  # optional: echte Engine (tools/freedoom/build_pc.sh), falls gebaut
+        if aid == "doom":  # optional: echte Engine (tools/freedoom/build_pc.sh), falls gebaut
             for name, cap in (("02", "Titel - echte Engine, PC-Vorschau"), ("03", "Demo-Spielszene - echte Engine, PC-Vorschau")):
                 src = ROOT / "out" / "pc" / "freedoom" / f"{name}.ppm"
                 if src.exists():

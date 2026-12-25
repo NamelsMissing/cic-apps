@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
-  "stick_version": "0.2.0",
+  "stick_version": "0.3.0",
   "deploy": "usb-stick-weg-a",
   "apps": [
     {
@@ -60,6 +60,45 @@
       "desc": "Misst gleichzeitig 0-50, 0-100, 0-150, 0-200, 80-120, 100-200, 1/8 und 1/4 Meile (mit Endtempo) und den Bremsweg 100-0. Zeitpunkte werden zwischen den Messwerten interpoliert. Bestzeiten und Verlauf liegen auf dem Stick. Nur wo erlaubt und sicher."
     },
     {
+      "id": "schaltblitz",
+      "name": "Schaltblitz",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "rpm",
+        "gear"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Zeigt die Drehzahl als Lichtleiste über die ganze Breite; ab der eingestellten Schaltdrehzahl blinkt die Leiste blau, dazu Gang und Drehzahl groß. Schaltdrehzahl und Beginn der Leiste einstellbar. Idee aus „redline“ (idrive7-apps). Nur lesen."
+    },
+    {
+      "id": "gkraft",
+      "name": "G-Kraft",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "acc",
+        "speed"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Längs- und Querbeschleunigung als Punkt im Kreis (Ringe bei 0,5 und 1 g) mit Spur der letzten Sekunden, Gesamtwert und Höchstwerten für Beschleunigen, Bremsen, links und rechts. Längs notfalls aus der Tempo-Änderung. Idee aus „gforce“ (idrive7-apps)."
+    },
+    {
+      "id": "leistung",
+      "name": "Leistungsmessung",
+      "version": "0.1.0",
+      "stage": "alpha",
+      "needs": [
+        "speed",
+        "rpm"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Schätzt Leistung und Drehmoment wie ein Rollenprüfstand aus Beschleunigung, Tempo, Masse sowie Luft- und Rollwiderstand und zeichnet die Kurve über der Drehzahl. Ergebnis am Rad und geschätzt; Masse einstellbar. Nur wo erlaubt und sicher. Idee aus „dyno“ (idrive7-apps)."
+    },
+    {
       "id": "ambient",
       "name": "Ambiente",
       "version": "0.1.0",
@@ -97,6 +136,19 @@
       "desc": "Ein oder zwei frei wählbare Werte groß als Vollbild. Ziel ist die Anzeige neben der Uhr in den BMW-Menüs - das braucht eine kleine Ebene neben HmiMain und ist im Weg A noch nicht möglich (experimentell)."
     },
     {
+      "id": "warmlauf",
+      "name": "Warmlauf",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "oil",
+        "coolant"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Öl- und Kühlmitteltemperatur nach dem Start mit Zielmarken, Verlauf der letzten Stunde, Prognose bis betriebswarm und Drehzahlempfehlung (kalt unter 2500, fast warm unter 3500 1/min). Idee aus „warmup“ (idrive7-apps)."
+    },
+    {
       "id": "dpf",
       "name": "DPF",
       "version": "0.1.0",
@@ -115,7 +167,7 @@
     {
       "id": "fehler",
       "name": "Fehlerspeicher",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "stage": "beta",
       "needs": [
         "diag"
@@ -123,6 +175,32 @@
       "parked": false,
       "external": false,
       "desc": "Liest die Fehler aller Steuergeräte und löscht sie: einen einzelnen Fehler, alle eines Steuergeräts oder alle auf einmal. Löschen nur im Stand und mit Rückfrage; die Liste wird vorher als CSV auf dem Stick gesichert und danach neu gelesen. Diagnose über UDS ($19 lesen, $14 löschen). Braucht einen Diagnoseweg vom CIC zu den Steuergeräten – der ist noch nicht belegt."
+    },
+    {
+      "id": "service",
+      "name": "Service",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "odo"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Eigenes Serviceheft: Motoröl, Bremsflüssigkeit, Bremsen vorn/hinten, Filter, Kerzen und HU/AU mit Intervallen nach Monaten und Kilometern. Zeigt farbig, was bald oder überfällig ist; „Heute erledigt“ trägt Datum und Kilometerstand ein. Funktioniert ohne Fahrzeugdaten. Idee aus „service“ (idrive7-apps)."
+    },
+    {
+      "id": "eco",
+      "name": "Eco-Trainer",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [
+        "speed",
+        "rpm",
+        "acc"
+      ],
+      "parked": false,
+      "external": false,
+      "desc": "Bewertet die Fahrweise seit dem Start in drei Bereichen (Beschleunigen, Bremsen, Schaltdrehzahl) von 0 bis 100 und gibt einen Tipp zum schwächsten Bereich. Idee aus „Eco Coach“ (mgu-apps)."
     },
     {
       "id": "sysinfo",
@@ -173,6 +251,16 @@
       "desc": "Zeichnet Fahrten auf: Start, Dauer, Strecke, Durchschnitts- und Höchsttempo, Drehzahl, Kühlmittel, Batterie und Position (wenn vorhanden). Liste, Details und CSV-Export auf dem Stick. Im Weg A nur, solange CIC Apps läuft (kein Autostart)."
     },
     {
+      "id": "bilder",
+      "name": "Bilderrahmen",
+      "version": "0.1.0",
+      "stage": "beta",
+      "needs": [],
+      "parked": false,
+      "external": false,
+      "desc": "Zeigt eigene GIF-Bilder (auch animiert) bildschirmfüllend. Bilder kommen über die Store-Seite („Bilder hinzufügen“) in CICAPPS/bilder auf den Stick. Drehen blättert, Drücken pausiert. Animationen nur im Stand. Idee aus „GIF Home“ (mgu-apps)."
+    },
+    {
       "id": "snake",
       "name": "Warnschlange",
       "version": "0.1.0",
@@ -185,21 +273,33 @@
       "desc": "Ein Touring zieht Anhänger: grüne Marken sammeln, Warnleuchten und den Rand meiden, Öl lässt kurz rutschen. Drehen lenkt, Drücken pausiert, Rekord auf dem Stick. Nur im Stand - ohne Geschwindigkeit gesperrt."
     },
     {
-      "id": "freedoom",
-      "name": "Freedoom",
+      "id": "bloecke",
+      "name": "Blöcke",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
         "speed"
       ],
       "parked": true,
+      "external": false,
+      "desc": "Fallende Steine mit dem Drehknopf: Drehen schiebt, Drücken dreht, Kippen nach unten lässt fallen. Volle Reihen verschwinden, Stufen werden schneller, Rekord wird gespeichert. Nur im Stand. Idee aus „GameSnacks/GameStation“ (mgu-apps)."
+    },
+    {
+      "id": "doom",
+      "name": "Doom",
+      "version": "0.2.0",
+      "stage": "beta",
+      "needs": [
+        "speed"
+      ],
+      "parked": true,
       "external": true,
-      "desc": "Der freie Shooter Freedoom (Phase 1, BSD) auf der freien Engine doomgeneric (GPL-2.0), gesteuert mit dem Drehknopf. Eigenes Programm, startet nach dem Menü. Nur im Stand. Größte App des Sticks."
+      "desc": "Doom mit dem Drehknopf auf der freien Engine doomgeneric (GPL-2.0). Liegt eine eigene DOOM.WAD, DOOM2.WAD oder die freie Shareware DOOM1.WAD auf dem Stick, wird sie benutzt, sonst die freien Freedoom-Daten (BSD). Eigenes Programm, startet nach dem Menü. Nur im Stand. Fürs Auto noch nicht gebaut (siehe docs/INSTALLATION.md)."
     },
     {
       "id": "xdrive",
       "name": "xDrive",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "stage": "alpha",
       "needs": [
         "diag",

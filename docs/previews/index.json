@@ -9,7 +9,115 @@
    {
     "file": "launcher/02.png",
     "thumb": "launcher/02_s.jpg",
-    "caption": "Startmenü, App gewählt"
+    "caption": "Startmenü, weiter rechts"
+   }
+  ],
+  "manager": [
+   {
+    "file": "manager/01.png",
+    "thumb": "manager/01_s.jpg",
+    "caption": "Apps verwalten: Versionen auf Stick und CIC"
+   },
+   {
+    "file": "manager/02.png",
+    "thumb": "manager/02_s.jpg",
+    "caption": "Auswahl: alle installieren / aktualisieren"
+   },
+   {
+    "file": "manager/03.png",
+    "thumb": "manager/03_s.jpg",
+    "caption": "Rückfrage vor dem Ausführen"
+   },
+   {
+    "file": "manager/04.png",
+    "thumb": "manager/04_s.jpg",
+    "caption": "Ergebnis nach der Installation"
+   }
+  ],
+  "schaltblitz": [
+   {
+    "file": "schaltblitz/01.png",
+    "thumb": "schaltblitz/01_s.jpg",
+    "caption": "Vorwarnung (Simulation)"
+   },
+   {
+    "file": "schaltblitz/03.png",
+    "thumb": "schaltblitz/03_s.jpg",
+    "caption": "Schaltblitz"
+   },
+   {
+    "file": "schaltblitz/02.png",
+    "thumb": "schaltblitz/02_s.jpg",
+    "caption": "Einstellungen"
+   }
+  ],
+  "gkraft": [
+   {
+    "file": "gkraft/01.png",
+    "thumb": "gkraft/01_s.jpg",
+    "caption": "Kurvenfahrt (Simulation)"
+   }
+  ],
+  "leistung": [
+   {
+    "file": "leistung/01.png",
+    "thumb": "leistung/01_s.jpg",
+    "caption": "Messung mit Kurve (Simulation)"
+   },
+   {
+    "file": "leistung/02.png",
+    "thumb": "leistung/02_s.jpg",
+    "caption": "Masse einstellen"
+   }
+  ],
+  "warmlauf": [
+   {
+    "file": "warmlauf/01.png",
+    "thumb": "warmlauf/01_s.jpg",
+    "caption": "Kaltstart (Simulation)"
+   }
+  ],
+  "service": [
+   {
+    "file": "service/01.png",
+    "thumb": "service/01_s.jpg",
+    "caption": "Übersicht (Beispieldaten)"
+   },
+   {
+    "file": "service/02.png",
+    "thumb": "service/02_s.jpg",
+    "caption": "Eintrag bearbeiten"
+   }
+  ],
+  "eco": [
+   {
+    "file": "eco/01.png",
+    "thumb": "eco/01_s.jpg",
+    "caption": "Wertung (Simulation)"
+   }
+  ],
+  "bilder": [
+   {
+    "file": "bilder/01.png",
+    "thumb": "bilder/01_s.jpg",
+    "caption": "Animiertes GIF (eigenes Beispiel)"
+   },
+   {
+    "file": "bilder/02.png",
+    "thumb": "bilder/02_s.jpg",
+    "caption": "Nächstes Bild"
+   }
+  ],
+  "bloecke": [
+   {
+    "file": "bloecke/01.png",
+    "thumb": "bloecke/01_s.jpg",
+    "caption": "Im Spiel"
+   },
+   {
+    "file": "bloecke/02.png",
+    "thumb": "bloecke/02_s.jpg",
+    "caption": "Tempo unbekannt: Stand bestätigen"
    }
   ],
   "cockpit": [
@@ -216,20 +324,20 @@
     "caption": "Gesperrt während der Fahrt"
    }
   ],
-  "freedoom": [
+  "doom": [
    {
-    "file": "freedoom/03.png",
-    "thumb": "freedoom/03_s.jpg",
+    "file": "doom/03.png",
+    "thumb": "doom/03_s.jpg",
     "caption": "Demo-Spielszene - echte Engine, PC-Vorschau"
    },
    {
-    "file": "freedoom/02.png",
-    "thumb": "freedoom/02_s.jpg",
+    "file": "doom/02.png",
+    "thumb": "doom/02_s.jpg",
     "caption": "Titel - echte Engine, PC-Vorschau"
    },
    {
-    "file": "freedoom/01.png",
-    "thumb": "freedoom/01_s.jpg",
+    "file": "doom/01.png",
+    "thumb": "doom/01_s.jpg",
     "caption": "Bedienung"
    }
   ],

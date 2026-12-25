@@ -52,14 +52,14 @@ class Stick(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def build(self, apps="all", notfall=False, probe=False):
+    def build(self, apps="all", notfall=False, probe=False, mode=None):
         out = Path(self.tmp.name) / "s.zip"
-        return stick_build.build(self.bin, out, apps.split(","), notfall, probe), out
+        return stick_build.build(self.bin, out, apps.split(","), notfall, probe, mode=mode), out
 
     def test_build_all_ok(self):
         res, out = self.build()
         self.assertEqual(stick_check.check_zip_bytes(out.read_bytes()), [])
-        self.assertNotIn("freedoom", res["apps"])  # Programm fehlt -> nicht auf dem Stick
+        self.assertNotIn("doom", res["apps"])  # Programm fehlt -> nicht auf dem Stick
         z = zipfile.ZipFile(out)
         man = z.read("CICAPPS/MANIFEST.TXT").decode()
         self.assertIn("app=cockpit|", man)
@@ -67,13 +67,26 @@ class Stick(unittest.TestCase):
         self.assertTrue(plain.startswith("#!/bin/ksh"))
         self.assertIn("MODE=apps", plain)
 
-    def test_freedoom_included_when_present(self):
-        (self.bin / "freedoom").write_bytes(fake_elf())
+    def test_doom_included_when_present(self):
+        (self.bin / "doom").write_bytes(fake_elf())
         (self.bin / "freedoom1.wad").write_bytes(b"IWAD" + bytes(100))
-        res, out = self.build("freedoom,snake")
-        self.assertEqual(res["apps"], ["freedoom", "snake"])
-        names = zipfile.ZipFile(out).namelist()
-        self.assertIn("CICAPPS/data/freedoom1.wad", names)
+        res, out = self.build("doom,snake")
+        self.assertEqual(res["apps"], ["snake", "doom"])
+        z = zipfile.ZipFile(out)
+        self.assertIn("CICAPPS/doom/freedoom1.wad", z.namelist())
+        man = z.read("CICAPPS/MANIFEST.TXT").decode()
+        self.assertIn("app=doom|", man)
+        self.assertIn("has=cockpit|", man)       # Kern enthaelt alle eingebauten Apps
+        self.assertNotIn("app=cockpit|", man)    # angeboten werden nur die gewaehlten
+
+    def test_start_and_uninstall(self):
+        for mode in ("start", "uninstall"):
+            (self.bin / "cicapps").unlink(missing_ok=True)
+            res, out = self.build(mode=mode)
+            names = zipfile.ZipFile(out).namelist()
+            self.assertFalse(any(n.startswith("CICAPPS/bin/") for n in names), mode)
+            plain = cicenc.transform(zipfile.ZipFile(out).read("copie_scr.sh")).decode()
+            self.assertIn(f"MODE={mode}", plain)
 
     def test_notfall(self):
         res, out = self.build(notfall=True)
@@ -159,7 +172,7 @@ class WebBuilder(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_modes_pass_check(self):
-        for mode, apps in (("probe", ""), ("notfall", ""), ("analyse", ""), ("apps", "cockpit,fehler,xdrive")):
+        for mode, apps in (("probe", ""), ("notfall", ""), ("analyse", ""), ("start", ""), ("uninstall", ""), ("apps", "cockpit,fehler,xdrive")):
             r, out = self.run_js(mode, self.bin, apps)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(stick_check.check_zip_bytes(out.read_bytes()), [], mode)
@@ -174,6 +187,23 @@ class WebBuilder(unittest.TestCase):
         self.assertEqual(zj.read("CICAPPS/LIESMICH.TXT"), zp.read("CICAPPS/LIESMICH.TXT"))
         self.assertEqual(zj.read("CICAPPS/bin/probe"), zp.read("CICAPPS/bin/probe"))
         self.assertEqual(sorted(zj.namelist()), sorted(zp.namelist()))
+        r, out = self.run_js("apps", self.bin, "cockpit,fehler")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        stick_build.build(self.bin, py, ["cockpit", "fehler"])
+        mj = [l for l in zipfile.ZipFile(out).read("CICAPPS/MANIFEST.TXT").decode().splitlines() if not l.startswith("built=")]
+        mp = [l for l in zipfile.ZipFile(py).read("CICAPPS/MANIFEST.TXT").decode().splitlines() if not l.startswith("built=")]
+        self.assertEqual(mj, mp)
+
+    def test_pictures_only_with_bilder(self):
+        pics = Path(self.tmp.name) / "pics"
+        pics.mkdir()
+        (pics / "a.gif").write_bytes(b"GIF89a" + bytes(20))
+        res, out = Path(self.tmp.name), Path(self.tmp.name) / "p.zip"
+        stick_build.build(self.bin, out, ["bilder", "cockpit"], pictures=pics)
+        self.assertIn("CICAPPS/bilder/a.gif", zipfile.ZipFile(out).namelist())
+        self.assertEqual(stick_check.check_zip_bytes(out.read_bytes()), [])
+        stick_build.build(self.bin, out, ["cockpit"], pictures=pics)
+        self.assertNotIn("CICAPPS/bilder/a.gif", zipfile.ZipFile(out).namelist())
 
     def test_errors(self):
         r, _ = self.run_js("apps", self.bin, "")
@@ -189,8 +219,8 @@ class Catalog(unittest.TestCase):
 
     def test_all_apps(self):
         ids = [a["id"] for a in cic_lib.load_apps()]
-        self.assertEqual(len(ids), 14)
-        self.assertEqual(len(set(ids)), 14)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(sorted(ids), sorted(p.parent.name for p in (ROOT / 'apps').glob('*/app.ini')))
 
 
 if __name__ == "__main__":

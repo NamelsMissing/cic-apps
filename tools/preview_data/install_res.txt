@@ -1,0 +1,4 @@
+OK core 0.3.0
+OK update fehler 0.2.0
+OK install service 0.1.0
+OK install xdrive 0.2.0

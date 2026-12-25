@@ -1,4 +1,4 @@
-/* freedoom.c: Menue-Eintrag "Freedoom". Das Spiel selbst ist ein eigenes Programm (apps/freedoom/port,
+/* doom.c: Menue-Eintrag "Doom". Das Spiel selbst ist ein eigenes Programm (apps/doom/port,
  * Engine doomgeneric GPL-2.0, Spieldaten Freedoom BSD-3) und wird vom Stick-Skript gestartet, nachdem das
  * Menue den Bildschirm freigegeben hat. NUR IM STAND. In der PC-Vorschau zeigt dieser Eintrag die Bedienung. */
 #include "app.h"
@@ -6,7 +6,7 @@
 #include "host.h"
 #include "ui.h"
 
-#define FD_VERSION "0.1.0"
+#define FD_VERSION "0.2.0"
 
 static void d_open(void) {}
 
@@ -22,11 +22,11 @@ static void d_draw(canvas *c) {
     };
     int i;
     cv_fill(c, COL_BG);
-    ui_header(c, "Freedoom", "nur im Stand");
+    ui_header(c, "Doom", "nur im Stand");
     ui_panel(c, 20, CONTENT_Y, 520, CONTENT_H);
     cv_vgrad(c, 40, CONTENT_Y + 20, 480, 300, 0x3a0d08, 0x120403);
-    txt_draw(c, F_LARGE, 280, CONTENT_Y + 110, "FREEDOOM", 0xff5a2a, AL_CENTER);
-    txt_draw(c, F_BODY, 280, CONTENT_Y + 186, "Phase 1", 0xd9a08a, AL_CENTER);
+    txt_draw(c, F_HUGE, 280, CONTENT_Y + 60, "DOOM", 0xff5a2a, AL_CENTER);
+    txt_draw(c, F_BODY, 280, CONTENT_Y + 210, "eigene WAD oder Freedoom", 0xd9a08a, AL_CENTER);
     txt_draw(c, F_SMALL, 280, CONTENT_Y + 340, "Startet als eigenes Programm vom Stick.", COL_DIM, AL_CENTER);
     ui_panel(c, 556, CONTENT_Y, 704, CONTENT_H);
     txt_draw(c, F_BODYB, 586, CONTENT_Y + 18, "Bedienung", COL_TEXT, AL_LEFT);
@@ -45,6 +45,6 @@ static void d_icon(canvas *c, int x, int y, int s) {
     cv_rect(c, x + s * 30 / 100, y + s * 74 / 100, s * 40 / 100, s / 14, 0xff5a2a);
 }
 
-const app_def g_app_freedoom = {"freedoom", "Freedoom", FD_VERSION,
-                                "Freier Retro-Shooter (Freedoom, GPL-Engine) - mit dem Drehknopf, nur im Stand.",
+const app_def g_app_doom = {"doom", "Doom", FD_VERSION,
+                                "Der Klassiker mit dem Drehknopf - eigene DOOM.WAD oder freie Freedoom-Daten, nur im Stand.",
                                 APP_PARKED | APP_EXTERNAL | APP_EXPERIMENTAL, d_open, d_input, 0, d_draw, 0, 0, d_icon};

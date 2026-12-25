@@ -3,8 +3,14 @@
 #include "../apps/snake/snake_game.h"
 #include "../apps/tanken/fuel.h"
 #include "../apps/timer/perf.h"
+#include "../base/fileio.h"
+#include "../base/gif.h"
+#include "../base/pkg.h"
+#include "logic.h"
+#include "data/gif_expect.h"
 #include "fmt.h"
 #include "testlib.h"
+#include <stdlib.h>
 
 /* konstante Beschleunigung a (km/h je s), Abtastung dt ms: v = a * t */
 static void t_perf_launch(void) {
@@ -166,7 +172,183 @@ static void t_snake(void) {
     }
 }
 
+/* GIF: Erwartung aus Pillow (tests/data/gif_expect.h) */
+static void t_gif(void) {
+    static u32 canvas[64 * 48];
+    gif_t g;
+    int len, d, i, w, h;
+    unsigned char *f = file_load("tests/data/gradient.gif", 1 << 20, &len);
+    CHECK(f != 0);
+    if (f) {
+        CHECK_EQ(gif_size(f, len, &w, &h), GIF_OK);
+        CHECK_EQ(w, 64); CHECK_EQ(h, 48);
+        CHECK_EQ(gif_open(&g, f, len, canvas), GIF_OK);
+        CHECK_EQ(gif_next(&g, &d), GIF_OK);          /* mit Zeilensprung */
+        for (i = 0; i < ARRAY_N(k_grad_pts); i++) CHECK_EQ(canvas[k_grad_pts[i][1] * 64 + k_grad_pts[i][0]], (u32)k_grad_pts[i][2]);
+        CHECK_EQ(gif_next(&g, &d), GIF_END);
+        free(f);
+    }
+    f = file_load("tests/data/anim.gif", 1 << 20, &len);
+    CHECK(f != 0);
+    if (f) {
+        static const int pts[5][2] = {{1, 1}, {5, 5}, {9, 9}, {0, 0}, {15, 15}};
+        static const int delays[3] = {50, 120, 300};
+        int fr, k;
+        CHECK_EQ(gif_open(&g, f, len, canvas), GIF_OK);
+        for (fr = 0; fr < 3; fr++) {
+            CHECK_EQ(gif_next(&g, &d), GIF_OK);
+            CHECK_EQ(d, delays[fr]);
+            for (k = 0; k < 5; k++) CHECK_EQ(canvas[pts[k][1] * 16 + pts[k][0]], (u32)k_anim_pts[fr][k]);
+        }
+        CHECK_EQ(gif_next(&g, &d), GIF_END);
+        gif_rewind(&g);
+        CHECK_EQ(gif_next(&g, &d), GIF_OK);
+        CHECK_EQ(canvas[1 * 16 + 1], (u32)k_anim_pts[0][0]);
+        /* kaputte Daten: kein Absturz, Fehler */
+        for (k = 20; k < len; k += 7) f[k] ^= 0x5A;
+        if (gif_open(&g, f, len, canvas) == GIF_OK) { int n = 0; while (gif_next(&g, &d) == GIF_OK && n < 50) n++; }
+        free(f);
+    }
+    CHECK_EQ(gif_size((const u8 *)"NOTAGIF......", 13, &w, &h), GIF_ERR);
+}
+
+static void t_dyno(void) {
+    dyno d;
+    int i, v = 15000, rpm;                 /* mm/s */
+    u32 t = 0;
+    /* konstante Radleistung 150 kW: v' = (P - Luft - Roll) / (m v), Gang mit 3,6 1/min je km/h */
+    dyno_reset(&d, 1900, 680);
+    for (i = 0; i < 400; i++) {
+        long long acc = (long long)(150000 - dyno_power_w(1900, 680, v, 0)) * 1000000 / ((long long)1900 * v); /* mm/s^2 */
+        rpm = v * 36 / 1000 * 36 / 10;      /* km/h x 36 */
+        dyno_feed(&d, t, v * 36 / 1000, rpm);
+        v += (int)(acc * 50 / 1000);
+        t += 50;
+        if (rpm > 6000) break;
+    }
+    CHECK_NEAR(d.peak_w, 150000, 6000);
+    CHECK(d.peak_nm > 200);
+    CHECK_NEAR(dyno_power_w(1900, 680, 27778, 0), 8745 + 6213, 60);    /* 100 km/h: Luft 8,7 + Rollen 6,2 kW */
+    CHECK_EQ(dyno_bin_rpm(0), 1000);
+}
+
+static void t_warm(void) {
+    short tt[40];
+    int i;
+    for (i = 0; i < 30; i++) tt[i] = (short)(200 + i * 20); /* +2 Grad je 10 s */
+    CHECK_NEAR(warm_eta_s(tt, 30, 10, 900), (900 - 780) / 20 * 10, 2);
+    CHECK_EQ(warm_eta_s(tt, 2, 10, 900), -1);
+    for (i = 0; i < 30; i++) tt[i] = 500;
+    CHECK_EQ(warm_eta_s(tt, 30, 10, 900), -1);              /* steigt nicht */
+    tt[29] = 950;
+    CHECK_EQ(warm_eta_s(tt, 30, 10, 900), 0);               /* erreicht */
+}
+
+static void t_service(void) {
+    svc_item it = {2025, 6, 180000, 24, 30000};
+    int ml, kl;
+    CHECK_EQ(svc_due(&it, 2026, 12, 187000, &ml, &kl), SVC_OK);
+    CHECK_EQ(ml, 6); CHECK_EQ(kl, 23000);
+    CHECK_EQ(svc_due(&it, 2027, 5, 187000, &ml, &kl), SVC_SOON);
+    CHECK_EQ(svc_due(&it, 2026, 12, 209000, &ml, &kl), SVC_SOON);
+    CHECK_EQ(svc_due(&it, 2027, 7, 187000, &ml, &kl), SVC_DUE);
+    CHECK_EQ(ml, -1);
+    CHECK_EQ(svc_due(&it, 2026, 12, -1, &ml, &kl), SVC_OK);  /* km unbekannt: nur Zeit */
+    it.y = 0;
+    CHECK_EQ(svc_due(&it, 2026, 12, 187000, &ml, &kl), SVC_UNKNOWN);
+}
+
+static void t_eco(void) {
+    eco e;
+    int a, b, r, tot;
+    u32 t;
+    eco_reset(&e);
+    for (t = 0; t <= 60000; t += 200) eco_feed(&e, t, 500, 1800, 80, 1); /* ruhig */
+    eco_scores(&e, &a, &b, &r, &tot);
+    CHECK_EQ(a, 100); CHECK_EQ(b, 100); CHECK_EQ(r, 100);
+    for (t = 60200; t <= 70000; t += 200) eco_feed(&e, t, 800, 3500, 400, 1); /* kraeftig, hoch drehen */
+    eco_scores(&e, &a, &b, &r, &tot);
+    CHECK(a < 100 && r < 100 && b == 100);
+    eco_reset(&e);
+    eco_scores(&e, &a, &b, &r, &tot);
+    CHECK_EQ(tot, -1);
+}
+
+static void t_blocks(void) {
+    blocks b;
+    int x, n = 0;
+    bk_init(&b, 42);
+    CHECK(!b.over);
+    while (bk_move(&b, -1)) n++;
+    CHECK(n <= 4);
+    /* fast volle Reihe: eine Luecke, ein I-Stein senkrecht passt hinein */
+    for (x = 0; x < BK_W - 1; x++) b.f[BK_H - 1][x] = 1;
+    b.piece = 0; b.rot = 1; b.y = 0; b.x = BK_W - 1 - 2; /* I senkrecht: Zellen in Spalte x+2 */
+    bk_drop(&b);
+    CHECK_EQ(b.lines, 1);
+    CHECK(b.score >= 100);
+    for (x = 0; x < BK_W - 1; x++) CHECK_EQ(b.f[BK_H - 1][x], 0);
+    /* volles Feld -> Ende */
+    {
+        int y, steps = 0;
+        for (y = 0; y < BK_H; y++) for (x = 0; x < BK_W; x++) b.f[y][x] = (x == 0) ? 0 : 2;
+        b.over = 0;
+        while (bk_step(&b) >= 0 && steps++ < 100) {}
+        CHECK(b.over);
+    }
+    CHECK(bk_interval_ms(&b) >= 100);
+}
+
+static void t_pkg(void) {
+    static const char *const order[] = {"cockpit", "tanken", "fehler", "doom"};
+    const char *stick = "stick=0.3.0\nhas=cockpit|0.1.1\napp=cockpit|0.1.1\napp=fehler|0.3.0\napp=doom|0.2.0\n";
+    const char *inst = "core=0.2.0\napp=cockpit|0.1.0\napp=tanken|0.1.0\napp=fehler|0.3.0\napp=../x|1\n";
+    pkg_state s;
+    pkg_item *it;
+    char req[512];
+    pkg_result r;
+    CHECK_EQ(ver_cmp("0.10.0", "0.9.3"), 1);
+    CHECK_EQ(ver_cmp("1.0", "1.0.0"), 0);
+    CHECK_EQ(ver_cmp("", "0.1"), -1);
+    pkg_load(&s, stick, inst, order, 4);
+    CHECK_EQ(s.n, 4);                                   /* "../x" verworfen */
+    CHECK_STR(s.it[0].id, "cockpit");
+    CHECK_EQ(pkg_find(&s, "cockpit")->status, PK_UPDATE);
+    CHECK_EQ(pkg_find(&s, "tanken")->status, PK_INST_ONLY);
+    CHECK_EQ(pkg_find(&s, "fehler")->status, PK_INSTALLED);
+    CHECK_EQ(pkg_find(&s, "doom")->status, PK_STICK_ONLY);
+    CHECK_EQ(pkg_request(&s, req, sizeof req), 0);      /* nichts gewaehlt */
+    pkg_select_all(&s);
+    CHECK_EQ(pkg_pending(&s), 2);
+    CHECK(pkg_request(&s, req, sizeof req) > 0);
+    CHECK(strstr(req, "core 0.3.0\n") == req);
+    CHECK(strstr(req, "update cockpit 0.1.1\n") != 0);
+    CHECK(strstr(req, "install doom 0.2.0\n") != 0);
+    it = pkg_find(&s, "tanken");
+    pkg_cycle(it);
+    CHECK_EQ(it->action, PA_UNINSTALL);
+    pkg_request(&s, req, sizeof req);
+    CHECK(strstr(req, "uninstall tanken\n") != 0);
+    it = pkg_find(&s, "cockpit");
+    pkg_cycle(it); CHECK_EQ(it->action, PA_UNINSTALL);
+    pkg_cycle(it); CHECK_EQ(it->action, PA_NONE);
+    s.uninstall_all = 1;
+    pkg_request(&s, req, sizeof req);
+    CHECK_STR(req, "uninstall-all\n");
+    pkg_parse_result("OK core 0.3.0\nERR install doom zu wenig Speicher\nOK install cockpit 0.1.1\n", &r);
+    CHECK_EQ(r.ok, 2); CHECK_EQ(r.err, 1);
+    CHECK_STR(r.first_err, "install doom zu wenig Speicher");
+    CHECK(!pkg_valid_id("Cockpit")); CHECK(!pkg_valid_id("a/b")); CHECK(pkg_valid_id("schaltblitz"));
+}
+
 int main(void) {
+    t_gif();
+    t_dyno();
+    t_warm();
+    t_service();
+    t_eco();
+    t_blocks();
+    t_pkg();
     t_perf_launch();
     t_perf_abort();
     t_fuel();

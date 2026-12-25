@@ -2,8 +2,10 @@
  * darum faellt file_write_all auf direktes Schreiben zurueck. */
 #include "fileio.h"
 #include "fmt.h"
+#include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 int file_read_all(const char *path, char *buf, int max) {
@@ -132,4 +134,54 @@ int csv_field(const char *line, char sep, int i, char *out, int n) {
     while (*line && *line != sep && k < n - 1) out[k++] = *line++;
     if (n > 0) out[k] = 0;
     return k;
+}
+
+static int lower(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
+
+static int ends_with(const char *s, const char *ext) {
+    int n = str_len(s), m = str_len(ext), i;
+    if (m > n) return 0;
+    for (i = 0; i < m; i++) if (lower(s[n - m + i]) != lower(ext[i])) return 0;
+    return 1;
+}
+
+int dir_list(const char *dir, const char *ext, char names[][DIR_NAME], int max) {
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int n = 0, i, j;
+    if (!d) return -1;
+    while ((e = readdir(d)) != 0 && n < max) {
+        if (e->d_name[0] == '.' || !ends_with(e->d_name, ext) || str_len(e->d_name) >= DIR_NAME) continue;
+        str_cpy(names[n++], e->d_name, DIR_NAME);
+    }
+    closedir(d);
+    for (i = 1; i < n; i++) /* Einfuegesortierung */
+        for (j = i; j > 0; j--) {
+            char tmp[DIR_NAME];
+            int k = 0;
+            while (names[j - 1][k] && lower(names[j - 1][k]) == lower(names[j][k])) k++;
+            if (lower(names[j - 1][k]) <= lower(names[j][k])) break;
+            str_cpy(tmp, names[j], DIR_NAME);
+            str_cpy(names[j], names[j - 1], DIR_NAME);
+            str_cpy(names[j - 1], tmp, DIR_NAME);
+        }
+    return n;
+}
+
+unsigned char *file_load(const char *path, int max, int *len) {
+    int fd = open(path, O_RDONLY), got = 0, r, cap;
+    unsigned char *buf;
+    off_t end;
+    *len = 0;
+    if (fd < 0) return 0;
+    end = lseek(fd, 0, SEEK_END);
+    if (end <= 0 || end > max || lseek(fd, 0, SEEK_SET) != 0) { close(fd); return 0; }
+    cap = (int)end;
+    buf = (unsigned char *)malloc((unsigned)cap);
+    if (!buf) { close(fd); return 0; }
+    while (got < cap && (r = (int)read(fd, buf + got, (unsigned)(cap - got))) > 0) got += r;
+    close(fd);
+    if (got != cap) { free(buf); return 0; }
+    *len = got;
+    return buf;
 }

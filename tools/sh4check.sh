@@ -17,8 +17,8 @@ FLAGS="-m4 -ml -Os -std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-m
 n=0
 for f in $(cd "$ROOT" && ls base/*.c launcher/*.c apps/*.c apps/*/*.c base/cic/knob_core.c base/cic/screen_cic.c); do
     o=$OUT/$(echo "$f" | tr '/' '_' | sed 's/\.c$/.o/')
-    $GCC $FLAGS -I"$ROOT/base" -c "$ROOT/$f" -o "$o"
-    $GCC $FLAGS -I"$ROOT/base" -S "$ROOT/$f" -o "${o%.o}.s"
+    $GCC $FLAGS -I"$ROOT/base" -I"$ROOT/apps" -c "$ROOT/$f" -o "$o"
+    $GCC $FLAGS -I"$ROOT/base" -I"$ROOT/apps" -S "$ROOT/$f" -o "${o%.o}.s"
     n=$((n + 1))
 done
 # CIC-Hauptprogramm mit Ersatz-Headern (nur Syntax)

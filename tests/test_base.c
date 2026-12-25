@@ -162,6 +162,13 @@ static void t_vdata(void) {
     vdata_update(7000); /* Wert veraltet */
     CHECK(!vget(V_SPEED, &v));
     CHECK(!vdata_parked());
+    vdata_confirm_parked(1);                       /* Tempo unbekannt: Bestaetigung zaehlt */
+    CHECK(vdata_parked());
+    CHECK_EQ(vdata_parked_how(), PARK_CONFIRMED);
+    vdata_inject(V_SPEED, 120, 1, 7100); vdata_update(7100); /* faehrt: Bestaetigung weg */
+    CHECK(!vdata_parked());
+    vdata_update(12000);
+    CHECK(!vdata_parked());                        /* und kommt nicht von selbst wieder */
     vdata_inject(V_BATT, 14120, 1, 7000);
     vfmt(V_BATT, b, sizeof b); CHECK_STR(b, "14,1");
     vdata_inject(V_BOOST, 1650, 1, 7000);

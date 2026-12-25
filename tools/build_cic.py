@@ -23,7 +23,7 @@ import cic_lib  # noqa: E402
 ROOT = cic_lib.ROOT
 EXE = ".exe" if platform.system() == "Windows" else ""
 CORE = ["base/imath.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/fileio.c", "base/log.c",
-        "base/input.c", "base/vdata.c", "base/vdiag.c", "base/ui.c", "base/shell.c", "apps/applist.c", "launcher/launcher.c"]
+        "base/input.c", "base/vdata.c", "base/vdiag.c", "base/pkg.c", "base/gif.c", "base/ui.c", "base/shell.c", "apps/applist.c", "apps/logic.c", "launcher/launcher.c", "launcher/manager.c"]
 PROBE = ["base/cic/probe.c", "base/cic/screen_cic.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/imath.c"]
 
 
@@ -72,7 +72,7 @@ def compile_all(t: Tc, srcs, obj: Path, extra):
     for s in srcs:
         o = obj / (s.replace("/", "_")[:-2] + ".o")
         t.run("ntosh-gcc-3.3.5", ["-m4", "-ml", "-std=gnu99", "-D_QNX_SOURCE", "-Os", "-Wall", "-fno-strict-aliasing",
-                                  f"-I{ROOT / 'base'}"] + extra + ["-c", ROOT / s, "-o", o])
+                                  f"-I{ROOT / 'base'}", f"-I{ROOT / 'apps'}"] + extra + ["-c", ROOT / s, "-o", o])
         objs.append(o)
     return objs
 

@@ -1,0 +1,15 @@
+stick=0.3.0
+mode=apps
+has=cockpit|0.1.0
+has=sport|0.1.0
+has=timer|0.1.0
+has=fehler|0.2.0
+has=service|0.1.0
+has=tanken|0.1.0
+has=xdrive|0.2.0
+app=cockpit|0.1.0
+app=timer|0.1.0
+app=fehler|0.2.0
+app=service|0.1.0
+app=tanken|0.1.0
+app=xdrive|0.2.0

@@ -1,0 +1,3 @@
+/* Erwartete Bildpunkte, mit Pillow aus den Test-GIFs ermittelt (tests/data). */
+static const int k_grad_pts[][3] = {{0,0,0x0C030B}, {10,10,0x302D3F}, {63,47,0xF4E440}, {31,20,0x706792}, {5,40,0x0CD287}, {60,3,0xF40FC0}};
+static const int k_anim_pts[3][5] = {{0x00FF00,0x000000,0x000000,0x00FF00,0x000000}, {0x000000,0x00FF00,0x000000,0x000000,0x000000}, {0x000000,0x000000,0x00FF00,0x000000,0x000000}};
