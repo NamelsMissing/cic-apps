@@ -28,6 +28,15 @@ engine running). The file contains private vehicle data – keep it private.
    “Steht das Fahrzeug?”, Fault Codes and xDrive show “Kein Diagnosezugang”.
 4. Close with *Schließen* → BMW menu returns and the controller works normally again.
 
+## Test 2b – Phone Terminal
+Needs a passed test 2, an ENET cable (OBD) and a laptop.
+1. Connect the ENET cable, ignition on, then plug in the app stick and open **Phone Terminal** → *Steht - starten*.
+2. Expected: QR code and an address such as `169.254.x.x:8480`. “Kein Netzwerk” (no network) is a valid result too.
+3. On the laptop scan the QR code or let someone read it with a phone and type the full address including the part
+   after `#`. The page “CIC Terminal” opens. Tap *System*, then *Netzwerk*.
+4. Tap *Trennen*. Expected on the CIC: “Getrennt”.
+5. Keep `CICAPPS/LOG/CICAPPS.TXT`.
+
 ## Test 3 – install
 1. App stick → *Verwalten* (Manage): all apps “nicht installiert”, header “CIC nichts installiert”.
 2. *Alle installieren / aktualisieren* → *Ausführen* → *Ja*. Expected: “n erledigt, 0 Fehler”.

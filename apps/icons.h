@@ -26,6 +26,7 @@ void icon_snake(canvas *c, int x, int y, int s);
 void icon_blocks(canvas *c, int x, int y, int s);
 void icon_doom(canvas *c, int x, int y, int s);
 void icon_xdrive(canvas *c, int x, int y, int s);
+void icon_phone(canvas *c, int x, int y, int s);
 void icon_manage(canvas *c, int x, int y, int s);
 void icon_close(canvas *c, int x, int y, int s);
 

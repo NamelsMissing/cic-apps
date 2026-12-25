@@ -15,6 +15,7 @@
 #include "../host.h"
 #include "../icon.h"
 #include "../log.h"
+#include "../net.h"
 #include "../vdata.h"
 #include "../vdiag.h"
 #include <stdio.h>
@@ -35,6 +36,20 @@ const char *host_data_dir(void) { return g_data; }
 int host_overlay(int on) { (void)on; return 1; }
 
 const char *host_info(const char *key) { return kv_get(&g_info, key, 0); }
+
+/* gespieltes Netzwerk fuer die Bilder: niemand verbindet sich. Echter Server am PC: base/pc/term_pc.c */
+static int sn_listen(int port) { (void)port; return 1; }
+static int sn_accept(int fd) { (void)fd; return -1; }
+static void sn_close(int fd) { (void)fd; }
+static const char *sn_addr(void) { const char *a = host_info("net_addr"); return a ? a : ""; }
+static void sn_entropy(u8 out[32]) { memset(out, 7, 32); }
+static const char *sn_error(void) { return "-"; }
+const net_ops *host_net(void) {
+    static net_ops n;
+    n.listen = sn_listen; n.accept = sn_accept; n.close = sn_close;
+    n.addr = sn_addr; n.entropy = sn_entropy; n.error = sn_error;
+    return &n;
+}
 
 static int in_manifest(const char *path, const char *id) {
     char buf[4096], pat[40];

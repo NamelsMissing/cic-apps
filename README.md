@@ -16,7 +16,7 @@ store that builds the USB stick in your browser. The goal is to install the apps
 > Not for CCC, NBT, NBT EVO or the small-screen CIC.
 
 ## Status
-- 22 apps, a launcher and an app manager run in the PC preview; the store pictures are real screenshots of it.
+- 23 apps, a launcher and an app manager run in the PC preview; the store pictures are real screenshots of it.
 - Install, update and uninstall on the CIC are implemented and tested on a PC.
 - The **test stick** is available: it checks whether your CIC runs self-built programs. The app stick
   stays **locked** until this is confirmed and the apps have been tested in a car.
@@ -48,6 +48,10 @@ store that builds the USB stick in your browser. The goal is to install the apps
 | Blocks | Falling blocks game (parked only) |
 | Doom | The classic shooter (parked only) – coming later |
 | xDrive | Detects xDrive and switches to rear-wheel drive until ignition off (parked only) |
+| Phone Terminal | Command line for the CIC in your phone's browser, paired by QR code (parked only, early version) |
+
+Phone Terminal uses the CIC's own network, reached through an ENET cable. It does not support Wi-Fi yet. Details:
+[docs/PHONE_TERMINAL.md](docs/PHONE_TERMINAL.md).
 
 Fault Codes and xDrive need a diagnostic connection from the CIC to the other control modules, which is not
 available yet.

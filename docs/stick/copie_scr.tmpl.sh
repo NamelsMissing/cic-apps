@@ -280,6 +280,11 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
         echo "== libs"; ls -l /lib /lib/dll /usr/lib /proc/boot 2>&1 | head -600
         echo "== mnt"; ls -l /mnt /mnt/hbdebug /mnt/EFS_RO/Hmi/data/ro/Plugins 2>&1 | head -200
         echo "== df"; df -k 2>&1
+        # Netzwerk fuer das Telefon-Terminal; Geraeteadressen (MAC) werden entfernt
+        echo "== net"; ifconfig -a 2>&1 | sed 's/address: .*/address: -/'
+        netstat -an 2>&1 | head -60
+        ls -l /lib/libsocket* /usr/lib/libsocket* /proc/boot/libsocket* /dev/socket /dev/io-net 2>&1
+        echo "== usb"; usb 2>&1 | head -80
         echo "== coding"; /opt/bin/codingtool get gHMI fREMOTE_HMI 2>&1 | head -5
     } >"$LOGD/SYSTEM.TXT" 2>&1
     if [ "$MODE" = "analyse" ]; then
@@ -341,6 +346,11 @@ say "Installiert: Kern $(man_get "$CA/INSTALLED.TXT" core)"
     if [ -d /mnt/hbdebug/cpl ]; then echo "cpl_installed=ja"; else echo "cpl_installed=nein"; fi
     if [ -d /mnt/hbdebug/aap ]; then echo "aa_installed=ja"; else echo "aa_installed=nein"; fi
     echo "tmp_free=$(df -k /tmp 2>/dev/null | tail -1 2>/dev/null)"
+    A=""
+    for W in $(ifconfig -a 2>/dev/null | while read -r K V R; do [ "$K" = inet ] && echo "$V"; done); do
+        case "$W" in 127.* | 0.*) ;; *) A="$A $W" ;; esac
+    done
+    echo "net_addr=${A# }"
     echo "stick_free=$(df -k $USB 2>/dev/null | tail -1 2>/dev/null)"
 } >"$T/sysinfo.txt" 2>/dev/null
 

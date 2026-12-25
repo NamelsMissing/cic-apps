@@ -9,7 +9,7 @@ CATALOG = ROOT / "cic-repo.json"
 STICK_VERSION_FILE = ROOT / "stick" / "VERSION"
 ORDER = ["cockpit", "sport", "timer", "schaltblitz", "gkraft", "leistung", "ambient", "miniview", "warmlauf", "dpf",
          "fehler", "service", "eco", "sysinfo", "daten",
-         "tanken", "fahrten", "bilder", "snake", "bloecke", "doom", "xdrive"]
+         "tanken", "fahrten", "bilder", "snake", "bloecke", "doom", "xdrive", "telefon"]
 
 # Woerter, die im (dekodierten) Stick-Skript nie vorkommen duerfen: Flash, HmiMain anhalten, Codieren,
 # Schreiben in BMW-Bereiche. Die Pruefung ist bewusst grob: lieber ein Fehlalarm als ein CIC zu viel.

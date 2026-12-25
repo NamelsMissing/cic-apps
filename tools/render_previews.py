@@ -80,6 +80,7 @@ SHOTS = {
                ("Check before switching off", "parked", "sim", "wait 3000; turn 1; press; shot 02"),
                ("xDrive off – rear-wheel drive", "parked", "sim", "wait 3000; turn 1; press; turn -1; press; shot 03"),
                ("Car without xDrive", "parked", "sim", "noxdrive; wait 3500; shot 04")],
+    "telefon": [("QR code for the phone (sample address)", "parked", "sim", "wait 2500; shot 01")],
 }
 
 

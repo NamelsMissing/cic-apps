@@ -93,6 +93,28 @@ int pthread_setschedparam(pthread_t t, int policy, const struct sched_param *p);
 int pthread_mutex_lock(pthread_mutex_t *m);
 int pthread_mutex_unlock(pthread_mutex_t *m);
 
+/* Befehle ausfuehren (Telefon-Terminal) */
+#define SIGKILL 9
+#define WNOHANG 0x0040
+#define SPAWN_SETGROUP 0x0001  /* mit pgroup 0: eigene Prozessgruppe */
+#define SPAWN_SETSIGDEF 0x0004
+struct inheritance { unsigned flags; pid_t pgroup; unsigned sigmask[2], sigdefault[2]; int cic_rest[26]; }; /* 88 Bytes in 6.4.1, hier groesser */
+pid_t spawn(const char *path, int fd_count, const int *fd_map, const struct inheritance *inh, char *const *argv, char *const *envp);
+pid_t waitpid(pid_t pid, int *status, int options);
+int kill(pid_t pid, int sig);
+int pipe(int fd[2]);
+#define F_GETFL 3
+#define F_SETFL 4
+#define F_SETFD 2
+#define FD_CLOEXEC 1
+#define O_NONBLOCK 0x0080
+int fcntl(int fd, int cmd, ...);
+#define EINTR 4
+#define EAGAIN 11
+#define RTLD_NOW 0x0002
+void *dlopen(const char *path, int mode);
+void *dlsym(void *h, const char *name);
+
 /* /proc/<pid>/as */
 #define PROT_WRITE   0x00000200
 #define PROT_NOCACHE 0x00000800
@@ -112,6 +134,7 @@ CIC_CHECK(dirent, offsetof(struct dirent, d_name) == 20);
 CIC_CHECK(timespec, sizeof(struct timespec) == 8 && offsetof(struct timespec, tv_nsec) == 4);
 CIC_CHECK(tm, sizeof(struct tm) == 44);
 CIC_CHECK(sched_param, sizeof(struct sched_param) == 40);
+CIC_CHECK(inheritance, offsetof(struct inheritance, pgroup) == 4 && offsetof(struct inheritance, sigdefault) == 16);
 CIC_CHECK(mutex, sizeof(pthread_mutex_t) == 8);
 CIC_CHECK(mapinfo, sizeof(procfs_mapinfo) == 48 && offsetof(procfs_mapinfo, flags) == 16);
 CIC_CHECK(debuginfo, sizeof(procfs_debuginfo) == 16 && offsetof(procfs_debuginfo, path) == 8);

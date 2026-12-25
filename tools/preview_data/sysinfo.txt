@@ -15,3 +15,4 @@ stick_free=14.2 GB
 knob=HmiMain (CCS), muted
 started=25.12.2026 14:30
 script=copie_scr.sh 0.3.1
+net_addr=169.254.199.99

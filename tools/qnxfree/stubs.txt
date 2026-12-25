@@ -38,6 +38,13 @@ pthread_setschedparam
 pthread_mutex_lock
 pthread_mutex_unlock
 devctl
+pipe
+spawn
+waitpid
+kill
+fcntl
+dlopen
+dlsym
 [libgf.so.1]
 gf_dev_attach
 gf_display_attach

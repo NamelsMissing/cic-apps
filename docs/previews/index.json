@@ -362,6 +362,13 @@
     "thumb": "xdrive/04_s.jpg",
     "caption": "Car without xDrive"
    }
+  ],
+  "telefon": [
+   {
+    "file": "telefon/01.png",
+    "thumb": "telefon/01_s.jpg",
+    "caption": "QR code for the phone (sample address)"
+   }
   ]
  }
 }

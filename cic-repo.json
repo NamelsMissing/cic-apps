@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
-  "stick_version": "0.3.2",
+  "stick_version": "0.4.0",
   "deploy": "usb-stick",
   "apps": [
     {
@@ -330,6 +330,17 @@
       "external": false,
       "summary": "Detects xDrive and switches to rear-wheel drive.",
       "desc": "Checks whether xDrive is fitted and switches the front axle drive off and back on. It stays off until the ignition is switched off, then all-wheel drive returns automatically. Switching off works only while parked, after a check and a confirmation. For snow and closed areas only – stability control may be limited. Needs a diagnostic connection from the CIC, which is not available yet."
+    },
+    {
+      "id": "telefon",
+      "name": "Phone Terminal",
+      "version": "0.1.0",
+      "stage": "alpha",
+      "needs": [],
+      "parked": true,
+      "external": false,
+      "summary": "Command line for the CIC in your phone's browser.",
+      "desc": "Scan the QR code to open a terminal page on your phone or laptop: run commands on the CIC, read the output, copy it and download log files. One-time key, ends when the app is closed. Works over the CIC's own network (ENET cable). Wi-Fi is not supported yet."
     }
   ]
 }

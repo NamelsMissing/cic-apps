@@ -248,6 +248,16 @@ void icon_xdrive(canvas *c, int x, int y, int s) {
     cv_disc(c, X(50), Y(50), P(8), W);
 }
 
+void icon_phone(canvas *c, int x, int y, int s) {
+    tile(c, x, y, s, 0x2fb7a8, 0x0b4f58);
+    cv_rrect(c, X(30), Y(13), P(40), P(74), P(8), W);
+    cv_rrect(c, X(35), Y(22), P(30), P(52), P(3), 0x0b2f36);
+    cv_line(c, X(41), Y(36), X(49), Y(43), P(5), W);
+    cv_line(c, X(49), Y(43), X(41), Y(50), P(5), W);
+    cv_line(c, X(51), Y(55), X(59), Y(55), P(5), W);
+    cv_disc(c, X(50), Y(80), P(3), 0x0b4f58);
+}
+
 void icon_manage(canvas *c, int x, int y, int s) {
     int i;
     tile(c, x, y, s, 0x8b97a6, 0x3e4856);

@@ -37,6 +37,16 @@ The CIC runs QNX 6.3.2 and source A is newer, so everything that touches HmiMain
 | `PTHREAD_MUTEX_INITIALIZER` | 0x80000000, 0xffffffff | A, B |
 | `errno` | `__get_errno_ptr()` | A, B |
 | `setprio`, `localtime_r` | exist in libc | C |
+| `pipe`, `spawn`, `waitpid`, `kill`, `dlopen`, `dlsym` | exist in libc | B |
+| `struct inheritance` | flags 0, pgroup 4, sigmask 8, sigdefault 16 | A; ours is larger than A's 88 bytes, rest zero |
+| `SPAWN_SETGROUP` 1, `SPAWN_SETSIGDEF` 4 | spawn; pgroup 0 = own group | A, C |
+| `spawn` with `envp` 0 | child gets the parent's environment | C |
+| exit status | low byte 0 = exited, next byte = code | A |
+| `WNOHANG` 0x40, `SIGKILL` 9, `O_NONBLOCK` 0x80, `F_GETFL`/`F_SETFL` 3/4, `FD_CLOEXEC` 1 | fcntl, waitpid | A |
+| `EAGAIN` 11, `EINTR` 4, `RTLD_NOW` 2 | | A |
+| socket address | BSD form: length byte, family byte | C (`sockaddr_in6`, `sockaddr_un`); IPv4 form assumed equal |
+| `AF_INET` 2, `SOCK_STREAM` 1, `SOL_SOCKET` 0xffff, `SO_REUSEADDR` 4 | sockets | **assumed** (BSD values), to be confirmed in the car |
+| `libsocket.so.2` | library name on the CIC | **assumed**; loaded only when Phone Terminal starts |
 | all other libc functions | exist in libc | imported by programs in B |
 
 ## Pitfalls

@@ -11,7 +11,7 @@ CFLAGS ?= -std=gnu99 -O2 -g -Wall -Wextra -Werror -Wno-unused-parameter -Wshadow
 INC = -Ibase -Iapps
 
 BASE_SRC = base/imath.c base/gfx.c base/font.c base/font_data.c base/fmt.c base/fileio.c base/log.c \
-           base/input.c base/vdata.c base/vdiag.c base/pkg.c base/gif.c base/icon.c base/ui.c base/shell.c
+           base/input.c base/vdata.c base/vdiag.c base/pkg.c base/qr.c base/sha256.c base/gif.c base/icon.c base/ui.c base/shell.c
 APP_SRC = apps/applist.c apps/logic.c apps/icons.c launcher/launcher.c launcher/manager.c $(sort $(wildcard apps/*/*.c))
 CORE_SRC = $(BASE_SRC) $(APP_SRC)
 
@@ -36,6 +36,11 @@ $(PC)/cicsim: $(CORE_OBJ) $(OBJ)/base/pc/main_pc.o
 	@mkdir -p $(PC)
 	$(CC) -o $@ $^
 
+# Telefon-Terminal am PC: echter Webserver mit den Sockets dieses Rechners
+$(PC)/termsim: $(CORE_OBJ) $(OBJ)/base/pc/term_pc.o $(OBJ)/base/pc/net_pc.o
+	@mkdir -p $(PC)
+	$(CC) -o $@ $^
+
 TEST_C = $(wildcard tests/test_*.c)
 TEST_BIN = $(patsubst tests/%.c,$(PC)/%,$(TEST_C))
 
@@ -51,10 +56,12 @@ $(OBJ)/base/cic/knob_core.o: base/cic/knob_core.c base/cic/knob_core.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -Ibase/cic -c -o $@ $<
 
-test: $(PC)/cicsim $(TEST_BIN)
+test: $(PC)/cicsim $(PC)/termsim $(TEST_BIN)
 	@set -e; for t in $(TEST_BIN); do echo "== $$t"; $$t; done
 	python3 -I tests/test_tools.py
 	python3 -I tests/test_installer.py
+	python3 -I tools/gen_page.py --check
+	python3 -I tests/test_phone.py
 	python3 -I tools/check_rules.py
 
 sh4check:

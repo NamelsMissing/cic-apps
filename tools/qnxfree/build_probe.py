@@ -73,7 +73,7 @@ def neutralize_gnu_stack(exe: Path) -> None:
     exe.write_bytes(bytes(d))
 
 
-HEADERS = ["devctl.h", "dirent.h", "errno.h", "fcntl.h", "pthread.h", "sched.h", "signal.h", "stdio.h", "stdlib.h",
+HEADERS = ["devctl.h", "dlfcn.h", "spawn.h", "sys/wait.h", "dirent.h", "errno.h", "fcntl.h", "pthread.h", "sched.h", "signal.h", "stdio.h", "stdlib.h",
            "string.h", "time.h", "unistd.h", "sys/mman.h", "sys/procfs.h", "sys/stat.h", "sys/types.h"]
 RELOCS = ("R_SH_JMP_SLOT", "R_SH_GLOB_DAT", "R_SH_RELATIVE", "R_SH_COPY", "R_SH_DIR32")
 
@@ -147,7 +147,7 @@ def main(argv) -> int:
     progs = {"probe": SRC}
     if a.cicapps:
         apps = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "apps").glob("*/*.c"))
-        progs["cicapps"] = build_cic.CORE + apps + ["base/cic/main_cic.c", "base/cic/knob_core.c", "base/cic/screen_cic.c"]
+        progs["cicapps"] = build_cic.CORE + apps + ["base/cic/main_cic.c", "base/cic/knob_core.c", "base/cic/screen_cic.c", "base/cic/net_cic.c"]
     rc = 0
     for name, srcs in progs.items():
         objs = [start]
