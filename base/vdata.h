@@ -1,0 +1,80 @@
+/* vdata.h: Fahrzeugdaten - nur lesen. Jede App fragt Werte hier ab; woher sie kommen, regelt die Quelle.
+ *
+ * Quellen: KEINE (Weg A heute: es ist noch kein Lesezugang bekannt), SIM (PC-Vorschau, Beispielwerte).
+ * Spaeter moeglich (siehe docs/DATENQUELLEN.md): HmiMain-Speicher lesen, Diagnose lesen, RHMI (Weg B).
+ * Regel: Fahrzustand unbekannt = faehrt. */
+#ifndef VDATA_H
+#define VDATA_H
+
+#include "cic_types.h"
+
+enum {
+    V_SPEED = 0, /* km/h x10 */
+    V_RPM,       /* 1/min */
+    V_COOLANT,   /* Grad C x10 */
+    V_OIL,       /* Grad C x10 */
+    V_OUTSIDE,   /* Grad C x10 */
+    V_BATT,      /* mV */
+    V_FUEL,      /* Liter x10 */
+    V_RANGE,     /* km */
+    V_ODO,       /* km */
+    V_GEAR,      /* GEAR_* oder 1..8 */
+    V_BOOST,     /* mbar Ueberdruck */
+    V_INTAKE,    /* Grad C x10 */
+    V_TORQUE,    /* Nm */
+    V_POWER,     /* kW */
+    V_LOAD,      /* % */
+    V_CONS,      /* l/100 km x10 (Durchschnitt) */
+    V_EGT,       /* Abgastemperatur Grad C */
+    V_SOOT,      /* Russ g x10 */
+    V_ASH,       /* Asche g x10 */
+    V_REGEN_KM,  /* km seit letzter Regeneration */
+    V_REGEN,     /* 1 = Regeneration laeuft */
+    V_FRONT_PCT, /* Momentanteil Vorderachse % (xDrive) */
+    V_LIGHTS,    /* Bits LIGHT_* */
+    V_DOORS,     /* Bits DOOR_* (1 = offen) */
+    V_LAT,       /* Breite x1e6 */
+    V_LON,       /* Laenge x1e6 */
+    V_COUNT
+};
+
+#define GEAR_N 0
+#define GEAR_R (-1)
+#define GEAR_P 10
+#define LIGHT_LOW 1
+#define LIGHT_HIGH 2
+#define LIGHT_FOG 4
+#define DOOR_FL 1
+#define DOOR_FR 2
+#define DOOR_RL 4
+#define DOOR_RR 8
+#define DOOR_TAIL 16
+
+enum { VSRC_NONE = 0, VSRC_SIM };
+enum { SIM_PARKED = 0, SIM_CITY, SIM_HIGHWAY, SIM_LAUNCH, SIM_REGEN, SIM_COLD, SIM_COUNT };
+
+#define VDATA_STALE_MS 3000
+#define PARKED_HOLD_MS 2000
+
+void vdata_init(int source, int scenario);
+void vdata_update(u32 now);
+int vget(int key, int *out); /* 1 = gueltig und frisch */
+int vdata_source(void);
+const char *vdata_source_name(void);
+int vdata_count_valid(void);
+/* 1 nur wenn Geschwindigkeit gueltig und seit PARKED_HOLD_MS 0 ist */
+int vdata_parked(void);
+const char *vname(int key);
+const char *vunit(int key);
+int vdec(int key); /* Nachkommastellen der Anzeige */
+int vdisp(int key, int raw); /* Rohwert -> Anzeigewert (in Einheit vunit, mit vdec Stellen) */
+int vfmt(int key, char *buf, int n); /* formatiert, "--" wenn ungueltig; Rueckgabe 1 = gueltig */
+
+/* Fehlerspeicher (nur lesen). Rueckgabe: Anzahl, -1 = keine Diagnosequelle */
+typedef struct { const char *ecu; const char *ecu_name; u32 code; const char *text; int active; } vfault;
+int vdata_faults(const vfault **list);
+
+/* fuer Tests: Werte direkt setzen (Quelle bleibt) */
+void vdata_inject(int key, int v, int ok, u32 now);
+
+#endif

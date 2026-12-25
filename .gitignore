@@ -20,8 +20,12 @@ HmiMain
 dvd_dm642*.bin
 *.ifs
 CICVER/
-qnx*/
-QNX*/
+/qnx*/
+**/qnx630/
+**/qnx6.3*/
+/QNX*/
+**/QNX630/
+**/QNX6.3*/
 *.ncd
 *.NCD
 *.fa

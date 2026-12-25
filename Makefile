@@ -1,0 +1,70 @@
+# Makefile: PC-Vorschau, Tests und SH4-Uebersetzungspruefung.
+#   make            -> out/pc/cicsim (PC-Vorschau)
+#   make test       -> alle Logik-Tests (gcc) + Python-Tests der Werkzeuge + Regelpruefung
+#   make sh4check   -> jede CIC-Quelldatei mit SH4-gcc uebersetzen (nur Pruefung, kein lauffaehiges QNX-Programm)
+#   make previews   -> Vorschaubilder fuer den Store (out/previews)
+#   make store      -> Store-Seite (out/store) aus Katalog und Vorschaubildern
+
+CC ?= gcc
+CFLAGS ?= -std=gnu99 -O2 -g -Wall -Wextra -Werror -Wno-unused-parameter -Wshadow -Wpointer-arith -Wno-missing-field-initializers
+INC = -Ibase
+
+BASE_SRC = base/imath.c base/gfx.c base/font.c base/font_data.c base/fmt.c base/fileio.c base/log.c \
+           base/input.c base/vdata.c base/ui.c base/shell.c
+APP_SRC = apps/applist.c launcher/launcher.c $(sort $(wildcard apps/*/*.c))
+CORE_SRC = $(BASE_SRC) $(APP_SRC)
+
+OUT = out
+PC = $(OUT)/pc
+OBJ = $(OUT)/obj
+CORE_OBJ = $(patsubst %.c,$(OBJ)/%.o,$(CORE_SRC))
+HDRS = $(wildcard base/*.h apps/*/*.h)
+
+all: $(PC)/cicsim
+
+$(OBJ)/%.o: %.c $(HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(INC) -c -o $@ $<
+
+# Schriftdaten aendern sich selten: ohne -g und mit -O0 deutlich schneller
+$(OBJ)/base/font_data.o: base/font_data.c base/font.h base/gfx.h
+	@mkdir -p $(dir $@)
+	$(CC) -std=gnu99 -O0 -Wall -Werror $(INC) -c -o $@ $<
+
+$(PC)/cicsim: $(CORE_OBJ) $(OBJ)/base/pc/main_pc.o
+	@mkdir -p $(PC)
+	$(CC) -o $@ $^
+
+TEST_C = $(wildcard tests/test_*.c)
+TEST_BIN = $(patsubst tests/%.c,$(PC)/%,$(TEST_C))
+
+$(PC)/test_%: tests/test_%.c $(CORE_OBJ) $(OBJ)/tests/host_test.o $(OBJ)/base/cic/knob_core.o tests/testlib.h
+	@mkdir -p $(PC)
+	$(CC) $(CFLAGS) $(INC) -Ibase/cic -Itests -o $@ $< $(CORE_OBJ) $(OBJ)/tests/host_test.o $(OBJ)/base/cic/knob_core.o
+
+$(OBJ)/tests/host_test.o: tests/host_test.c $(HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(INC) -c -o $@ $<
+
+$(OBJ)/base/cic/knob_core.o: base/cic/knob_core.c base/cic/knob_core.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(INC) -Ibase/cic -c -o $@ $<
+
+test: $(PC)/cicsim $(TEST_BIN)
+	@set -e; for t in $(TEST_BIN); do echo "== $$t"; $$t; done
+	python3 -I tests/test_tools.py
+	python3 -I tools/check_rules.py
+
+sh4check:
+	sh tools/sh4check.sh
+
+previews: $(PC)/cicsim
+	python3 -I tools/render_previews.py
+
+store: previews
+	python3 -I tools/build_store.py
+
+clean:
+	rm -rf $(OUT)
+
+.PHONY: all test sh4check previews store clean

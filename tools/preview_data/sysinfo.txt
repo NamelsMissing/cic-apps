@@ -1,0 +1,17 @@
+# Beispielwerte fuer die PC-Vorschau (erfunden bzw. aus der Projektdoku, keine Fahrzeugdaten)
+hmi_build=CIC_L6_1107 B1107-501-1123S (Beispiel)
+hmi_known=ja (Drehknopf gefunden)
+uname=QNX 6.3.2 SH4 (Beispiel)
+hw=HU_CIC HIGH
+mem_free=48 MB (Beispiel)
+tmp_free=31 MB (Beispiel)
+remote_hmi=aktiv
+terminal_ui=aktiv
+a4a=nicht_aktiv
+cpl_installed=ja
+aa_installed=nein
+cicapps=Vorschau
+stick_free=14,2 GB
+knob=HmiMain lesen (CCS)
+started=25.12.2026 14:30
+script=copie_scr.sh v0.1.0

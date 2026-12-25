@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Erzeugt Vorschaubilder aller Apps mit der PC-Vorschau (out/pc/cicsim).
+
+Ergebnis: out/previews/<id>/NN.png, out/previews/<id>/icon.png, out/previews/index.json
+Alle Werte stammen aus der Simulation bzw. aus tools/preview_data (Beispiele, keine Fahrzeugdaten).
+"""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+SIM = ROOT / "out" / "pc" / "cicsim"
+OUT = ROOT / "out" / "previews"
+PDATA = ROOT / "tools" / "preview_data"
+
+# je App: Liste von (Bildunterschrift, Szenario, Quelle, Skript); Skript endet mit "shot NN"
+SHOTS = {
+    "launcher": [("Startmenü", "parked", "sim", "wait 300; shot 01"),
+                 ("Startmenü, App gewählt", "parked", "sim", "wait 300; turn 11; shot 02")],
+    "cockpit": [("Standard, Stadtfahrt (Simulation)", "city", "sim", "wait 9000; shot 01"),
+                ("Sport", "highway", "sim", "wait 3000; turn 1; shot 02"),
+                ("Fahrt", "city", "sim", "wait 30000; turn 1; turn 1; shot 03"),
+                ("xDrive", "launch", "sim", "wait 9000; turn 1; turn 1; turn 1; shot 04"),
+                ("Ohne Datenquelle (heute im Auto)", "parked", "none", "wait 300; shot 05")],
+    "sport": [("Leistung und Drehmoment (Simulation)", "launch", "sim", "wait 9000; shot 01"),
+              ("Große Werte", "launch", "sim", "wait 9000; turn 1; shot 02"),
+              ("Optionen", "parked", "sim", "wait 300; turn 1; turn 1; press; shot 03")],
+    "timer": [("Messung mit Ergebnissen (Simulation)", "launch", "sim", "wait 34000; shot 01"),
+              ("Verlauf", "launch", "sim", "wait 34000; turn 1; shot 02")],
+    "ambient": [("Uhr", "parked", "sim", "wait 300; shot 01"),
+                ("Leiste", "parked", "sim", "wait 300; turn 1; shot 02")],
+    "miniview": [("Einstellungen mit Vorschau", "city", "sim", "wait 9000; shot 01"),
+                 ("Vollbild", "city", "sim", "wait 9000; turn 3; press; shot 02")],
+    "dpf": [("Regeneration läuft (Simulation)", "regen", "sim", "wait 6000; shot 01"),
+            ("Normalbetrieb", "parked", "sim", "wait 500; shot 02"),
+            ("Grenzwerte", "parked", "sim", "wait 500; turn 1; shot 03")],
+    "fehler": [("Lesen", "parked", "sim", "wait 300; shot 01"),
+               ("Steuergeräte (Beispielfehler)", "parked", "sim", "wait 2500; shot 02"),
+               ("Details", "parked", "sim", "wait 2500; press; shot 03"),
+               ("Ohne Diagnosequelle (heute im Auto)", "parked", "none", "wait 2500; shot 04")],
+    "sysinfo": [("CIC", "parked", "sim", "wait 300; shot 01"),
+                ("Codierung (nur gelesen)", "parked", "sim", "wait 300; turn 1; shot 02"),
+                ("Stick", "parked", "sim", "wait 300; turn 1; turn 1; shot 03")],
+    "daten": [("Simulation", "city", "sim", "wait 9000; shot 01"),
+              ("Heute im Auto: keine Quelle", "parked", "none", "wait 300; shot 02")],
+    "tanken": [("Übersicht (Beispieldaten)", "parked", "sim", "wait 300; shot 01"),
+               ("Neuer Eintrag", "parked", "sim", "wait 300; press; shot 02"),
+               ("Einträge", "parked", "sim", "wait 300; turn 1; press; shot 03")],
+    "fahrten": [("Aufzeichnung läuft (Simulation)", "city", "sim", "wait 20000; shot 01"),
+                ("Fahrten (Beispieldaten)", "parked", "sim", "wait 300; turn 1; press; shot 02"),
+                ("Details", "parked", "sim", "wait 300; turn 1; press; turn 1; press; shot 03")],
+    "snake": [("Start", "parked", "sim", "wait 2500; shot 01"),
+              ("Im Spiel", "parked", "sim", "wait 2500; press; wait 1500; turn -1; wait 800; turn 1; wait 1500; shot 02"),
+              ("Gesperrt während der Fahrt", "city", "sim", "wait 9000; shot 03")],
+    "freedoom": [("Bedienung", "parked", "sim", "wait 2500; shot 01")],
+    "xdrive": [("Momentverteilung, Umschalten gesperrt", "launch", "sim", "wait 9000; shot 01")],
+}
+
+
+def run(args):
+    r = subprocess.run([str(SIM)] + args, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"cicsim {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def apps_list():
+    out = []
+    for line in run(["--list"]).splitlines():
+        aid, name, ver, flags, blurb = line.split("|", 4)
+        out.append({"id": aid, "name": name, "version": ver, "flags": int(flags), "blurb": blurb})
+    return out
+
+
+def to_png(ppm: Path, png: Path, thumb: Path = None):
+    im = Image.open(ppm)
+    im.save(png, optimize=True)
+    if thumb:
+        im.resize((640, 240), Image.LANCZOS).save(thumb, quality=85)
+    ppm.unlink()
+
+
+def main() -> int:
+    if not SIM.exists():
+        print("cicsim fehlt: erst 'make' ausfuehren", file=sys.stderr)
+        return 2
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+    index = {"apps": {}}
+    apps = apps_list()
+    known = {a["id"] for a in apps} | {"launcher"}
+    missing = known - set(SHOTS)
+    if missing:
+        print("Ohne Vorschau-Skript:", ", ".join(sorted(missing)), file=sys.stderr)
+        return 1
+    for aid, shots in SHOTS.items():
+        d = OUT / aid
+        d.mkdir()
+        data = OUT / "_data" / aid
+        if data.exists():
+            shutil.rmtree(data)
+        shutil.copytree(PDATA, data)
+        entry = []
+        for caption, scn, src, script in shots:
+            name = script.rsplit("shot", 1)[1].strip()
+            run(["--app", aid, "--scn", scn, "--src", src, "--data", str(data), "--info", str(PDATA / "sysinfo.txt"),
+                 "--out", str(d), "--script", script])
+            to_png(d / f"{name}.ppm", d / f"{name}.png", d / f"{name}_s.jpg")
+            entry.append({"file": f"{aid}/{name}.png", "thumb": f"{aid}/{name}_s.jpg", "caption": caption})
+        if aid != "launcher":
+            run(["--icon", aid, "192", str(d / "icon.ppm")])
+            to_png(d / "icon.ppm", d / "icon.png")
+        if aid == "freedoom":  # optional: echte Engine (tools/freedoom/build_pc.sh), falls gebaut
+            for name, cap in (("02", "Titel - echte Engine, PC-Vorschau"), ("03", "Demo-Spielszene - echte Engine, PC-Vorschau")):
+                src = ROOT / "out" / "pc" / "freedoom" / f"{name}.ppm"
+                if src.exists():
+                    im = Image.open(src)
+                    im.save(d / f"{name}.png", optimize=True)
+                    im.resize((640, 240), Image.LANCZOS).save(d / f"{name}_s.jpg", quality=85)
+                    entry.insert(0, {"file": f"{aid}/{name}.png", "thumb": f"{aid}/{name}_s.jpg", "caption": cap})
+        index["apps"][aid] = entry
+    shutil.rmtree(OUT / "_data")
+    (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Vorschau: {sum(len(v) for v in index['apps'].values())} Bilder in {OUT}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
