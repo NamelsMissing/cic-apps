@@ -20,5 +20,6 @@ static int t_fail, t_count;
 void test_set_ms(unsigned ms);
 void test_set_data_dir(const char *dir);
 void test_set_enabled(const char *csv);
+void test_set_path(int which, const char *p);
 
 #endif

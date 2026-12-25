@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Baut ein Stick-ZIP fuer das CIC (Weg A): copie_scr.sh (kodiert) + CICAPPS/ mit Programm, Manifest,
-Pruefsummen und Anleitung. Nichts davon wird auf dem CIC installiert.
+"""Baut ein Stick-ZIP fuer das CIC: copie_scr.sh (kodiert) + CICAPPS/ mit Programm(en), Manifest, Pruefsummen.
 
-  python3 tools/stick_build.py --bin DIR --out STICK.zip [--apps all|id,id,...] [--notfall | --probe]
+  python3 tools/stick_build.py --bin DIR --out STICK.zip [--apps all|id,id,...]
+                               [--mode apps|start|probe|analyse|notfall|uninstall]
 
---probe: Machbarkeitstest (nur das Programm "probe": Hallo-Ausgabe und 15 s Testbild), siehe docs/AUTO_CHECKLISTE.md.
-
-DIR enthaelt die CIC-Programme: cicapps (Pflicht), freedoom + freedoom1.wad (nur fuer Freedoom).
-Der Stick wird danach mit tools/stick_check.py geprueft; bei Fehlern entsteht kein ZIP.
+Modi:  apps      Startmenue + "Apps verwalten" (installieren/aktualisieren/deinstallieren); braucht bin/cicapps
+       start     nur Start der auf dem CIC installierten Apps (kein Programm auf dem Stick)
+       probe     Machbarkeitstest (bin/probe), analyse: dazu Flash-Kopie (nur lesen)
+       notfall   Bildschirm/Knopf zurueck, Sperre weg;  uninstall: dazu alles vom CIC entfernen
+DIR enthaelt die CIC-Programme: cicapps, probe, doom (+ freedoom1.wad oder eigene DOOM*.WAD).
+Jeder Stick wird mit tools/stick_check.py geprueft; bei Fehlern entsteht kein ZIP.
 """
 import argparse
 import datetime
@@ -23,10 +25,26 @@ import cicenc  # noqa: E402
 import stick_check  # noqa: E402
 
 LIESMICH = (cic_lib.ROOT / "stick" / "LIESMICH.tmpl.txt").read_text(encoding="utf-8")
+MODES = ("apps", "start", "probe", "analyse", "notfall", "uninstall")
+WADS = ("DOOM2.WAD", "DOOM.WAD", "DOOM1.WAD", "doom2.wad", "doom.wad", "doom1.wad", "freedoom1.wad")
+MODE_TEXT = {"start": "keine (Start der installierten Apps)", "probe": "keine (Machbarkeitstest: Hallo + Testbild)",
+             "analyse": "keine (Analyse: Test + Flash-Kopie)", "notfall": "keine (Notfall-Stick)",
+             "uninstall": "keine (Deinstallation: entfernt CIC Apps vom CIC)"}
 
 
-def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool = False, analyse: bool = False) -> dict:
-    probe = probe or analyse
+def _elf(path: Path) -> bytes:
+    data = path.read_bytes()
+    info = cic_lib.elf_info(data)
+    if not info["ok"]:
+        raise SystemExit(f"{path}: kein SH4-Programm ({info['why']})")
+    return data
+
+
+def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool = False, analyse: bool = False,
+          mode: str = None, pictures: Path = None) -> dict:
+    mode = mode or ("analyse" if analyse else "probe" if probe else "notfall" if notfall else "apps")
+    if mode not in MODES:
+        raise SystemExit(f"Unbekannter Modus {mode}")
     catalog = cic_lib.build_catalog()
     by_id = {a["id"]: a for a in catalog["apps"]}
     if app_ids == ["all"]:
@@ -35,40 +53,48 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
     if unknown:
         raise SystemExit("Unbekannte Apps: " + ", ".join(unknown))
     files = {}
-    prog = "probe" if probe else "cicapps"
-    if notfall and not (bin_dir / "cicapps").is_file() and (bin_dir / "probe").is_file():
-        prog = "probe"  # Notfall-Stick geht auch mit dem Testprogramm ("probe restore")
-    cic = bin_dir / prog
-    if not cic.is_file():
-        raise SystemExit(f"CIC-Programm fehlt: {cic} (erst CIC-Build, siehe docs/BAUEN.md)")
-    data = cic.read_bytes()
-    info = cic_lib.elf_info(data)
-    if not info["ok"]:
-        raise SystemExit(f"{cic}: kein SH4-Programm ({info['why']})")
-    files[f"CICAPPS/bin/{prog}"] = data
-    chosen = [] if (notfall or probe) else list(app_ids)
-    if "freedoom" in chosen:
-        fd, wad = bin_dir / "freedoom", bin_dir / "freedoom1.wad"
-        if fd.is_file() and wad.is_file():
-            fdata = fd.read_bytes()
-            if not cic_lib.elf_info(fdata)["ok"]:
-                raise SystemExit(f"{fd}: kein SH4-Programm")
-            files["CICAPPS/bin/freedoom"] = fdata
-            files["CICAPPS/data/freedoom1.wad"] = wad.read_bytes()
-        else:
-            chosen.remove("freedoom")
-            print("Hinweis: Freedoom-Programm/WAD fehlt - App nicht auf dem Stick", file=sys.stderr)
+    chosen = []
+    if mode == "apps":
+        if not (bin_dir / "cicapps").is_file():
+            raise SystemExit(f"CIC-Programm fehlt: {bin_dir / 'cicapps'} (siehe docs/BAUEN.md)")
+        files["CICAPPS/bin/cicapps"] = _elf(bin_dir / "cicapps")
+        chosen = [a for a in app_ids if a != "doom"]
+        if "doom" in app_ids:
+            wad = next((bin_dir / w for w in WADS if (bin_dir / w).is_file()), None)
+            if (bin_dir / "doom").is_file() and wad:
+                files["CICAPPS/bin/doom"] = _elf(bin_dir / "doom")
+                files[f"CICAPPS/doom/{wad.name}"] = wad.read_bytes()
+                chosen.append("doom")
+            else:
+                print("Hinweis: Doom-Programm/WAD fehlt - Doom nicht auf dem Stick", file=sys.stderr)
+        if not chosen:
+            raise SystemExit("Keine App gewählt")
+        if pictures and "bilder" in chosen:
+            for f in sorted(pictures.glob("*.gif")) + sorted(pictures.glob("*.GIF")):
+                files[f"CICAPPS/bilder/{f.name}"] = f.read_bytes()
+    elif mode in ("probe", "analyse"):
+        if not (bin_dir / "probe").is_file():
+            raise SystemExit(f"Testprogramm fehlt: {bin_dir / 'probe'}")
+        files["CICAPPS/bin/probe"] = _elf(bin_dir / "probe")
+    elif mode in ("notfall", "uninstall"):
+        prog = "cicapps" if (bin_dir / "cicapps").is_file() else "probe" if (bin_dir / "probe").is_file() else None
+        if prog:
+            files[f"CICAPPS/bin/{prog}"] = _elf(bin_dir / prog)
+        elif mode == "notfall":
+            raise SystemExit("Notfall-Stick braucht cicapps oder probe")
     version = catalog["stick_version"]
-    mode = "analyse" if analyse else "probe" if probe else "notfall" if notfall else "apps"
     plain = (cic_lib.ROOT / "stick" / "copie_scr.tmpl.sh").read_text(encoding="utf-8")
     plain = plain.replace("@VERSION@", version).replace("@MODE@", mode)
     files["copie_scr.sh"] = cicenc.transform(plain.encode("utf-8"))
     built = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     manifest = [f"stick={version}", f"mode={mode}", f"built={built}"]
-    manifest += [f"app={a}|{by_id[a]['version']}" for a in chosen]
+    if mode == "apps":
+        manifest += [f"has={a['id']}|{a['version']}" for a in catalog["apps"] if a["id"] != "doom"]
+        if "doom" in chosen:
+            manifest.append(f"has=doom|{by_id['doom']['version']}")
+        manifest += [f"app={a}|{by_id[a]['version']}" for a in [x["id"] for x in catalog["apps"]] if a in chosen]
     files["CICAPPS/MANIFEST.TXT"] = ("\n".join(manifest) + "\n").encode("ascii")
-    names = (", ".join(by_id[a]["name"] for a in chosen) if chosen else "keine (Notfall-Stick)" if mode == "notfall"
-             else "keine (Analyse: Test + Flash-Kopie)" if mode == "analyse" else "keine (Machbarkeitstest: Hallo + Testbild)")
+    names = ", ".join(by_id[a]["name"] for a in [x["id"] for x in catalog["apps"]] if a in chosen) if chosen else MODE_TEXT[mode]
     files["CICAPPS/LIESMICH.TXT"] = LIESMICH.format(version=version, mode=mode, apps=names).encode("utf-8")
     sums = "".join(f"{cic_lib.sha256(d)}  {n}\n" for n, d in sorted(files.items()))
     files["CICAPPS/SHA256.TXT"] = sums.encode("ascii")
@@ -80,15 +106,14 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
             zi.external_attr = 0o644 << 16
             z.writestr(zi, files[name])
         for d in ("CICAPPS/LOG/", "CICAPPS/data/"):
-            if not any(n.startswith(d) for n in files):
-                z.writestr(zipfile.ZipInfo(d, date_time=(2026, 1, 1, 0, 0, 0)), b"")
+            z.writestr(zipfile.ZipInfo(d, date_time=(2026, 1, 1, 0, 0, 0)), b"")
     problems = stick_check.check_zip_bytes(buf.getvalue())
     if problems:
         raise SystemExit("Stick-Pruefung fehlgeschlagen:\n  " + "\n  ".join(problems))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(buf.getvalue())
-    return {"zip": str(out), "size": out.stat().st_size, "apps": chosen, "mode": mode, "version": version,
-            "sha256": cic_lib.sha256(buf.getvalue())}
+    return {"zip": str(out), "size": out.stat().st_size, "apps": [a for a in [x["id"] for x in catalog["apps"]] if a in chosen],
+            "mode": mode, "version": version, "sha256": cic_lib.sha256(buf.getvalue())}
 
 
 def main(argv) -> int:
@@ -96,11 +121,14 @@ def main(argv) -> int:
     ap.add_argument("--bin", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--apps", default="all")
-    ap.add_argument("--notfall", action="store_true")
-    ap.add_argument("--probe", action="store_true")
-    ap.add_argument("--analyse", action="store_true", help="wie --probe, dazu Kopie des Flash-Inhalts (nur lesen)")
+    ap.add_argument("--mode", default="apps", choices=MODES)
+    ap.add_argument("--notfall", action="store_true", help="= --mode notfall")
+    ap.add_argument("--probe", action="store_true", help="= --mode probe")
+    ap.add_argument("--analyse", action="store_true", help="= --mode analyse")
+    ap.add_argument("--pictures", type=Path, help="GIF-Bilder fuer den Bilderrahmen")
     a = ap.parse_args(argv)
-    res = build(a.bin, a.out, a.apps.split(","), a.notfall, a.probe, a.analyse)
+    mode = "analyse" if a.analyse else "probe" if a.probe else "notfall" if a.notfall else a.mode
+    res = build(a.bin, a.out, a.apps.split(","), mode=mode, pictures=a.pictures)
     print(json.dumps(res, ensure_ascii=False))
     return 0
 

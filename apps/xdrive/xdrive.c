@@ -15,7 +15,7 @@
 #include "vdata.h"
 #include "vdiag.h"
 
-#define XD_VERSION "0.2.0"
+#define XD_VERSION "0.2.1"
 
 enum { X_CHECK = 0, X_NODIAG, X_NONE, X_READY };
 static int g_state, g_lmv, g_sel, g_dialog, g_dsel, g_msg;
@@ -45,7 +45,8 @@ static void x_tick(u32 now) {
     }
 }
 
-static int precheck_ok(void) { return vdata_parked() && g_lmv == 1; }
+static int stand_ok(void) { return vdata_parked() || !vdata_speed_known(); } /* unbekannt: Bestaetigung per Knopf */
+static int precheck_ok(void) { return stand_ok() && g_lmv == 1; }
 
 static void result(int rc, int want) {
     read_state();
@@ -66,7 +67,10 @@ static int x_input(const ev *e) {
         else if (e->type == EV_BACK || (e->type == EV_PRESS && g_dsel == 1)) g_dialog = 0;
         else if (e->type == EV_PRESS && g_dsel == 0) {
             g_dialog = 0;
-            if (precheck_ok()) result(vd_lmv_set(0), 0);
+            if (precheck_ok()) {
+                if (!vdata_parked()) vdata_confirm_parked(1); /* "Steht - ausschalten" */
+                result(vd_lmv_set(0), 0);
+            }
         }
         return 1;
     }
@@ -129,8 +133,11 @@ static void x_draw(canvas *c) {
     txt_draw(c, F_BODY, 596, CONTENT_Y + 330, "Am E91 fielen dabei ABS/DSC aus - F11: ungeprüft.", COL_DIM, AL_LEFT);
     if (g_dialog) {
         static const char *const bt[2] = {"Ausschalten", "Abbrechen"};
-        ui_dialog(c, "xDrive ausschalten?", 0, bt, precheck_ok() ? 2 : 1, precheck_ok() ? g_dsel : 0);
-        check_line(c, 205, "Fahrzeug steht", vdata_parked());
+        static const char *const btc[2] = {"Steht - ausschalten", "Abbrechen"};
+        static const char *const bt1[1] = {"Abbrechen"};
+        int conf = !vdata_parked();
+        ui_dialog(c, "xDrive ausschalten?", 0, precheck_ok() ? (conf ? btc : bt) : bt1, precheck_ok() ? 2 : 1, precheck_ok() ? g_dsel : 0);
+        check_line(c, 205, vdata_parked() ? "Fahrzeug steht" : vdata_speed_known() ? "Fahrzeug fährt" : "Tempo unbekannt - Stand bestätigen", stand_ok());
         check_line(c, 245, "xDrive ist an (LMV_FUNKTION = 1)", g_lmv == 1);
         if (!precheck_ok()) { g_dsel = 1; }
     }

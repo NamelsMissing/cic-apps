@@ -35,6 +35,8 @@ enum {
     V_DOORS,     /* Bits DOOR_* (1 = offen) */
     V_LAT,       /* Breite x1e6 */
     V_LON,       /* Laenge x1e6 */
+    V_ACC_LON,   /* Laengsbeschleunigung mg (1000 = 1 g), + = schneller */
+    V_ACC_LAT,   /* Querbeschleunigung mg, + = nach rechts */
     V_COUNT
 };
 
@@ -51,7 +53,7 @@ enum {
 #define DOOR_TAIL 16
 
 enum { VSRC_NONE = 0, VSRC_SIM };
-enum { SIM_PARKED = 0, SIM_CITY, SIM_HIGHWAY, SIM_LAUNCH, SIM_REGEN, SIM_COLD, SIM_COUNT };
+enum { SIM_PARKED = 0, SIM_CITY, SIM_HIGHWAY, SIM_LAUNCH, SIM_REGEN, SIM_COLD, SIM_DYNO, SIM_COUNT };
 
 #define VDATA_STALE_MS 3000
 #define PARKED_HOLD_MS 2000
@@ -62,8 +64,14 @@ int vget(int key, int *out); /* 1 = gueltig und frisch */
 int vdata_source(void);
 const char *vdata_source_name(void);
 int vdata_count_valid(void);
-/* 1 nur wenn Geschwindigkeit gueltig und seit PARKED_HOLD_MS 0 ist */
+/* Stand: 1 wenn Geschwindigkeit gueltig und seit PARKED_HOLD_MS 0 ist, ODER wenn die Geschwindigkeit
+ * unbekannt ist und der Nutzer den Stand bestaetigt hat (Tests ohne Datenquelle). Eine gueltige Geschwindigkeit
+ * > 0 hebt die Bestaetigung sofort auf. */
 int vdata_parked(void);
+enum { PARK_NO = 0, PARK_MEASURED, PARK_CONFIRMED };
+int vdata_parked_how(void);
+int vdata_speed_known(void);
+void vdata_confirm_parked(int on); /* gilt bis zum Programmende oder bis gueltiges Tempo > 0 */
 const char *vname(int key);
 const char *vunit(int key);
 int vdec(int key); /* Nachkommastellen der Anzeige */

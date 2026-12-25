@@ -1,6 +1,8 @@
 /* main_cic.c: "cicapps" auf dem CIC (QNX 6.3, SH4) - Weg A: laeuft aus /tmp, nichts wird installiert.
  *
- *   cicapps --stick /fs/usb0 [--app ID]
+ *   cicapps --stick /fs/usb0 [--app ID] [--data DIR] [--inst FILE]
+ *   (--data: App-Daten, auf dem CIC installiert /mnt/hbdebug/cicapps/data; --inst: installiertes Manifest)
+ *   Rueckgabe 20: Installationsauftrag in /tmp/cicapps/install.req (pkg.h), das Stick-Skript fuehrt ihn aus.
  *
  * Ablauf: Protokoll auf dem Stick -> Systeminfo aus /tmp/cicapps/sysinfo.txt -> HmiMain finden und den
  * Drehknopf-Aufbau LESEN (knob_core) -> eigene Bildschirmebene (Layer-Manager, libgf) -> Hauptschleife
@@ -45,8 +47,9 @@
 #define FRAME_MS 100
 #define TMPDIR "/tmp/cicapps"
 
-static char g_stick[128] = "/fs/usb0", g_appdir[160], g_datadir[180];
-static kv g_info, g_manifest;
+static char g_stick[128] = "/fs/usb0", g_appdir[160], g_datadir[180], g_instfile[180] = "/mnt/hbdebug/cicapps/INSTALLED.TXT";
+static char g_stickman[200], g_picdir[200];
+static kv g_info, g_manifest, g_installed;
 static volatile sig_atomic_t g_sig;
 static struct timespec g_t0;
 
@@ -71,7 +74,16 @@ const char *host_data_dir(void) { return g_datadir; }
 int host_is_cic(void) { return 1; }
 int host_overlay(int on) { (void)on; return 0; } /* noch nicht belegt: siehe Mini-Anzeige */
 const char *host_info(const char *key) { return kv_get(&g_info, key, 0); }
-int host_app_enabled(const char *id) { return kv_get(&g_manifest, id, 0) != 0; }
+int host_app_enabled(const char *id) { return kv_get(&g_manifest, id, 0) != 0 || kv_get(&g_installed, id, 0) != 0; }
+const char *host_path(int which) {
+    switch (which) {
+    case HP_STICK_MANIFEST: return g_stickman;
+    case HP_INSTALLED: return g_instfile;
+    case HP_REQUEST: return TMPDIR "/install.req";
+    case HP_PICTURES: return g_picdir;
+    default: return TMPDIR "/install.res";
+    }
+}
 
 /* ---- HmiMain lesen ---- */
 typedef struct { int fd; } as_ctx;
@@ -244,18 +256,17 @@ static void write_next(const char *id) {
     file_write_all(p, id, str_len(id)); /* /tmp: rename kann scheitern, file_write_all faellt zurueck */
 }
 
-static void load_manifest(void) {
+static void load_apps(kv *k, const char *path) {
     static char buf[4096];
-    char p[200], *cur = buf, *line;
-    kv_clear(&g_manifest);
-    fmt_s(p, sizeof p, "%s/MANIFEST.TXT", g_appdir);
-    if (file_read_all(p, buf, sizeof buf) < 0) return;
+    char *cur = buf, *line;
+    kv_clear(k);
+    if (file_read_all(path, buf, sizeof buf) < 0) return;
     while ((line = line_next(&cur)) != 0) {
         char id[24], ver[24];
         if (!str_starts(line, "app=")) continue;
         csv_field(line + 4, '|', 0, id, sizeof id);
         csv_field(line + 4, '|', 1, ver, sizeof ver);
-        if (id[0]) kv_set(&g_manifest, id, ver);
+        if (id[0]) kv_set(k, id, ver);
     }
 }
 
@@ -326,6 +337,8 @@ int main(int argc, char **argv) {
     for (i = 1; i < argc; i++) {
         if (str_eq(argv[i], "--stick") && i + 1 < argc) str_cpy(g_stick, argv[++i], sizeof g_stick);
         else if (str_eq(argv[i], "--app") && i + 1 < argc) start = argv[++i];
+        else if (str_eq(argv[i], "--data") && i + 1 < argc) str_cpy(g_datadir, argv[++i], sizeof g_datadir);
+        else if (str_eq(argv[i], "--inst") && i + 1 < argc) str_cpy(g_instfile, argv[++i], sizeof g_instfile);
         else if (str_eq(argv[i], "--restore")) {
             /* nach einem Absturz: HmiMains Ebene wieder zeigen (nur vom Stick-Skript bei unnormalem Ende) */
             int rk = restore_knob(), rs = scr_restore_hmi();
@@ -333,7 +346,9 @@ int main(int argc, char **argv) {
         }
     }
     fmt_s(g_appdir, sizeof g_appdir, "%s/CICAPPS", g_stick);
-    fmt_s(g_datadir, sizeof g_datadir, "%s/data", g_appdir);
+    if (!g_datadir[0]) fmt_s(g_datadir, sizeof g_datadir, "%s/data", g_appdir);
+    fmt_s(g_stickman, sizeof g_stickman, "%s/MANIFEST.TXT", g_appdir);
+    fmt_s(g_picdir, sizeof g_picdir, "%s/bilder", g_appdir);
     fmt_s(p, sizeof p, "%s/LOG/CICAPPS.TXT", g_appdir);
     log_open(p, 512 * 1024);
     log_line("=== cicapps %s Start (pid %d)", CICAPPS_VERSION, (int)getpid());
@@ -344,8 +359,9 @@ int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
     fmt_s(p, sizeof p, "%s/sysinfo.txt", TMPDIR);
     kv_load(&g_info, p);
-    load_manifest();
-    log_line("Manifest: %d Apps", g_manifest.n);
+    load_apps(&g_manifest, g_stickman);
+    load_apps(&g_installed, g_instfile);
+    log_line("Apps: %d auf dem Stick, %d installiert, Daten %s", g_manifest.n, g_installed.n, g_datadir);
     write_next(0);
     vdata_init(VSRC_NONE, 0);
     vdiag_init(VDT_NONE); /* Diagnoseweg vom CIC aus noch nicht belegt */
@@ -409,8 +425,7 @@ int main(int argc, char **argv) {
         if (g_sig) { log_line("Signal %d", (int)g_sig); shell_quit(EXIT_SIGNAL); break; }
         if (now - last_stick >= 1000) {
             last_stick = now;
-            fmt_s(p, sizeof p, "%s/bin", g_appdir);
-            if (!file_exists(p)) { shell_quit(EXIT_STICK); break; }
+            if (!file_exists(g_stickman)) { shell_quit(EXIT_STICK); break; }
         }
         if (had || now - last_frame >= FRAME_MS) {
             shell_draw(&c);
@@ -426,6 +441,7 @@ int main(int argc, char **argv) {
     scr_close();
     close(fd);
     if (shell_exit() == EXIT_EXTERNAL && shell_external()) { write_next(shell_external()); exit_code = 10; }
+    if (shell_exit() == EXIT_INSTALL) exit_code = 20;
     log_line("=== Ende: %s, Lesefehler Knopf %d", shell_exit_name(shell_exit()), (int)g_knob_err);
     return exit_code;
 }

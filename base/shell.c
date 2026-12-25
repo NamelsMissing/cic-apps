@@ -10,11 +10,13 @@ static const app_def *g_cur;
 static int g_exit;
 static const char *g_ext;
 static u32 g_last_input;
-static int g_locked_shown;
+static int g_locked_shown, g_gate_sel;
 
 const app_def *app_find(const char *id) {
     int i;
     for (i = 0; i < g_napps; i++) if (str_eq(g_apps[i]->id, id)) return g_apps[i];
+    if (str_eq(id, "manager")) return &g_manager;
+    if (str_eq(id, "launcher")) return &g_launcher;
     return 0;
 }
 
@@ -42,6 +44,7 @@ void shell_open(const app_def *a, u32 now) {
     }
     g_cur = a;
     g_last_input = now;
+    g_gate_sel = 1;
     log_line("open %s %s", a->id, a->version);
     if (a->open) a->open();
 }
@@ -50,6 +53,7 @@ const app_def *shell_current(void) { return g_cur; }
 
 static void back_to_launcher(u32 now) {
     if (g_cur == &g_launcher) { shell_quit(EXIT_USER); return; }
+    if (shell_exit()) return;
     shell_open(&g_launcher, now);
 }
 
@@ -57,7 +61,13 @@ void shell_event(const ev *e, u32 now) {
     g_last_input = now;
     if (!g_cur || g_exit) return;
     if (gate_blocks(g_cur)) {
-        /* gesperrt: jede Taste fuehrt zurueck */
+        /* Tempo unbekannt: Nutzer kann den Stand bestaetigen (Tests ohne Datenquelle); faehrt: nur zurueck */
+        if (!vdata_speed_known() && e->type == EV_TURN) { g_gate_sel = e->v > 0 ? 1 : 0; return; }
+        if (e->type == EV_PRESS && !vdata_speed_known() && g_gate_sel == 0) {
+            vdata_confirm_parked(1);
+            log_line("Stand vom Nutzer bestaetigt (Tempo unbekannt)");
+            return;
+        }
         if (e->type == EV_PRESS || e->type == EV_BACK) back_to_launcher(now);
         return;
     }
@@ -69,7 +79,8 @@ void shell_tick(u32 now) {
     for (i = 0; i < g_napps; i++)
         if (g_apps[i]->bg && host_app_enabled(g_apps[i]->id)) g_apps[i]->bg(now);
     if (g_exit) return;
-    if (now - g_last_input > IDLE_MS) {
+    /* Leerlauf-Ende nur in den Menues: Anzeige-Apps (Cockpit, Warmlauf ...) laufen, bis man sie schliesst */
+    if ((g_cur == &g_launcher || g_cur == &g_manager) && now - g_last_input > IDLE_MS) {
         log_line("Leerlauf %u ms: Ende", now - g_last_input);
         shell_quit(EXIT_IDLE);
         return;
@@ -88,11 +99,14 @@ void shell_draw(canvas *c) {
     cv_unclip(c);
     if (!g_cur) { cv_fill(c, COL_BG); return; }
     if (gate_blocks(g_cur)) {
-        int spd;
         cv_fill(c, COL_BG);
         ui_header(c, g_cur->name, 0);
-        ui_center_msg(c, "Nur im Stand", vget(V_SPEED, &spd) ? "Das Fahrzeug fährt." : "Fahrzustand unbekannt - gilt als Fahrt.",
-                      "Drücken: zurück", COL_WARN);
+        if (vdata_speed_known()) {
+            ui_center_msg(c, "Nur im Stand", "Das Fahrzeug fährt.", "Drücken: zurück", COL_WARN);
+        } else {
+            static const char *const b[2] = {"Steht - starten", "Zurück"};
+            ui_dialog(c, "Steht das Fahrzeug?", "Tempo unbekannt. Nur bestätigen, wenn das Auto steht.", b, 2, g_gate_sel);
+        }
         return;
     }
     if (g_cur->draw) g_cur->draw(c);
@@ -108,8 +122,8 @@ void shell_quit(int reason) {
 }
 
 const char *shell_exit_name(int reason) {
-    static const char *const n[] = {"-", "Nutzer", "Leerlauf", "Stick entfernt", "Signal", "externe App", "Fehler"};
-    return reason >= 0 && reason <= EXIT_ERROR ? n[reason] : "?";
+    static const char *const n[] = {"-", "Nutzer", "Leerlauf", "Stick entfernt", "Signal", "externe App", "Fehler", "Installation"};
+    return reason >= 0 && reason <= EXIT_INSTALL ? n[reason] : "?";
 }
 
 const char *shell_external(void) { return g_ext; }

@@ -3,6 +3,7 @@
  *
  *   cicsim [--app ID] [--src sim|none] [--scn parked|city|highway|launch|regen|cold]
  *          [--time "2026-12-25 14:30"] [--data DIR] [--info FILE] [--enable id,id,...]
+ *          [--stickman MANIFEST] [--inst INSTALLED.TXT] [--result install.res]   (Auftrag: DATA/install.req)
  *          --out DIR --script "wait 500; turn 2; press; shot name; ..."
  *   cicsim --icon ID SIZE FILE.ppm
  *
@@ -23,7 +24,7 @@
 static u32 g_ms;
 static wall_time g_base;
 static char g_data[256] = "preview-data";
-static char g_enable[1024];
+static char g_enable[1024], g_stickman[256], g_instfile[256], g_req[300], g_res[256], g_pics[300];
 static kv g_info;
 static u32 g_fb[CIC_W * CIC_H];
 
@@ -34,8 +35,20 @@ int host_overlay(int on) { (void)on; return 1; }
 
 const char *host_info(const char *key) { return kv_get(&g_info, key, 0); }
 
+static int in_manifest(const char *path, const char *id) {
+    char buf[4096], pat[40];
+    if (!path[0] || file_read_all(path, buf, sizeof buf) < 0) return 0;
+    fmt_s(pat, sizeof pat, "app=%s|", id);
+    return strstr(buf, pat) != 0;
+}
+
+const char *host_path(int which) {
+    return which == HP_STICK_MANIFEST ? g_stickman : which == HP_INSTALLED ? g_instfile : which == HP_REQUEST ? g_req : which == HP_PICTURES ? g_pics : g_res;
+}
+
 int host_app_enabled(const char *id) {
     char tmp[1024], *p, *tok;
+    if (g_stickman[0] || g_instfile[0]) return in_manifest(g_stickman, id) || in_manifest(g_instfile, id);
     if (!g_enable[0]) return 1;
     str_cpy(tmp, g_enable, sizeof tmp);
     for (p = tmp; (tok = strtok(p, ",")) != 0; p = 0) if (str_eq(tok, id)) return 1;
@@ -85,7 +98,7 @@ static int write_ppm(const char *path, const u32 *px, int w, int h) {
 }
 
 static int scn_of(const char *s) {
-    static const char *const n[SIM_COUNT] = {"parked", "city", "highway", "launch", "regen", "cold"};
+    static const char *const n[SIM_COUNT] = {"parked", "city", "highway", "launch", "regen", "cold", "dyno"};
     int i;
     for (i = 0; i < SIM_COUNT; i++) if (str_eq(n[i], s)) return i;
     return -1;
@@ -167,6 +180,9 @@ int main(int argc, char **argv) {
         else if (str_eq(o, "--data")) { str_cpy(g_data, v, sizeof g_data); i++; }
         else if (str_eq(o, "--info")) { info = v; i++; }
         else if (str_eq(o, "--enable")) { str_cpy(g_enable, v, sizeof g_enable); i++; }
+        else if (str_eq(o, "--stickman")) { str_cpy(g_stickman, v, sizeof g_stickman); i++; }
+        else if (str_eq(o, "--inst")) { str_cpy(g_instfile, v, sizeof g_instfile); i++; }
+        else if (str_eq(o, "--result")) { str_cpy(g_res, v, sizeof g_res); i++; }
         else if (str_eq(o, "--out")) { out = v; i++; }
         else if (str_eq(o, "--script")) { script = v; i++; }
         else if (str_eq(o, "--list")) {
@@ -182,6 +198,8 @@ int main(int argc, char **argv) {
     }
     if (info) kv_load(&g_info, info);
     mkdir(g_data, 0755);
+    fmt_s(g_req, sizeof g_req, "%s/install.req", g_data);
+    fmt_s(g_pics, sizeof g_pics, "%s/bilder", g_data);
     {
         char lp[300];
         fmt_s(lp, sizeof lp, "%s/cicsim.log", g_data);

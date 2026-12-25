@@ -10,7 +10,7 @@
 #include "vdata.h"
 #include "vdiag.h"
 
-#define FE_VERSION "0.2.0"
+#define FE_VERSION "0.2.1"
 #define MAX_ECU 40
 #define ROWS 5
 
@@ -115,7 +115,12 @@ static void ask(int kind) {
 static int f_input(const ev *e) {
     if (g_state == S_ASK) {
         if (e->type == EV_TURN) g_ask_sel = CLAMP(g_ask_sel + (e->v > 0 ? 1 : -1), 0, 1);
-        else if (e->type == EV_PRESS) { if (g_ask_sel == 0) do_delete(); else g_state = g_prev_state; }
+        else if (e->type == EV_PRESS) {
+            if (g_ask_sel == 0) {
+                if (!vdata_parked() && !vdata_speed_known()) vdata_confirm_parked(1); /* Druck auf "Steht - löschen" */
+                do_delete();
+            } else g_state = g_prev_state;
+        }
         else if (e->type == EV_BACK) g_state = g_prev_state;
         return 1;
     }
@@ -210,9 +215,12 @@ static void f_draw(canvas *c) {
     else draw_list(c);
     if (g_state == S_ASK) {
         static const char *const btn[2] = {"Löschen", "Abbrechen"};
+        static const char *const btn_c[2] = {"Steht - löschen", "Abbrechen"};
         const char *t = g_ask_kind == A_ONE ? "Diesen Fehler löschen?" : g_ask_kind == A_ECU ? "Alle Fehler dieses Steuergeräts löschen?" : "Alle Fehler aller Steuergeräte löschen?";
+        int unknown = !vdata_parked() && !vdata_speed_known();
         ui_dialog(c, t, vdata_parked() ? "Liste wird vorher auf dem Stick gesichert."
-                                        : "Nur im Stand möglich - Fahrzustand fährt/unbekannt.", btn, 2, g_ask_sel);
+                        : unknown ? "Tempo unbekannt: nur löschen, wenn das Auto steht." : "Nur im Stand möglich - das Fahrzeug fährt.",
+                  unknown ? btn_c : btn, 2, g_ask_sel);
     }
     if (g_state == S_MSG) {
         static const char *const ok[1] = {"OK"};

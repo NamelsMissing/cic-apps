@@ -29,12 +29,12 @@ typedef struct app_def {
 
 extern const app_def *const g_apps[];
 extern const int g_napps;
-extern const app_def g_launcher;
+extern const app_def g_launcher, g_manager;
 const app_def *app_find(const char *id);
 
 /* ---- Shell ---- */
-enum { EXIT_NONE = 0, EXIT_USER, EXIT_IDLE, EXIT_STICK, EXIT_SIGNAL, EXIT_EXTERNAL, EXIT_ERROR };
-#define IDLE_MS 120000 /* 2 min ohne Eingabe: Bildschirm zurueck an HmiMain */
+enum { EXIT_NONE = 0, EXIT_USER, EXIT_IDLE, EXIT_STICK, EXIT_SIGNAL, EXIT_EXTERNAL, EXIT_ERROR, EXIT_INSTALL };
+#define IDLE_MS 120000 /* 2 min ohne Eingabe im Menue: Bildschirm zurueck an HmiMain */
 
 void shell_init(const app_def *start, u32 now);
 void shell_event(const ev *e, u32 now);

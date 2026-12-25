@@ -6,14 +6,14 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define LAUNCHER_VERSION "0.1.0"
+#define LAUNCHER_VERSION "0.2.0"
 #define TILE_W 184
 #define TILE_H 214
 #define TILE_GAP 18
 #define STRIP_Y 92
-#define MAX_ITEMS 32
+#define MAX_ITEMS 48
 
-static const app_def *g_items[MAX_ITEMS];
+static const app_def *g_items[MAX_ITEMS]; /* 0 = Schliessen */
 static int g_n, g_sel, g_first, g_ask, g_ask_sel;
 
 static void close_icon(canvas *c, int x, int y, int s) {
@@ -28,6 +28,7 @@ static void l_open(void) {
     g_n = 0;
     for (i = 0; i < g_napps && g_n < MAX_ITEMS - 1; i++)
         if (host_app_enabled(g_apps[i]->id)) g_items[g_n++] = g_apps[i];
+    g_items[g_n++] = &g_manager;
     g_items[g_n++] = 0; /* Schliessen */
     if (g_sel >= g_n) g_sel = 0;
     g_ask = 0;
@@ -59,6 +60,7 @@ static void badge_row(canvas *c, int x, int y, const app_def *a) {
     fmt_s(b, sizeof b, "v%s", a->version);
     ui_badge(c, x, y, b, COL_DIM);
     x += txt_width(F_SMALL, b) + 32;
+    if (a == &g_manager) return;
     if (a->flags & APP_ALPHA) { ui_badge(c, x, y, "Alpha", COL_WARN); x += 86; }
     else { ui_badge(c, x, y, "Beta", COL_ACCENT2); x += 80; }
     if (a->flags & APP_PARKED) { ui_badge(c, x, y, "Nur im Stand", COL_WARN); x += 150; }

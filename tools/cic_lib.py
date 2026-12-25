@@ -7,8 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "cic-repo.json"
 STICK_VERSION_FILE = ROOT / "stick" / "VERSION"
-ORDER = ["cockpit", "sport", "timer", "ambient", "miniview", "dpf", "fehler", "sysinfo", "daten",
-         "tanken", "fahrten", "snake", "freedoom", "xdrive"]
+ORDER = ["cockpit", "sport", "timer", "schaltblitz", "gkraft", "leistung", "ambient", "miniview", "warmlauf", "dpf",
+         "fehler", "service", "eco", "sysinfo", "daten",
+         "tanken", "fahrten", "bilder", "snake", "bloecke", "doom", "xdrive"]
 
 # Woerter, die im (dekodierten) Stick-Skript nie vorkommen duerfen: Flash, HmiMain anhalten, Codieren,
 # Schreiben in BMW-Bereiche. Die Pruefung ist bewusst grob: lieber ein Fehlalarm als ein CIC zu viel.
@@ -22,6 +23,11 @@ FORBIDDEN_SCRIPT = [
     (r"mount\s+-u", "Dateisystem beschreibbar machen"),
     (r"(cp|mv|rm|ln|>)\s*[^|;\n]*\s/mnt/(EFS|hbdebug|hbuser|share|nav)", "Schreiben in BMW-Bereiche"),
     (r"\brm\s+-rf?\s+/(\s|$)", "rm -rf /"),
+    # Festplatte: nur der eigene Ordner, immer ueber $CA (= $HB/cicapps)
+    (r"^\s*HB=(?!\$\{CA_HB:-/mnt/hbdebug\}\s*$)", "HB anders definiert"),
+    (r"^\s*CA=(?!\$HB/cicapps\s*$)", "CA anders definiert"),
+    (r"\$\{?HB\}?(?!/cicapps)(?![A-Za-z_])", "$HB ohne /cicapps"),
+    (r"\brm\s+-[a-z]*r[a-z]*\s+(?!\"\$CA\"(\s|$|;)|\"\$CA/doom\"(\s|$|;))", "rm -r nur fuer \"$CA\" oder \"$CA/doom\""),
     (r"flashit|flashctl|\bdd\s", "Flashen/Rohschreiben"),
     (r"\bshutdown\b|\breboot\b", "Neustart"),
 ]

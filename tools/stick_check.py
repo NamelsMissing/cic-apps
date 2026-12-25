@@ -8,6 +8,7 @@ copie_scr.sh (dekodiert = ksh-Skript), verbotene Befehle im Skript, Programme si
 Manifest passt zum Katalog.
 """
 import io
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -34,13 +35,21 @@ def check_zip_bytes(data: bytes) -> list:
         for line in z.read("CICAPPS/MANIFEST.TXT").decode("ascii", "replace").splitlines():
             if line.startswith("mode="):
                 mode = line[5:]
-        progs = ["CICAPPS/bin/probe"] if mode in ("probe", "analyse") else ["CICAPPS/bin/cicapps", "CICAPPS/bin/probe"] if mode == "notfall" else ["CICAPPS/bin/cicapps"]
-        if not any(x in names for x in progs):
+        progs = {"probe": ["CICAPPS/bin/probe"], "analyse": ["CICAPPS/bin/probe"], "apps": ["CICAPPS/bin/cicapps"],
+                 "notfall": ["CICAPPS/bin/cicapps", "CICAPPS/bin/probe"]}.get(mode)
+        if mode not in ("apps", "start", "probe", "analyse", "notfall", "uninstall"):
+            p.append(f"unbekannter Modus {mode}")
+        elif progs and not any(x in names for x in progs):
             p.append("fehlt: " + " oder ".join(progs))
+    allowed = ("copie_scr.sh", "CICAPPS/MANIFEST.TXT", "CICAPPS/SHA256.TXT", "CICAPPS/LIESMICH.TXT", "CICAPPS/bin/cicapps",
+               "CICAPPS/bin/probe", "CICAPPS/bin/doom")
     for n in names:
         why = cic_lib.check_filename(n)
         if why:
             p.append(why)
+        elif n not in allowed and not re.fullmatch(r"CICAPPS/bilder/[A-Za-z0-9_.-]+\.gif", n, re.I) \
+                and not re.fullmatch(r"CICAPPS/doom/[A-Za-z0-9_.-]+\.wad", n, re.I):
+            p.append(f"unerwartete Datei: {n}")
     if p:
         return p
     plain = cicenc.transform(z.read("copie_scr.sh"))
@@ -71,14 +80,14 @@ def check_zip_bytes(data: bytes) -> list:
             p.append(f"Pruefsumme falsch: {n}")
     catalog = {a["id"]: a for a in cic_lib.load_apps()}
     for line in z.read("CICAPPS/MANIFEST.TXT").decode("ascii").splitlines():
-        if line.startswith("app="):
+        if line.startswith("app=") or line.startswith("has="):
             aid, _, ver = line[4:].partition("|")
             if aid not in catalog:
                 p.append(f"Manifest: unbekannte App {aid}")
             elif catalog[aid]["version"] != ver:
                 p.append(f"Manifest: {aid} {ver} passt nicht zum Katalog {catalog[aid]['version']}")
-            if aid == "freedoom" and "CICAPPS/bin/freedoom" not in names:
-                p.append("Manifest nennt freedoom, Programm fehlt")
+            if aid == "doom" and line.startswith("app=") and "CICAPPS/bin/doom" not in names:
+                p.append("Manifest nennt doom, Programm fehlt")
     return p
 
 
