@@ -1,0 +1,32 @@
+# Ersatzbibliotheken nur zum Linken (enthalten nur Symbolnamen; auf dem CIC werden die echten geladen).
+# Format: [soname] dann ein Symbol je Zeile.
+[libc.so.2]
+_init_libc
+exit
+write
+getpid
+time
+usleep
+memcpy
+memset
+[libgf.so.1]
+gf_dev_attach
+gf_display_attach
+gf_surface_attach_by_sid
+gf_surface_free
+gf_surface_get_info
+gf_context_create
+gf_context_set_surface
+gf_context_set_fgcolor
+gf_draw_begin
+gf_draw_end
+gf_draw_rect
+gf_draw_flush
+[libproject_qnxapp_collect_srvlayermanager_client.so]
+lmgrComponentConnect
+lmgrComponentDisconnect
+lmgrRegisterDisplayable
+lmgrUnregisterDisplayable
+lmgrGetVfb
+lmgrUpdateVfb
+lmgrShowDisplayables
