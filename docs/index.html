@@ -8,39 +8,47 @@
 <title>CIC Apps – app store and USB stick builder</title>
 <link rel="stylesheet" href="store.css">
 </head>
-<body>
+<body class="locked"><!-- "locked" is removed by store.js only if bin/index.json says apps_locked: false -->
 <header class="top">
   <div class="brand"><span class="bar"></span><h1>CIC Apps</h1></div>
   <div id="status" class="chips"></div>
 </header>
 
+<section class="how lockbox lockonly">
+  <h2>⚠ Do not install yet – app downloads are locked</h2>
+  <p><b>Nothing here has been tested in a car.</b> The apps below are previews only; they cannot be downloaded until they have been
+    tested in a real car. Do not install app sticks from other sources or your own builds either.</p>
+  <p>Available for testing, at your own risk: <a href="#sticks">test, analysis, emergency and uninstall stick</a>. These have not been
+    tested in a car either. The test and analysis sticks install nothing on the CIC.</p>
+</section>
+
 <section class="how">
-  <ol>
+  <ol class="openonly">
     <li><b>Pick apps</b> below</li>
     <li><b>Build stick</b> – the ZIP is created in your browser</li>
     <li>Unzip it to the root of a <b>FAT32 USB stick</b></li>
     <li>Car parked, CIC started: plug into the <b>glovebox USB</b> port</li>
   </ol>
-  <p class="note">Choose the <b>car language</b> (English or German) next to the <b>Build stick</b> button. It applies to every stick you build
+  <p class="note openonly">Choose the <b>car language</b> (English or German) next to the <b>Build stick</b> button. It applies to every stick you build
     and is kept when the apps are installed. To change it later, build a new stick in the other language and run <i>Manage</i> or the start stick.</p>
   <p class="note" id="honest"></p>
-  <p class="note warnline">Independent hobby project, not affiliated with BMW. Beta, not yet tested in a car – use at your own risk.
+  <p class="note warnline">Independent hobby project, not affiliated with BMW. Not yet tested in a car – use at your own risk.
     For CIC Professional (CIC HIGH, 1280×480 screen) only. <a href="#guide">Installation guide</a> ·
     <a href="https://github.com/NamelsMissing/cic-apps">Source code on GitHub</a></p>
 </section>
 
 <main id="grid" class="grid" aria-live="polite"></main>
 
-<section class="how dev" id="picsec">
+<section class="how dev openonly" id="picsec">
   <b>Pictures for Photos</b> <span class="note">GIF, also animated, up to 8 MB each. They are added to the stick when the Photos app is selected.</span>
   <div class="btns"><label class="ghost filebtn">Add pictures<input id="pics" type="file" accept=".gif,image/gif" multiple hidden></label>
     <button id="picclear" class="ghost">Remove pictures</button><span id="picinfo" class="note"></span></div>
 </section>
 
 <section class="how dev" id="sticks">
-  <h2>More sticks</h2>
+  <h2>Sticks</h2>
   <div class="sticklist">
-    <div><button id="start" class="ghost">Start stick</button>
+    <div class="openonly"><button id="start" class="ghost">Start stick</button>
       <p>Starts the apps installed on the CIC. Tiny – contains no program. Use it after installing.</p></div>
     <div><button id="uninst" class="ghost">Uninstall stick</button>
       <p>Removes CIC Apps with all its data (fuel log, trips, settings) from the CIC. Nothing else is touched.</p></div>
@@ -55,6 +63,8 @@
 
 <section class="how guide" id="guide">
   <h2>Installation guide</h2>
+  <p class="warnline lockonly"><b>Installing is not possible at the moment.</b> The app stick is locked until it has been tested in a car.
+    Steps 1 and 2 also apply to the test and analysis sticks; steps 3 to 5 describe how the apps are meant to work later.</p>
   <details open>
     <summary>1. What you need</summary>
     <ul>
@@ -66,7 +76,8 @@
   <details>
     <summary>2. Build and prepare the stick</summary>
     <ol>
-      <li>Select apps (tap the check mark, or tap a card for pictures and details). Then tap <b>Build stick</b>.</li>
+      <li class="openonly">Select apps (tap the check mark, or tap a card for pictures and details). Then tap <b>Build stick</b>.</li>
+      <li class="lockonly">Choose the car language at the bottom of the page and tap <b>Test stick</b> or <b>Analysis stick</b>.</li>
       <li>Open the ZIP and extract it. iPhone/iPad: Files app → tap the ZIP. Windows: right-click → Extract All. Mac: double-click.</li>
       <li>Copy the extracted content to the <b>root</b> of the stick: <code>copie_scr.sh</code> and the folder <code>CICAPPS</code> must be at the top level.</li>
       <li>Eject the stick safely.</li>
@@ -115,13 +126,14 @@
 </section>
 
 <footer class="dock">
-  <span id="count">0 apps selected</span>
+  <span id="count" class="openonly">0 apps selected</span>
+  <span class="lockonly lockmsg">🔒 App downloads locked – not tested in a car</span>
   <div class="btns">
     <label class="langsel" title="Language of the menus in the car">Car language
       <select id="lang"><option value="en">English</option><option value="de">Deutsch</option></select></label>
-    <button id="all" class="ghost">All</button>
-    <button id="none" class="ghost">None</button>
-    <button id="build" class="primary">Build stick</button>
+    <button id="all" class="ghost openonly">All</button>
+    <button id="none" class="ghost openonly">None</button>
+    <button id="build" class="primary openonly" disabled>Build stick</button>
   </div>
 </footer>
 
@@ -134,7 +146,7 @@
   <div class="gallery" id="dgallery"></div>
   <p id="ddesc"></p>
   <dl id="dfacts" class="facts"></dl>
-  <div class="dfoot"><button id="dtoggle" class="primary"></button></div>
+  <div class="dfoot"><button id="dtoggle" class="primary openonly"></button></div>
 </dialog>
 
 <dialog id="result">

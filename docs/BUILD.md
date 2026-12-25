@@ -1,5 +1,8 @@
 # Building
 
+> [!CAUTION]
+> **Do not install your own builds in a car.** No program from this repository has been tested on a real CIC yet.
+
 ## On a PC or Raspberry Pi (no QNX needed)
 | Command | Result |
 |---|---|

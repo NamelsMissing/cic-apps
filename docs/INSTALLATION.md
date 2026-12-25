@@ -1,5 +1,9 @@
 # Installation details
 
+> [!CAUTION]
+> **Do not install yet.** Nothing has been tested in a car; the app and start sticks are locked in the store.
+> This page describes how installing is meant to work later.
+
 The step-by-step guide for users is in the [README](../README.md#installation-guide) and on the
 [store page](https://namelsmissing.github.io/cic-apps/#guide). This page describes what happens technically.
 

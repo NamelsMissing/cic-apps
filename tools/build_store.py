@@ -2,7 +2,10 @@
 """Fuellt die statische Store-Seite docs/ (GitHub Pages) mit den erzeugten Teilen:
 cic-repo.json, Vorschaubilder (out/previews), Stick-Vorlagen und CIC-Programme (bin/ mit Pruefsummen).
 
-  python3 tools/build_store.py [--bin DIR ...]   (Standard: out/qnxfree/probe und build-out/cic/current/cicapps)
+App-Sperre: Ohne --release-apps kommt cicapps nie auf die Seite und die Seite sperrt App- und Start-Stick
+("apps_locked": true in bin/index.json). Freigabe erst nach bestaetigtem Auto-Test und auf Nutzerauftrag.
+
+  python3 tools/build_store.py [--bin DIR ...] [--release-apps]   (Standard: out/qnxfree/probe und build-out/cic/current/cicapps)
 """
 import argparse
 import json
@@ -24,6 +27,7 @@ CANDIDATES = {
 def main(argv) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--bin", type=Path, action="append", default=[])
+    ap.add_argument("--release-apps", action="store_true", help="App-Downloads freigeben (nur nach Auto-Test)")
     a = ap.parse_args(argv)
     prev = ROOT / "out" / "previews"
     if not (prev / "index.json").exists():
@@ -38,10 +42,12 @@ def main(argv) -> int:
         shutil.copyfile(ROOT / "stick" / f, SITE / "stick" / f)
     bindir = SITE / "bin"
     bindir.mkdir(exist_ok=True)
-    index = {"files": {}}
+    index = {"apps_locked": not a.release_apps, "files": {}}
     for name, cands in CANDIDATES.items():
         cands = [d / name for d in a.bin] + cands
         src = next((c for c in cands if c.is_file()), None)
+        if name != "probe" and not a.release_apps:
+            src = None
         dst = bindir / name
         if not src:
             if dst.exists():

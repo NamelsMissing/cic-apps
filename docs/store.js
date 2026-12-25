@@ -15,7 +15,10 @@ const selected = new Set(JSON.parse(localStorage.getItem("cicstore.sel") || "nul
 
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function save() { localStorage.setItem("cicstore.sel", JSON.stringify([...selected])); }
-const haveApps = () => !!bins.files.cicapps;
+// App downloads stay locked unless bin/index.json explicitly says "apps_locked": false (tools/build_store.py --release-apps).
+const locked = () => bins.apps_locked !== false;
+const LOCKED_MODES = ["apps", "start"];
+const haveApps = () => !locked() && !!bins.files.cicapps;
 const haveProbe = () => !!bins.files.probe;
 const usesData = (a) => a.needs.some((n) => n !== "diag" && !/optional/.test(NEEDS[n] || ""));
 
@@ -24,17 +27,18 @@ function badges(a) {
   if (a.parked) b.push('<span class="badge warn">Parked only</span>');
   if (a.needs.includes("diag")) b.push('<span class="badge warn">Needs diagnostics</span>');
   if (a.id === "miniview") b.push('<span class="badge warn">Experimental</span>');
-  if (a.id === "doom") b.push('<span class="badge bad">Coming later</span>');
+  if (locked()) b.push('<span class="badge bad">Locked – not tested in a car</span>');
+  else if (a.id === "doom") b.push('<span class="badge bad">Coming later</span>');
   return b.join("");
 }
 
 function card(a) {
   const shots = previews.apps[a.id] || [];
   const el = document.createElement("article");
-  el.className = "card" + (selected.has(a.id) ? " sel" : "");
+  el.className = "card" + (!locked() && selected.has(a.id) ? " sel" : "");
   el.innerHTML = `
     ${shots[0] ? `<img class="shot" loading="lazy" src="previews/${esc(shots[0].thumb)}" alt="">` : ""}
-    <div class="tick" title="Select">✓</div>
+    <div class="tick openonly" title="Select">✓</div>
     <div class="body">
       <img class="icon" src="previews/${esc(a.id)}/icon.png" alt="">
       <div><h3>${esc(a.name)}</h3><div class="badges">${badges(a)}</div><p>${esc(a.summary)}</p></div>
@@ -76,14 +80,15 @@ function openDetail(a) {
 
 function showStatus() {
   const c = [`<span class="chip">Stick v${esc(catalog.stick_version)}</span>`];
-  c.push(haveApps() ? '<span class="chip ok">App stick ready</span>' : '<span class="chip bad">App stick: coming soon</span>');
-  if (haveProbe()) c.push('<span class="chip ok">Test stick ready</span>');
+  c.push(locked() ? '<span class="chip bad">🔒 App downloads locked</span>'
+    : haveApps() ? '<span class="chip ok">App stick ready</span>' : '<span class="chip bad">App stick: coming soon</span>');
+  if (haveProbe()) c.push('<span class="chip">Test stick available</span>');
   c.push('<span class="chip warn">Not tested in a car yet</span>');
   $("#status").innerHTML = c.join("");
   $("#honest").textContent = haveApps()
     ? "Status: not tested in a car yet. Vehicle data and diagnostics are not available from the stick yet – data apps show “--”."
-    : "Status: all apps run in the PC preview – the pictures are real screenshots. The app stick for the car follows once the test stick " +
-      "has confirmed that self-built programs run on the CIC. You can already build the test stick (below).";
+    : "Status: all apps run in the PC preview – the pictures are real screenshots. The app stick follows once the test stick has " +
+      "confirmed that self-built programs run on the CIC and the apps have been tested in a car.";
 }
 
 async function fetchBytes(url) {
@@ -108,6 +113,7 @@ const CONTENT = {
 };
 
 async function build(mode) {
+  if (locked() && LOCKED_MODES.includes(mode)) { alert("App downloads are locked: nothing has been tested in a car yet."); return; }
   const r = $("#result");
   $("#rtitle").textContent = TITLES[mode];
   $("#rbody").innerHTML = "<p>Please wait …</p>";
@@ -159,6 +165,7 @@ async function init() {
   try { previews = await (await fetch("previews/index.json")).json(); } catch (e) { /* without pictures */ }
   try { bins = await (await fetch("bin/index.json", { cache: "no-cache" })).json(); } catch (e) { bins = { files: {} }; }
   if (!localStorage.getItem("cicstore.sel")) catalog.apps.forEach((a) => { if (a.id !== "doom") selected.add(a.id); });
+  document.body.classList.toggle("locked", locked());
   showStatus();
   render();
   $("#lang").value = localStorage.getItem("cicstore.lang") || ((navigator.language || "").startsWith("de") ? "de" : "en");
@@ -166,11 +173,11 @@ async function init() {
   $("#all").onclick = () => { catalog.apps.forEach((a) => selected.add(a.id)); save(); render(); };
   $("#none").onclick = () => { selected.clear(); save(); render(); };
   $("#build").onclick = () => build("apps");
-  $("#probe").onclick = () => build("probe");
+  $("#probe").onclick = () => { if (confirm("This stick has not been tested in a car yet. Use it at your own risk, parked only. Build it?")) build("probe"); };
   $("#sos").onclick = () => build("notfall");
   $("#start").onclick = () => build("start");
   $("#uninst").onclick = () => { if (confirm("This stick removes CIC Apps and all its data (fuel log, trips, settings) from the CIC. Build it?")) build("uninstall"); };
-  $("#analyse").onclick = () => { if (confirm("The flash copy contains private vehicle data such as the VIN. Do not share it. Continue?")) build("analyse"); };
+  $("#analyse").onclick = () => { if (confirm("This stick has not been tested in a car yet: use it at your own risk, parked only. The flash copy contains private vehicle data such as the VIN. Do not share it. Continue?")) build("analyse"); };
   $("#pics").onchange = async (e) => {
     for (const f of e.target.files) {
       if (f.size > 8 * 1024 * 1024) { alert(`${f.name}: larger than 8 MB`); continue; }
@@ -186,6 +193,7 @@ async function init() {
   $("#picclear").onclick = () => { pics = []; showPics(); };
   showPics();
   ["#probe", "#sos", "#analyse"].forEach((id) => { $(id).disabled = !haveProbe() && !haveApps(); });
+  $("#start").disabled = locked();
   $("#dclose").onclick = () => $("#detail").close();
   $("#rclose").onclick = () => $("#result").close();
 }

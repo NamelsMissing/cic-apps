@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests der Werkzeuge: Kodierer, Stick-Bau, Stick-Pruefung, Katalog."""
 import io
+import json
 import shutil
 import struct
 import subprocess
@@ -230,6 +231,16 @@ class WebBuilder(unittest.TestCase):
         r, _ = self.run_js("probe", self.bin)
         self.assertNotEqual(r.returncode, 0)
 
+
+class StoreLock(unittest.TestCase):
+    def test_apps_locked(self):
+        """Solange im Auto nichts getestet ist: App-Programm nicht veroeffentlicht, Seite gesperrt."""
+        index = json.loads((ROOT / "docs/bin/index.json").read_text(encoding="utf-8"))
+        self.assertIs(index["apps_locked"], True)
+        self.assertEqual(list(index["files"]), ["probe"])
+        self.assertEqual(sorted(p.name for p in (ROOT / "docs/bin").iterdir()), ["index.json", "probe"])
+        self.assertIn('<body class="locked">', (ROOT / "docs/index.html").read_text(encoding="utf-8"))
+        self.assertIn("bins.apps_locked !== false", (ROOT / "docs/store.js").read_text(encoding="utf-8"))
 
 class Catalog(unittest.TestCase):
     def test_catalog_current(self):

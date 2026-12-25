@@ -12,6 +12,9 @@ pictures and builds the USB stick entirely in the browser – no server, nothing
 | `docs/stick/` | stick script and README templates |
 | `docs/previews/` | preview pictures rendered by the PC preview |
 
+**App lock:** as long as nothing has been tested in a car, `docs/bin/index.json` contains `"apps_locked": true`. The page then
+offers no app or start stick, and the app program is not published. `tools/build_store.py --release-apps` removes the lock.
+
 `make site` regenerates catalog, pictures, templates and programs. `python3 -I tools/store_server.py` serves the
 page locally at http://127.0.0.1:8795/.
 

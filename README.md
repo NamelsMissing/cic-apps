@@ -1,18 +1,25 @@
 # CIC Apps
 
 Custom apps for the BMW **CIC Professional** head unit (CIC HIGH, 1280×480, iDrive controller) – with a web app
-store that builds the USB stick in your browser and installs the apps on the CIC.
+store that builds the USB stick in your browser. The goal is to install the apps on the CIC.
+
+> [!CAUTION]
+> **Do not install anything yet. Nothing in this project has been tested in a car.**
+> It is not known whether the programs start on a real CIC, how they behave there, or whether they cause problems.
+> App downloads are therefore **locked** in the store. Do not build and install app sticks from the source code either.
+> Only the test, analysis, emergency and uninstall sticks can be downloaded. They have not been tested in a car either –
+> use them at your own risk, parked only. The test and analysis sticks install nothing on the CIC.
 
 **👉 App store and stick builder: https://namelsmissing.github.io/cic-apps/**
 
-> Independent hobby project, not affiliated with BMW. **Beta – not yet tested in a car.** Use at your own risk.
+> Independent hobby project, not affiliated with BMW. Use at your own risk.
 > Not for CCC, NBT, NBT EVO or the small-screen CIC.
 
 ## Status
 - 22 apps, a launcher and an app manager run in the PC preview; the store pictures are real screenshots of it.
 - Install, update and uninstall on the CIC are implemented and tested on a PC.
-- The **test stick** is available: it checks whether your CIC runs self-built programs. The app stick for the car
-  follows once this is confirmed.
+- The **test stick** is available: it checks whether your CIC runs self-built programs. The app stick
+  stays **locked** until this is confirmed and the apps have been tested in a car.
 - Vehicle data (speed, temperatures …) and diagnostics are not available from the stick yet; data apps show “--”.
 - The in-car menus are available in **English and German** – choose the car language when you build the stick.
 
@@ -47,14 +54,19 @@ available yet.
 
 ## Installation guide
 
+> [!WARNING]
+> **Installing apps is not possible at the moment** – the app and start sticks are locked because nothing has been
+> tested in a car. Steps 1 and 2 also apply to the test and analysis sticks. Steps 3 to 5 describe how the apps are meant
+> to work later. The test steps are in the [car test checklist](docs/TESTING.md).
+
 ### 1. What you need
 - A BMW with **CIC Professional** (8.8″ screen, 1280×480).
 - A USB stick, 4–32 GB, formatted as **FAT32** with an **MBR** partition table.
 - The USB port in the **glovebox** (the armrest port does not start scripts).
 
 ### 2. Build and prepare the stick
-1. Open the [store](https://namelsmissing.github.io/cic-apps/), select apps, choose the **car language** (English or German)
-   and tap **Build stick**. For the Photos app you can add your own GIF pictures on the same page.
+1. Open the [store](https://namelsmissing.github.io/cic-apps/), choose the **car language** (English or German) at the bottom and
+   tap **Test stick** or **Analysis stick**. *(Later, once unlocked: select apps and tap **Build stick**.)*
 2. Extract the ZIP (iPhone/iPad: Files app → tap the ZIP; Windows: right-click → Extract All).
 3. Copy the content to the **root** of the stick: `copie_scr.sh` and the folder `CICAPPS` must be at the top level.
 4. Eject the stick safely.
@@ -100,8 +112,8 @@ confirmation ends when CIC Apps closes or as soon as a speed above zero is recei
 ### 6. The sticks
 | Stick | Use it to |
 |---|---|
-| App stick | open the menu and install, update or uninstall apps |
-| Start stick | start the apps installed on the CIC (contains no program) |
+| App stick 🔒 locked | open the menu and install, update or uninstall apps |
+| Start stick 🔒 locked | start the apps installed on the CIC (contains no program) |
 | Uninstall stick | remove CIC Apps and its data from the CIC |
 | Emergency stick | give screen and controller back to the BMW menu and clear the crash lock |
 | Test stick | check with a 15-second test image that your CIC runs self-built programs |

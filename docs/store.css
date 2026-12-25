@@ -80,3 +80,9 @@ a { color: var(--accent2); }
 .guide b, .guide i { color: var(--text); }
 .guide p { color: var(--dim); }
 button.ghost:disabled { opacity: .45; cursor: not-allowed; }
+body.locked .openonly, body:not(.locked) .lockonly { display: none !important; }
+.lockbox { border: 2px solid var(--bad); }
+.lockbox h2 { color: var(--bad); }
+.lockbox p { margin: 8px 0 0; }
+.lockmsg { color: var(--bad); font-weight: 600; }
+body.locked .card .shot { opacity: .6; }
