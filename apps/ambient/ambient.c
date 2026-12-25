@@ -7,15 +7,22 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define AMB_VERSION "0.1.0"
+#define AMB_VERSION "0.1.1"
 
 static int g_style;
 
-static const char *const k_wd[7] = {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"};
-static const char *const k_mon[12] = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
+static const char *const k_wd_de[7] = {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"};
+static const char *const k_wd_en[7] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+#define k_wd (g_lang == LANG_EN ? k_wd_en : k_wd_de)
+static const char *const k_mon_de[12] = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
                                       "August", "September", "Oktober", "November", "Dezember"};
+static const char *const k_mon_en[12] = {"January", "February", "March", "April", "May", "June", "July",
+                                      "August", "September", "October", "November", "December"};
+#define k_mon (g_lang == LANG_EN ? k_mon_en : k_mon_de)
 static const int k_keys[4] = {V_SPEED, V_RPM, V_COOLANT, V_OUTSIDE};
-static const char *const k_lbl[4] = {"km/h", "1/min", "Kühlmittel °C", "Außen °C"};
+static const char *const k_lbl_de[4] = {"km/h", "1/min", "Kühlmittel °C", "Außen °C"};
+static const char *const k_lbl_en[4] = {"km/h", "rpm", "Coolant °C", "Outside °C"};
+#define k_lbl (g_lang == LANG_EN ? k_lbl_en : k_lbl_de)
 
 static void a_open(void) { g_style = 0; }
 
@@ -36,7 +43,7 @@ static void a_draw(canvas *c) {
     dy = t.valid ? (t.min % 3) * 3 - 3 : 0;
     if (t.valid) {
         fmt_s(clk, sizeof clk, "%02d:%02d", t.hour, t.min);
-        fmt_s(date, sizeof date, "%s, %d. %s", k_wd[t.wday % 7], t.day, k_mon[(t.mon + 11) % 12]);
+        fmt_s(date, sizeof date, TR("%s, %d. %s", "%s, %d %s"), k_wd[t.wday % 7], t.day, k_mon[(t.mon + 11) % 12]);
     } else {
         str_cpy(clk, "--:--", sizeof clk);
         date[0] = 0;
@@ -66,4 +73,5 @@ static void a_draw(canvas *c) {
 
 const app_def g_app_ambient = {"ambient", "Ambient", AMB_VERSION,
     "Dunkler Bildschirm mit großer Uhr, Tempo, Drehzahl und Temperaturen.",
-    APP_NEEDS_DATA, a_open, a_input, 0, a_draw, 0, 0, icon_ambient};
+    APP_NEEDS_DATA, a_open, a_input, 0, a_draw, 0, 0, icon_ambient, 0,
+    "Calm dark screen with a large clock."};

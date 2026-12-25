@@ -163,15 +163,15 @@ void pkg_parse_result(const char *text, pkg_result *r) {
 
 const char *pkg_status_text(const pkg_item *it, char *buf, int n) {
     switch (it->status) {
-    case PK_STICK_ONLY: fmt_s(buf, n, "nicht installiert (Stick %s)", it->stick_ver); break;
-    case PK_INSTALLED: fmt_s(buf, n, "installiert %s", it->inst_ver); break;
+    case PK_STICK_ONLY: fmt_s(buf, n, TR("nicht installiert (Stick %s)", "not installed (stick %s)"), it->stick_ver); break;
+    case PK_INSTALLED: fmt_s(buf, n, TR("installiert %s", "installed %s"), it->inst_ver); break;
     case PK_UPDATE: fmt_s(buf, n, "Update %s -> %s", it->inst_ver, it->stick_ver); break;
-    case PK_NEWER: fmt_s(buf, n, "installiert %s (neuer als Stick)", it->inst_ver); break;
-    default: fmt_s(buf, n, "installiert %s (nicht auf Stick)", it->inst_ver); break;
+    case PK_NEWER: fmt_s(buf, n, TR("installiert %s (neuer als Stick)", "installed %s (newer than stick)"), it->inst_ver); break;
+    default: fmt_s(buf, n, TR("installiert %s (nicht auf Stick)", "installed %s (not on stick)"), it->inst_ver); break;
     }
     return buf;
 }
 
 const char *pkg_action_text(int a) {
-    return a == PA_INSTALL ? "Installieren" : a == PA_UPDATE ? "Aktualisieren" : a == PA_UNINSTALL ? "Deinstallieren" : "";
+    return a == PA_INSTALL ? TR("Installieren", "Install") : a == PA_UPDATE ? TR("Aktualisieren", "Update") : a == PA_UNINSTALL ? TR("Deinstallieren", "Uninstall") : "";
 }

@@ -43,8 +43,8 @@ static void m_open(void) {
 static void run(void) {
     char req[2048];
     int n = pkg_request(&g_s, req, sizeof req);
-    if (n <= 0) { str_cpy(g_err, n < 0 ? "Auftrag zu groß" : "Nichts ausgewählt", sizeof g_err); return; }
-    if (file_write_all(host_path(HP_REQUEST), req, n) != 0) { str_cpy(g_err, "Auftrag nicht schreibbar", sizeof g_err); return; }
+    if (n <= 0) { str_cpy(g_err, n < 0 ? TR("Auftrag zu groß", "Job too large") : TR("Nichts ausgewählt", "Nothing selected"), sizeof g_err); return; }
+    if (file_write_all(host_path(HP_REQUEST), req, n) != 0) { str_cpy(g_err, TR("Auftrag nicht schreibbar", "Cannot write the job"), sizeof g_err); return; }
     shell_quit(EXIT_INSTALL);
 }
 
@@ -71,10 +71,10 @@ static int m_input(const ev *e) {
         if (g_sel < g_s.n) pkg_cycle(&g_s.it[g_sel]);
         else if (g_sel == g_s.n + R_ALL) pkg_select_all(&g_s);
         else if (g_sel == g_s.n + R_RUN) {
-            if (!pkg_pending(&g_s)) str_cpy(g_err, "Nichts ausgewählt", sizeof g_err);
+            if (!pkg_pending(&g_s)) str_cpy(g_err, TR("Nichts ausgewählt", "Nothing selected"), sizeof g_err);
             else { g_ask = 1; g_ask_sel = 1; g_ask_all = 0; }
         } else if (g_sel == g_s.n + R_REMOVE) {
-            if (!g_s.inst_core[0]) str_cpy(g_err, "Auf dem CIC ist nichts installiert", sizeof g_err);
+            if (!g_s.inst_core[0]) str_cpy(g_err, TR("Auf dem CIC ist nichts installiert", "Nothing is installed on the CIC"), sizeof g_err);
             else { g_ask = 1; g_ask_sel = 1; g_ask_all = 1; }
         }
     } else if (e->type == EV_BACK) return 0;
@@ -91,8 +91,8 @@ static void m_draw(canvas *c) {
     char b[96], hdr[64];
     int i;
     cv_fill(c, COL_BG);
-    fmt_s(hdr, sizeof hdr, "Stick %s  ·  CIC %s", g_s.stick_core[0] ? g_s.stick_core : "-", g_s.inst_core[0] ? g_s.inst_core : "nichts installiert");
-    ui_header(c, "Apps verwalten", hdr);
+    fmt_s(hdr, sizeof hdr, "Stick %s  ·  CIC %s", g_s.stick_core[0] ? g_s.stick_core : "-", g_s.inst_core[0] ? g_s.inst_core : TR("nichts installiert", "nothing installed"));
+    ui_header(c, TR("Apps verwalten", "Manage apps"), hdr);
     for (i = 0; i < ROWS && g_top + i < nrows(); i++) {
         int k = g_top + i, y = CONTENT_Y + 4 + i * ROW_H, sel = k == g_sel;
         if (k < g_s.n) {
@@ -107,34 +107,34 @@ static void m_draw(canvas *c) {
                 ui_badge(c, c->w - 60 - w, y + 13, pkg_action_text(it->action), ac);
             }
         } else {
-            static const char *const lbl[R_EXTRA] = {"Alle installieren / aktualisieren", "Ausführen", "Alles deinstallieren"};
+            const char *const lbl[R_EXTRA] = {TR("Alle installieren / aktualisieren", "Install / update all"), TR("Ausführen", "Run"), TR("Alles deinstallieren", "Uninstall all")};
             const char *l = lbl[k - g_s.n];
-            if (k - g_s.n == R_RUN) { fmt_s(b, sizeof b, "Ausführen (%d Änderungen)", pkg_pending(&g_s)); l = b; }
+            if (k - g_s.n == R_RUN) { fmt_s(b, sizeof b, TR("Ausführen (%d Änderungen)", "Run (%d changes)"), pkg_pending(&g_s)); l = b; }
             cv_rrect(c, 30, y, c->w - 60, ROW_H - 6, 12, sel ? (k - g_s.n == R_REMOVE ? COL_BAD : COL_ACCENT) : COL_PANEL);
             txt_draw_vc(c, F_BODYB, 56, y, ROW_H - 6, l, sel ? COL_TEXT : (k - g_s.n == R_REMOVE ? COL_BAD : COL_ACCENT2), AL_LEFT);
         }
     }
-    if (!g_s.n) ui_center_msg(c, "Keine Apps gefunden", "Weder auf dem Stick noch auf dem CIC.", 0, COL_DIM);
-    txt_draw(c, F_SMALL, 640, CIC_H - 26, "Drücken: Aktion wählen  ·  Ziel: Festplatte des CIC (/mnt/hbdebug/cicapps)", COL_FAINT, AL_CENTER);
+    if (!g_s.n) ui_center_msg(c, TR("Keine Apps gefunden", "No apps found"), TR("Weder auf dem Stick noch auf dem CIC.", "Neither on the stick nor on the CIC."), 0, COL_DIM);
+    txt_draw(c, F_SMALL, 640, CIC_H - 26, TR("Drücken: Aktion wählen  ·  Ziel: Festplatte des CIC (/mnt/hbdebug/cicapps)", "Press: choose action  ·  Target: CIC hard disk (/mnt/hbdebug/cicapps)"), COL_FAINT, AL_CENTER);
     if (g_ask) {
-        static const char *const bt[2] = {"Ja", "Abbrechen"};
-        if (g_ask_all) ui_dialog(c, "Alles deinstallieren?", "Entfernt alle Apps, Daten und Einstellungen vom CIC.", bt, 2, g_ask_sel);
+        const char *const bt[2] = {TR("Ja", "Yes"), TR("Abbrechen", "Cancel")};
+        if (g_ask_all) ui_dialog(c, TR("Alles deinstallieren?", "Uninstall everything?"), TR("Entfernt alle Apps, Daten und Einstellungen vom CIC.", "Removes all apps, data and settings from the CIC."), bt, 2, g_ask_sel);
         else {
-            fmt_s(b, sizeof b, "%d Änderungen. Das CIC-Bild zeigt währenddessen kurz das BMW-Menü.", pkg_pending(&g_s));
-            ui_dialog(c, "Änderungen ausführen?", b, bt, 2, g_ask_sel);
+            fmt_s(b, sizeof b, TR("%d Änderungen. Das CIC-Bild zeigt währenddessen kurz das BMW-Menü.", "%d changes. The BMW menu is shown briefly meanwhile."), pkg_pending(&g_s));
+            ui_dialog(c, TR("Änderungen ausführen?", "Run the changes?"), b, bt, 2, g_ask_sel);
         }
     }
     if (g_res_shown) {
         static const char *const ok[1] = {"OK"};
-        fmt_s(b, sizeof b, "%d erledigt, %d Fehler", g_res.ok, g_res.err);
-        ui_dialog(c, b, g_res.err ? g_res.first_err : "Alles geprüft (Vergleich nach dem Kopieren).", ok, 1, 0);
+        fmt_s(b, sizeof b, TR("%d erledigt, %d Fehler", "%d done, %d errors"), g_res.ok, g_res.err);
+        ui_dialog(c, b, g_res.err ? g_res.first_err : TR("Alles geprüft (Vergleich nach dem Kopieren).", "All verified (compared after copying)."), ok, 1, 0);
     }
     if (g_err[0]) {
         static const char *const ok[1] = {"OK"};
-        ui_dialog(c, "Apps verwalten", g_err, ok, 1, 0);
+        ui_dialog(c, TR("Apps verwalten", "Manage apps"), g_err, ok, 1, 0);
     }
 }
 
 
-const app_def g_manager = {"manager", "Verwalten", "0.1.1", "Apps installieren, aktualisieren oder deinstallieren.",
-                           0, m_open, m_input, 0, m_draw, 0, 0, icon_manage};
+const app_def g_manager = {"manager", "Verwalten", "0.2.0", "Apps installieren, aktualisieren oder deinstallieren.",
+                           0, m_open, m_input, 0, m_draw, 0, 0, icon_manage, 0, "Install, update or uninstall apps."};

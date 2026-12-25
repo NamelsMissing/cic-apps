@@ -35,6 +35,9 @@ def check_zip_bytes(data: bytes) -> list:
         for line in z.read("CICAPPS/MANIFEST.TXT").decode("ascii", "replace").splitlines():
             if line.startswith("mode="):
                 mode = line[5:]
+        langs = [l[5:] for l in z.read("CICAPPS/MANIFEST.TXT").decode("ascii", "replace").splitlines() if l.startswith("lang=")]
+        if len(langs) > 1 or (langs and langs[0] not in ("en", "de")):
+            p.append("Manifest: Sprache ungueltig")
         progs = {"probe": ["CICAPPS/bin/probe"], "analyse": ["CICAPPS/bin/probe"], "apps": ["CICAPPS/bin/cicapps"],
                  "notfall": ["CICAPPS/bin/cicapps", "CICAPPS/bin/probe"]}.get(mode)
         if mode not in ("apps", "start", "probe", "analyse", "notfall", "uninstall"):

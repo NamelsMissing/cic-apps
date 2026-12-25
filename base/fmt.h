@@ -5,6 +5,12 @@
 
 #include <stdarg.h>
 
+/* Sprache der Oberflaeche: wird beim Start aus dem Stick-Manifest bzw. INSTALLED.TXT gesetzt (lang=de|en) */
+enum { LANG_DE = 0, LANG_EN = 1 };
+extern int g_lang;
+#define TR(de, en) (g_lang == LANG_EN ? (en) : (de))
+int lang_parse(const char *s); /* "en"/"de" -> LANG_*, sonst -1 */
+
 int fmt_v(char *buf, int n, const char *f, va_list ap);
 int fmt_s(char *buf, int n, const char *f, ...);
 

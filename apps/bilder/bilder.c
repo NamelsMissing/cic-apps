@@ -11,7 +11,7 @@
 #include "vdata.h"
 #include <stdlib.h>
 
-#define BR_VERSION "0.1.0"
+#define BR_VERSION "0.1.1"
 #define MAXPIC 64
 #define MAXFILE (8 * 1024 * 1024)
 
@@ -83,12 +83,12 @@ static void b_draw(canvas *c) {
     cv_fill(c, 0x000000);
     if (!g_n) {
         ui_header(c, "Photos", 0);
-        ui_center_msg(c, "Keine Bilder", "GIF-Dateien in CICAPPS/bilder auf dem Stick legen -", "am einfachsten über die Store-Seite.", COL_DIM);
+        ui_center_msg(c, TR("Keine Bilder", "No pictures"), TR("GIF-Dateien in CICAPPS/bilder auf dem Stick legen -", "Put GIF files into CICAPPS/bilder on the stick -"), TR("am einfachsten über die Store-Seite.", "easiest via the store page."), COL_DIM);
         return;
     }
     if (g_err || !g_canvas) {
         ui_header(c, "Photos", g_names[g_cur]);
-        ui_center_msg(c, "Bild nicht lesbar", "Nur GIF bis 1280 x 1024 und 8 MB.", 0, COL_WARN);
+        ui_center_msg(c, TR("Bild nicht lesbar", "Picture not readable"), TR("Nur GIF bis 1280 x 1024 und 8 MB.", "GIF only, up to 1280 x 1024 and 8 MB."), 0, COL_WARN);
         return;
     }
     {   /* einpassen (Seitenverhaeltnis bleibt), naechster Nachbar */
@@ -110,7 +110,7 @@ static void b_draw(canvas *c) {
         txt_draw_vc(c, F_BODY, 40, c->h - 60, 44, b, COL_TEXT, AL_LEFT);
     }
     if (g_anim && !vdata_parked()) {
-        const char *t = "Animation nur im Stand";
+        const char *t = TR("Animation nur im Stand", "Animation only while parked");
         cv_rrect_a(c, c->w - 40 - txt_width(F_SMALL, t) - 24, 20, txt_width(F_SMALL, t) + 24, 36, 12, 0x000000, 170);
         txt_draw_vc(c, F_SMALL, c->w - 40 - txt_width(F_SMALL, t) - 12, 20, 36, t, COL_WARN, AL_LEFT);
     }
@@ -119,4 +119,5 @@ static void b_draw(canvas *c) {
 
 const app_def g_app_bilder = {"bilder", "Photos", BR_VERSION,
     "Zeigt eigene GIF-Bilder vom Stick bildschirmfüllend - Animationen nur im Stand.",
-    0, b_open, b_input, b_tick, b_draw, b_close, 0, icon_photos};
+    0, b_open, b_input, b_tick, b_draw, b_close, 0, icon_photos, 0,
+    "Your own pictures, full screen – also animated."};

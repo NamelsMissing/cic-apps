@@ -8,7 +8,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define DQ_VERSION "0.1.0"
+#define DQ_VERSION "0.1.1"
 #define PER_PAGE 12
 
 static int g_page;
@@ -29,16 +29,16 @@ static void q_draw(canvas *c) {
     fmt_s(pg, sizeof pg, "%d/%d", g_page + 1, pages + 0);
     ui_header(c, "Live Data", pg);
     ui_panel(c, 20, CONTENT_Y, 360, CONTENT_H);
-    txt_draw(c, F_BODY, 44, CONTENT_Y + 20, "Quelle", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 44, CONTENT_Y + 20, TR("Quelle", "Source"), COL_DIM, AL_LEFT);
     txt_draw(c, F_TITLE, 44, CONTENT_Y + 54, vdata_source_name(), COL_TEXT, AL_LEFT);
     txt_draw(c, F_BODY, 44, CONTENT_Y + 124, "Status", COL_DIM, AL_LEFT);
     cv_disc(c, 60, CONTENT_Y + 178, 12, n ? COL_OK : COL_BAD);
-    txt_draw(c, F_TITLE, 84, CONTENT_Y + 158, n ? "An" : "Aus", n ? COL_OK : COL_BAD, AL_LEFT);
-    fmt_s(b, sizeof b, "%d von %d Werten", n, V_COUNT);
+    txt_draw(c, F_TITLE, 84, CONTENT_Y + 158, n ? TR("An", "On") : TR("Aus", "Off"), n ? COL_OK : COL_BAD, AL_LEFT);
+    fmt_s(b, sizeof b, TR("%d von %d Werten", "%d of %d values"), n, V_COUNT);
     txt_draw(c, F_BODY, 44, CONTENT_Y + 224, b, COL_DIM, AL_LEFT);
     if (!n) {
-        txt_draw(c, F_SMALL, 44, CONTENT_Y + 290, "Auf diesem Weg ist noch", COL_FAINT, AL_LEFT);
-        txt_draw(c, F_SMALL, 44, CONTENT_Y + 314, "kein Lesezugang bekannt.", COL_FAINT, AL_LEFT);
+        txt_draw(c, F_SMALL, 44, CONTENT_Y + 290, TR("Auf diesem Weg ist noch", "No vehicle data source is"), COL_FAINT, AL_LEFT);
+        txt_draw(c, F_SMALL, 44, CONTENT_Y + 314, TR("kein Lesezugang bekannt.", "available from the stick yet."), COL_FAINT, AL_LEFT);
     }
     for (i = 0; i < PER_PAGE; i++) {
         int k = g_page * PER_PAGE + i, col = i % 2, row = i / 2, x = 400 + col * 440, y = CONTENT_Y + row * 67;
@@ -57,4 +57,5 @@ static void q_draw(canvas *c) {
 
 const app_def g_app_daten = {"daten", "Live Data", DQ_VERSION,
     "Zeigt, welche Fahrzeugwerte ankommen - wichtig für den Test im Auto.",
-    0, q_open, q_input, 0, q_draw, 0, 0, icon_livedata};
+    0, q_open, q_input, 0, q_draw, 0, 0, icon_livedata, 0,
+    "Shows which vehicle values are coming in."};

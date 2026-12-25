@@ -9,7 +9,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define WL_VERSION "0.1.0"
+#define WL_VERSION "0.1.1"
 #define SAMPLES 360 /* 60 min alle 10 s */
 #define IV_S 10
 #define OIL_T 900
@@ -64,8 +64,8 @@ static void graph(canvas *c, int x, int y, int w, int h) {
             cv_line(c, x0, y0, x1, y1, 3, j ? COL_ACCENT2 : COL_WARN);
         }
     }
-    txt_draw(c, F_SMALL, x + 16, y + 10, "Öl", COL_WARN, AL_LEFT);
-    txt_draw(c, F_SMALL, x + 60, y + 10, "Kühlmittel", COL_ACCENT2, AL_LEFT);
+    txt_draw(c, F_SMALL, x + 16, y + 10, TR("Öl", "Oil"), COL_WARN, AL_LEFT);
+    txt_draw(c, F_SMALL, x + 60, y + 10, TR("Kühlmittel", "Coolant"), COL_ACCENT2, AL_LEFT);
 }
 
 static void w_draw(canvas *c) {
@@ -75,20 +75,20 @@ static void w_draw(canvas *c) {
     const char *rec;
     u32 rc;
     cv_fill(c, COL_BG);
-    fmt_s(b, sizeof b, "seit %u:%02u", run / 60, run % 60);
+    fmt_s(b, sizeof b, TR("seit %u:%02u", "running %u:%02u"), run / 60, run % 60);
     ui_header(c, "Warm-Up", b);
     ui_panel(c, 20, CONTENT_Y, 660, CONTENT_H);
-    temp_bar(c, CONTENT_Y + 24, "Motoröl", V_OIL, OIL_T);
-    temp_bar(c, CONTENT_Y + 124, "Kühlmittel", V_COOLANT, COOL_T);
-    if (!ok) { rec = "Öltemperatur unbekannt"; rc = COL_FAINT; }
-    else if (o < 500) { rec = "Kalt: unter 2500 1/min"; rc = COL_BAD; }
-    else if (o < OIL_T) { rec = "Fast warm: unter 3500 1/min"; rc = COL_WARN; }
-    else { rec = "Betriebswarm"; rc = COL_OK; }
+    temp_bar(c, CONTENT_Y + 24, TR("Motoröl", "Engine oil"), V_OIL, OIL_T);
+    temp_bar(c, CONTENT_Y + 124, TR("Kühlmittel", "Coolant"), V_COOLANT, COOL_T);
+    if (!ok) { rec = TR("Öltemperatur unbekannt", "Oil temperature unknown"); rc = COL_FAINT; }
+    else if (o < 500) { rec = TR("Kalt: unter 2500 1/min", "Cold: below 2500 rpm"); rc = COL_BAD; }
+    else if (o < OIL_T) { rec = TR("Fast warm: unter 3500 1/min", "Almost warm: below 3500 rpm"); rc = COL_WARN; }
+    else { rec = TR("Betriebswarm", "Warm"); rc = COL_OK; }
     txt_draw(c, F_TITLE, 50, CONTENT_Y + 236, rec, rc, AL_LEFT);
     eta = warm_eta_s(g_oil, g_n, IV_S, OIL_T);
-    if (eta > 0) fmt_s(b, sizeof b, "Prognose: noch etwa %d min bis %d °C Öl", (eta + 59) / 60, OIL_T / 10);
-    else if (eta == 0) str_cpy(b, "Zieltemperatur erreicht", sizeof b);
-    else str_cpy(b, "Prognose nach etwa 1 min Fahrt", sizeof b);
+    if (eta > 0) fmt_s(b, sizeof b, TR("Prognose: noch etwa %d min bis %d °C Öl", "Estimate: about %d min to %d °C oil"), (eta + 59) / 60, OIL_T / 10);
+    else if (eta == 0) str_cpy(b, TR("Zieltemperatur erreicht", "Target temperature reached"), sizeof b);
+    else str_cpy(b, TR("Prognose nach etwa 1 min Fahrt", "Estimate after about 1 min of driving"), sizeof b);
     txt_draw(c, F_BODY, 50, CONTENT_Y + 290, b, COL_DIM, AL_LEFT);
     graph(c, 700, CONTENT_Y, 560, CONTENT_H);
 }
@@ -96,4 +96,5 @@ static void w_draw(canvas *c) {
 
 const app_def g_app_warmlauf = {"warmlauf", "Warm-Up", WL_VERSION,
     "Öl- und Kühlmitteltemperatur nach dem Start, Prognose bis betriebswarm, Drehzahltipp.",
-    APP_NEEDS_DATA, w_open, w_input, w_tick, w_draw, 0, 0, icon_warmup};
+    APP_NEEDS_DATA, w_open, w_input, w_tick, w_draw, 0, 0, icon_warmup, 0,
+    "Oil and coolant temperature after a cold start."};

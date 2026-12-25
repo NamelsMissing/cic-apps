@@ -230,6 +230,20 @@ static void t_vdiag(void) {
     CHECK_EQ(vdiag_last_nrc(), 0x31);
 }
 
+static void t_lang(void) {
+    char b[32];
+    g_lang = LANG_EN;
+    fmt_fixed(b, sizeof b, 1234, 1); CHECK_STR(b, "123.4");
+    CHECK_STR(vname(V_SPEED), "Speed");
+    CHECK_STR(vunit(V_RPM), "rpm");
+    CHECK_STR(TR("Ja", "Yes"), "Yes");
+    CHECK_STR(vd_dtc_text(VD_ADDR_DSC, 0x480684), "Limp-home control active or LMV inactive");
+    g_lang = LANG_DE;
+    fmt_fixed(b, sizeof b, 1234, 1); CHECK_STR(b, "123,4");
+    CHECK_STR(vname(V_SPEED), "Geschwindigkeit");
+    CHECK_EQ(lang_parse("en"), LANG_EN); CHECK_EQ(lang_parse("de\r"), LANG_DE); CHECK_EQ(lang_parse("fr"), -1);
+}
+
 static void t_shell(void) {
     static u32 buf[CIC_W * CIC_H];
     canvas c;
@@ -291,6 +305,7 @@ int main(void) {
     t_gfx();
     t_vdata();
     t_vdiag();
+    t_lang();
     t_shell();
     TEST_DONE();
 }

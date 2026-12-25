@@ -8,7 +8,7 @@
 #include "snake_game.h"
 #include "ui.h"
 
-#define SN_VERSION "0.1.0"
+#define SN_VERSION "0.1.1"
 #define CELL 32
 #define OY (CIC_H - SG_H * CELL)
 
@@ -90,11 +90,11 @@ static void n_draw(canvas *c) {
     /* Kopfzeile: Punkte und Rekord */
     cv_rect(c, 0, 0, c->w, OY, COL_PANEL);
     txt_draw_vc(c, F_TITLE, 24, 0, OY, "Snake", COL_TEXT, AL_LEFT);
-    fmt_s(b, sizeof b, "Punkte %d", g_g.score);
+    fmt_s(b, sizeof b, TR("Punkte %d", "Score %d"), g_g.score);
     txt_draw_vc(c, F_BODYB, 760, 0, OY, b, COL_TEXT, AL_RIGHT);
-    fmt_s(b, sizeof b, "Rekord %d", g_best);
+    fmt_s(b, sizeof b, TR("Rekord %d", "Best %d"), g_best);
     txt_draw_vc(c, F_BODY, 1000, 0, OY, b, COL_DIM, AL_RIGHT);
-    fmt_s(b, sizeof b, "Anhänger %d", g_g.len - 1);
+    fmt_s(b, sizeof b, TR("Anhänger %d", "Trailers %d"), g_g.len - 1);
     txt_draw_vc(c, F_BODY, 1256, 0, OY, b, COL_DIM, AL_RIGHT);
     /* Strasse */
     for (y = 0; y < SG_H; y++)
@@ -123,21 +123,22 @@ static void n_draw(canvas *c) {
     }
     cell_xy(g_g.body[0].x, g_g.body[0].y, &x, &y);
     draw_car(c, x, y, g_g.dir);
-    if (g_g.skid > 0) txt_draw(c, F_BODYB, c->w / 2, OY + 6, "Öl - rutscht!", COL_WARN, AL_CENTER);
+    if (g_g.skid > 0) txt_draw(c, F_BODYB, c->w / 2, OY + 6, TR("Öl - rutscht!", "Oil - sliding!"), COL_WARN, AL_CENTER);
     if (g_now < g_flash_until) cv_rect_a(c, 0, OY, c->w, c->h - OY, COL_BAD, 70);
     if (g_g.state != SG_RUN) {
-        const char *t = g_g.state == SG_READY ? "Drücken: Start" : g_g.state == SG_PAUSE ? "Pause" : "Ende";
+        const char *t = g_g.state == SG_READY ? TR("Drücken: Start", "Press: start") : g_g.state == SG_PAUSE ? "Pause" : TR("Ende", "Game over");
         cv_rrect_a(c, 340, 170, 600, 200, 20, 0x000000, 200);
         txt_draw(c, F_LARGE, 640, 196, t, COL_TEXT, AL_CENTER);
         if (g_g.state == SG_OVER) {
-            fmt_s(b, sizeof b, g_new_best ? "Neuer Rekord: %d" : "Punkte: %d", g_g.score);
+            fmt_s(b, sizeof b, g_new_best ? TR("Neuer Rekord: %d", "New best: %d") : TR("Punkte: %d", "Score: %d"), g_g.score);
             txt_draw(c, F_BODY, 640, 270, b, g_new_best ? COL_OK : COL_DIM, AL_CENTER);
-            txt_draw(c, F_BODY, 640, 310, "Drücken: neues Spiel", COL_DIM, AL_CENTER);
-        } else txt_draw(c, F_BODY, 640, 290, "Drehen: lenken  ·  Lang drücken: zurück", COL_DIM, AL_CENTER);
+            txt_draw(c, F_BODY, 640, 310, TR("Drücken: neues Spiel", "Press: new game"), COL_DIM, AL_CENTER);
+        } else txt_draw(c, F_BODY, 640, 290, TR("Drehen: lenken  ·  Lang drücken: zurück", "Turn: steer  ·  Hold: back"), COL_DIM, AL_CENTER);
     }
 }
 
 
 const app_def g_app_snake = {"snake", "Snake", SN_VERSION,
     "Touring mit Anhängern: Marken sammeln, Warnleuchten und Öl meiden.",
-    APP_PARKED, n_open, n_input, n_tick, n_draw, n_close, 0, icon_snake};
+    APP_PARKED, n_open, n_input, n_tick, n_draw, n_close, 0, icon_snake, 0,
+    "Classic snake with trailers and warning lights."};

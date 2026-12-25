@@ -24,14 +24,20 @@ import cic_lib  # noqa: E402
 import cicenc  # noqa: E402
 import stick_check  # noqa: E402
 
-README = (cic_lib.ROOT / "stick" / "README.tmpl.txt").read_text(encoding="utf-8")
+README = {"en": (cic_lib.ROOT / "stick" / "README.tmpl.txt").read_text(encoding="utf-8"),
+          "de": (cic_lib.ROOT / "stick" / "README.de.tmpl.txt").read_text(encoding="utf-8")}
 MODES = ("apps", "start", "probe", "analyse", "notfall", "uninstall")
-MODE_NAME = {"apps": "app stick", "start": "start stick", "probe": "test stick", "analyse": "analysis stick",
-             "notfall": "emergency stick", "uninstall": "uninstall stick"}
+MODE_NAME = {"en": {"apps": "app stick", "start": "start stick", "probe": "test stick", "analyse": "analysis stick",
+                    "notfall": "emergency stick", "uninstall": "uninstall stick"},
+             "de": {"apps": "App-Stick", "start": "Start-Stick", "probe": "Test-Stick", "analyse": "Analyse-Stick",
+                    "notfall": "Notfall-Stick", "uninstall": "Deinstallations-Stick"}}
 WADS = ("DOOM2.WAD", "DOOM.WAD", "DOOM1.WAD", "doom2.wad", "doom.wad", "doom1.wad", "freedoom1.wad")
-MODE_TEXT = {"start": "start stick (starts the apps installed on the CIC)", "probe": "test stick (15 s test image)",
-             "analyse": "analysis stick (test + read-only copy of the CIC flash)", "notfall": "emergency stick",
-             "uninstall": "uninstall stick (removes CIC Apps from the CIC)"}
+MODE_TEXT = {"en": {"start": "start stick (starts the apps installed on the CIC)", "probe": "test stick (15 s test image)",
+                    "analyse": "analysis stick (test + read-only copy of the CIC flash)", "notfall": "emergency stick",
+                    "uninstall": "uninstall stick (removes CIC Apps from the CIC)"},
+             "de": {"start": "Start-Stick (startet die installierten Apps)", "probe": "Test-Stick (15 s Testbild)",
+                    "analyse": "Analyse-Stick (Test + Kopie des CIC-Flash, nur lesen)", "notfall": "Notfall-Stick",
+                    "uninstall": "Deinstallations-Stick (entfernt CIC Apps vom CIC)"}}
 
 
 def _elf(path: Path) -> bytes:
@@ -43,10 +49,12 @@ def _elf(path: Path) -> bytes:
 
 
 def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool = False, analyse: bool = False,
-          mode: str = None, pictures: Path = None) -> dict:
+          mode: str = None, pictures: Path = None, lang: str = "en") -> dict:
     mode = mode or ("analyse" if analyse else "probe" if probe else "notfall" if notfall else "apps")
     if mode not in MODES:
         raise SystemExit(f"Unbekannter Modus {mode}")
+    if lang not in ("en", "de"):
+        raise SystemExit(f"Unbekannte Sprache {lang}")
     catalog = cic_lib.build_catalog()
     by_id = {a["id"]: a for a in catalog["apps"]}
     if app_ids == ["all"]:
@@ -89,15 +97,15 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
     plain = plain.replace("@VERSION@", version).replace("@MODE@", mode)
     files["copie_scr.sh"] = cicenc.transform(plain.encode("utf-8"))
     built = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    manifest = [f"stick={version}", f"mode={mode}", f"built={built}"]
+    manifest = [f"stick={version}", f"mode={mode}", f"lang={lang}", f"built={built}"]
     if mode == "apps":
         manifest += [f"has={a['id']}|{a['version']}" for a in catalog["apps"] if a["id"] != "doom"]
         if "doom" in chosen:
             manifest.append(f"has=doom|{by_id['doom']['version']}")
         manifest += [f"app={a}|{by_id[a]['version']}" for a in [x["id"] for x in catalog["apps"]] if a in chosen]
     files["CICAPPS/MANIFEST.TXT"] = ("\n".join(manifest) + "\n").encode("ascii")
-    names = ", ".join(by_id[a]["name"] for a in [x["id"] for x in catalog["apps"]] if a in chosen) if chosen else MODE_TEXT[mode]
-    files["CICAPPS/README.TXT"] = README.format(version=version, mode=MODE_NAME[mode], apps=names).encode("utf-8")
+    names = ", ".join(by_id[a]["name"] for a in [x["id"] for x in catalog["apps"]] if a in chosen) if chosen else MODE_TEXT[lang][mode]
+    files["CICAPPS/README.TXT"] = README[lang].format(version=version, mode=MODE_NAME[lang][mode], apps=names).encode("utf-8")
     sums = "".join(f"{cic_lib.sha256(d)}  {n}\n" for n, d in sorted(files.items()))
     files["CICAPPS/SHA256.TXT"] = sums.encode("ascii")
     buf = io.BytesIO()
@@ -128,9 +136,10 @@ def main(argv) -> int:
     ap.add_argument("--probe", action="store_true", help="= --mode probe")
     ap.add_argument("--analyse", action="store_true", help="= --mode analyse")
     ap.add_argument("--pictures", type=Path, help="GIF-Bilder fuer den Bilderrahmen")
+    ap.add_argument("--lang", default="en", choices=("en", "de"), help="Sprache im Auto")
     a = ap.parse_args(argv)
     mode = "analyse" if a.analyse else "probe" if a.probe else "notfall" if a.notfall else a.mode
-    res = build(a.bin, a.out, a.apps.split(","), mode=mode, pictures=a.pictures)
+    res = build(a.bin, a.out, a.apps.split(","), mode=mode, pictures=a.pictures, lang=a.lang)
     print(json.dumps(res, ensure_ascii=False))
     return 0
 

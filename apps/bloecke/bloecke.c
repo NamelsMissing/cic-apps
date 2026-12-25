@@ -9,7 +9,7 @@
 #include "logic.h"
 #include "ui.h"
 
-#define BK_VERSION "0.1.0"
+#define BK_VERSION "0.1.1"
 #define CELL 21
 
 static blocks g_b;
@@ -93,28 +93,28 @@ static void k_draw(canvas *c) {
             if (g_b.y + cy >= 0) cell(c, fx + (g_b.x + cx) * CELL, fy + (g_b.y + cy) * CELL, k_col[g_b.piece + 1]);
         }
     txt_draw(c, F_TITLE, 120, 30, "Blocks", COL_TEXT, AL_LEFT);
-    txt_draw(c, F_BODY, 120, 110, "Punkte", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 120, 110, TR("Punkte", "Score"), COL_DIM, AL_LEFT);
     fmt_s(b, sizeof b, "%d", g_b.score);
     txt_draw(c, F_LARGE, 120, 140, b, COL_TEXT, AL_LEFT);
-    fmt_s(b, sizeof b, "Reihen %d  ·  Stufe %d", g_b.lines, g_b.level);
+    fmt_s(b, sizeof b, TR("Reihen %d  ·  Stufe %d", "Lines %d  ·  Level %d"), g_b.lines, g_b.level);
     txt_draw(c, F_BODY, 120, 220, b, COL_DIM, AL_LEFT);
-    fmt_s(b, sizeof b, "Rekord %d", g_best);
+    fmt_s(b, sizeof b, TR("Rekord %d", "Best %d"), g_best);
     txt_draw(c, F_BODY, 120, 260, b, COL_DIM, AL_LEFT);
-    txt_draw(c, F_BODY, 900, 110, "Nächster", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 900, 110, TR("Nächster", "Next"), COL_DIM, AL_LEFT);
     for (i = 0; i < 4; i++) {
         int cx, cy;
         bk_cell(&g_b, g_b.next, 0, i, &cx, &cy);
         cell(c, 900 + cx * CELL, 150 + cy * CELL, k_col[g_b.next + 1]);
     }
-    txt_draw(c, F_SMALL, 900, 300, "Drehen: links/rechts", COL_FAINT, AL_LEFT);
-    txt_draw(c, F_SMALL, 900, 326, "Drücken: drehen", COL_FAINT, AL_LEFT);
-    txt_draw(c, F_SMALL, 900, 352, "Kippen unten: fallen lassen", COL_FAINT, AL_LEFT);
-    txt_draw(c, F_SMALL, 900, 378, "Lang drücken: zurück", COL_FAINT, AL_LEFT);
+    txt_draw(c, F_SMALL, 900, 300, TR("Drehen: links/rechts", "Turn: left/right"), COL_FAINT, AL_LEFT);
+    txt_draw(c, F_SMALL, 900, 326, TR("Drücken: drehen", "Press: rotate"), COL_FAINT, AL_LEFT);
+    txt_draw(c, F_SMALL, 900, 352, TR("Kippen unten: fallen lassen", "Tilt down: drop"), COL_FAINT, AL_LEFT);
+    txt_draw(c, F_SMALL, 900, 378, TR("Lang drücken: zurück", "Hold: back"), COL_FAINT, AL_LEFT);
     if (!g_started || g_b.over) {
         cv_rrect_a(c, fx - 40, 170, BK_W * CELL + 80, 150, 18, 0x000000, 210);
-        txt_draw(c, F_TITLE, c->w / 2, 196, g_b.over ? "Ende" : "Drücken: Start", COL_TEXT, AL_CENTER);
+        txt_draw(c, F_TITLE, c->w / 2, 196, g_b.over ? TR("Ende", "Game over") : TR("Drücken: Start", "Press: start"), COL_TEXT, AL_CENTER);
         if (g_b.over) {
-            fmt_s(b, sizeof b, g_new_best ? "Neuer Rekord: %d" : "Punkte: %d", g_b.score);
+            fmt_s(b, sizeof b, g_new_best ? TR("Neuer Rekord: %d", "New best: %d") : TR("Punkte: %d", "Score: %d"), g_b.score);
             txt_draw(c, F_BODY, c->w / 2, 250, b, g_new_best ? COL_OK : COL_DIM, AL_CENTER);
         }
     }
@@ -123,4 +123,5 @@ static void k_draw(canvas *c) {
 
 const app_def g_app_bloecke = {"bloecke", "Blocks", BK_VERSION,
     "Fallende Steine mit dem Drehknopf: Reihen füllen, Rekord jagen - nur im Stand.",
-    APP_PARKED, k_open, k_input, k_tick, k_draw, 0, 0, icon_blocks};
+    APP_PARKED, k_open, k_input, k_tick, k_draw, 0, 0, icon_blocks, 0,
+    "Falling blocks on the controller."};

@@ -79,13 +79,18 @@
     uninstall: "uninstall stick (removes CIC Apps from the CIC)" };
   var MODE_NAME = { apps: "app stick", start: "start stick", probe: "test stick", analyse: "analysis stick",
     notfall: "emergency stick", uninstall: "uninstall stick" };
+  var MODE_TEXT_DE = { start: "Start-Stick (startet die installierten Apps)", probe: "Test-Stick (15 s Testbild)",
+    analyse: "Analyse-Stick (Test + Kopie des CIC-Flash, nur lesen)", notfall: "Notfall-Stick",
+    uninstall: "Deinstallations-Stick (entfernt CIC Apps vom CIC)" };
+  var MODE_NAME_DE = { apps: "App-Stick", start: "Start-Stick", probe: "Test-Stick", analyse: "Analyse-Stick",
+    notfall: "Notfall-Stick", uninstall: "Deinstallations-Stick" };
   var TAG = { probe: "test", analyse: "analysis", notfall: "emergency", start: "start", uninstall: "uninstall" };
 
   /* opts: {mode, apps: [ids], catalog, template, readme, binaries: {cicapps?, probe?, doom?}, wad?: {name, data}}
    * -> Promise({zip, name, apps, sha256, mode}) - gleiches Ergebnis wie tools/stick_build.py */
   function build(opts) {
     var cat = opts.catalog, byId = {}, order = [], mode = opts.mode, chosen = [], files = [], version = cat.stick_version;
-    var bins = opts.binaries || {}, prog = null;
+    var bins = opts.binaries || {}, prog = null, lang = opts.lang === "de" ? "de" : "en";
     cat.apps.forEach(function (a) { byId[a.id] = a; order.push(a.id); });
     if (MODES.indexOf(mode) < 0) return Promise.reject(new Error("Unknown stick type."));
     if (mode === "apps") {
@@ -107,15 +112,15 @@
     }
     var script = opts.template.split("@VERSION@").join(version).split("@MODE@").join(mode);
     var d = new Date(), built = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
-    var manifest = ["stick=" + version, "mode=" + mode, "built=" + built];
+    var manifest = ["stick=" + version, "mode=" + mode, "lang=" + lang, "built=" + built];
     chosen = order.filter(function (id) { return chosen.indexOf(id) >= 0; });
     if (mode === "apps") {
       cat.apps.forEach(function (a) { if (a.id !== "doom") manifest.push("has=" + a.id + "|" + a.version); });
       if (chosen.indexOf("doom") >= 0) manifest.push("has=doom|" + byId.doom.version);
       chosen.forEach(function (id) { manifest.push("app=" + id + "|" + byId[id].version); });
     }
-    var names = chosen.length ? chosen.map(function (id) { return byId[id].name; }).join(", ") : MODE_TEXT[mode];
-    var readme = opts.readme.split("{version}").join(version).split("{mode}").join(MODE_NAME[mode]).split("{apps}").join(names);
+    var names = chosen.length ? chosen.map(function (id) { return byId[id].name; }).join(", ") : (lang === "de" ? MODE_TEXT_DE : MODE_TEXT)[mode];
+    var readme = opts.readme.split("{version}").join(version).split("{mode}").join((lang === "de" ? MODE_NAME_DE : MODE_NAME)[mode]).split("{apps}").join(names);
     (opts.extra || []).forEach(function (f) {
       if (mode === "apps" && chosen.indexOf("bilder") >= 0 && /^CICAPPS\/bilder\/[A-Za-z0-9_.-]+\.gif$/.test(f.name)) files.push(f);
     });

@@ -79,6 +79,20 @@ class Stick(unittest.TestCase):
         self.assertIn("has=cockpit|", man)       # Kern enthaelt alle eingebauten Apps
         self.assertNotIn("app=cockpit|", man)    # angeboten werden nur die gewaehlten
 
+    def test_language(self):
+        res, out = self.build("cockpit")
+        z = zipfile.ZipFile(out)
+        self.assertIn("lang=en", z.read("CICAPPS/MANIFEST.TXT").decode())
+        self.assertIn("Prepare the stick", z.read("CICAPPS/README.TXT").decode())
+        out2 = Path(self.tmp.name) / "de.zip"
+        stick_build.build(self.bin, out2, ["cockpit"], lang="de")
+        z = zipfile.ZipFile(out2)
+        self.assertIn("lang=de", z.read("CICAPPS/MANIFEST.TXT").decode())
+        self.assertIn("Stick vorbereiten", z.read("CICAPPS/README.TXT").decode())
+        self.assertEqual(stick_check.check_zip_bytes(out2.read_bytes()), [])
+        with self.assertRaises(SystemExit):
+            stick_build.build(self.bin, out2, ["cockpit"], lang="fr")
+
     def test_start_and_uninstall(self):
         for mode in ("start", "uninstall"):
             (self.bin / "cicapps").unlink(missing_ok=True)
@@ -155,9 +169,9 @@ NODE = shutil.which("node")
 class WebBuilder(unittest.TestCase):
     """docs/stickbuilder.js (Webseite) muss einen Stick bauen, den stick_check.py annimmt und der zum Python-Bau passt."""
 
-    def run_js(self, mode, bindir, apps=""):
+    def run_js(self, mode, bindir, apps="", lang="en"):
         out = Path(self.tmp.name) / f"js-{mode}.zip"
-        r = subprocess.run([NODE, str(ROOT / "tools/stick_js_build.cjs"), mode, str(out), apps, str(bindir)],
+        r = subprocess.run([NODE, str(ROOT / "tools/stick_js_build.cjs"), mode, str(out), apps, str(bindir), lang],
                            capture_output=True, text=True)
         return r, out
 
@@ -187,6 +201,10 @@ class WebBuilder(unittest.TestCase):
         self.assertEqual(zj.read("CICAPPS/README.TXT"), zp.read("CICAPPS/README.TXT"))
         self.assertEqual(zj.read("CICAPPS/bin/probe"), zp.read("CICAPPS/bin/probe"))
         self.assertEqual(sorted(zj.namelist()), sorted(zp.namelist()))
+        r, out = self.run_js("probe", self.bin, "", "de")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        stick_build.build(self.bin, py, ["all"], probe=True, lang="de")
+        self.assertEqual(zipfile.ZipFile(out).read("CICAPPS/README.TXT"), zipfile.ZipFile(py).read("CICAPPS/README.TXT"))
         r, out = self.run_js("apps", self.bin, "cockpit,fehler")
         self.assertEqual(r.returncode, 0, r.stderr)
         stick_build.build(self.bin, py, ["cockpit", "fehler"])

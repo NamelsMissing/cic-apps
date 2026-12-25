@@ -9,7 +9,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define SB_VERSION "0.1.0"
+#define SB_VERSION "0.1.1"
 #define LEDS 15
 
 static int g_shift = 4200, g_pre = 1200, g_page, g_row, g_edit;
@@ -68,12 +68,12 @@ static void b_draw(canvas *c) {
     int rpm, ok = vget(V_RPM, &rpm), i, on, flash;
     char b[32];
     cv_fill(c, COL_BG);
-    ui_header(c, "Shift Light", g_page ? "Einstellungen" : 0);
+    ui_header(c, "Shift Light", g_page ? TR("Einstellungen", "Settings") : 0);
     if (g_page == 1) {
-        fmt_s(b, sizeof b, "%d 1/min", g_edit && g_row == 0 ? g_num.value : g_shift);
-        ui_row(c, 200, CONTENT_Y + 40, 880, 70, "Blitz ab", b, g_row == 0, g_edit && g_row == 0);
-        fmt_s(b, sizeof b, "%d 1/min davor", g_edit && g_row == 1 ? g_num.value : g_pre);
-        ui_row(c, 200, CONTENT_Y + 120, 880, 70, "Leiste beginnt", b, g_row == 1, g_edit && g_row == 1);
+        fmt_s(b, sizeof b, TR("%d 1/min", "%d rpm"), g_edit && g_row == 0 ? g_num.value : g_shift);
+        ui_row(c, 200, CONTENT_Y + 40, 880, 70, TR("Blitz ab", "Flash at"), b, g_row == 0, g_edit && g_row == 0);
+        fmt_s(b, sizeof b, TR("%d 1/min davor", "%d rpm before"), g_edit && g_row == 1 ? g_num.value : g_pre);
+        ui_row(c, 200, CONTENT_Y + 120, 880, 70, TR("Leiste beginnt", "Bar starts"), b, g_row == 1, g_edit && g_row == 1);
         return;
     }
     on = ok ? imap(rpm, g_shift - g_pre, g_shift, 0, LEDS) : 0;
@@ -87,15 +87,16 @@ static void b_draw(canvas *c) {
     if (flash) cv_rframe(c, 8, HEADER_H + 4, c->w - 16, c->h - HEADER_H - 12, 18, 10, 0x4a8cff);
     vfmt(V_RPM, b, sizeof b);
     txt_draw(c, F_HUGE, 640, CONTENT_Y + 130, b, ok ? (rpm >= g_shift ? 0x6aa8ff : COL_TEXT) : COL_FAINT, AL_CENTER);
-    txt_draw(c, F_BODY, 640, CONTENT_Y + 276, "1/min", COL_DIM, AL_CENTER);
+    txt_draw(c, F_BODY, 640, CONTENT_Y + 276, TR("1/min", "rpm"), COL_DIM, AL_CENTER);
     vfmt(V_GEAR, b, sizeof b);
-    txt_draw(c, F_BODY, 180, CONTENT_Y + 150, "Gang", COL_DIM, AL_CENTER);
+    txt_draw(c, F_BODY, 180, CONTENT_Y + 150, TR("Gang", "Gear"), COL_DIM, AL_CENTER);
     txt_draw(c, F_HUGE, 180, CONTENT_Y + 180, b, COL_SPORT, AL_CENTER);
-    fmt_s(b, sizeof b, "Blitz ab %d", g_shift);
+    fmt_s(b, sizeof b, TR("Blitz ab %d", "Flash at %d"), g_shift);
     txt_draw(c, F_BODY, 1100, CONTENT_Y + 230, b, COL_DIM, AL_CENTER);
 }
 
 
 const app_def g_app_schaltblitz = {"schaltblitz", "Shift Light", SB_VERSION,
     "Drehzahl als Lichtleiste, die ab der Schaltdrehzahl blinkt - Schwelle einstellbar.",
-    APP_NEEDS_DATA, b_open, b_input, b_tick, b_draw, 0, 0, icon_shiftlight};
+    APP_NEEDS_DATA, b_open, b_input, b_tick, b_draw, 0, 0, icon_shiftlight, 0,
+    "RPM light bar that flashes at your shift point."};

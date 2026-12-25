@@ -10,7 +10,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define DPF_VERSION "0.1.0"
+#define DPF_VERSION "0.1.1"
 
 static int g_page, g_soot_max = 280, g_ash_max = 600, g_row, g_edit;
 static ui_num g_num;
@@ -78,17 +78,17 @@ static void d_draw(canvas *c) {
         char v[16];
         fmt_fixed(v, sizeof v, g_edit && g_row == 0 ? g_num.value : g_soot_max, 1);
         fmt_s(b, sizeof b, "%s g", v);
-        ui_row(c, 200, CONTENT_Y + 40, 880, 70, "Ruß: Regeneration ab", b, g_row == 0, g_edit && g_row == 0);
+        ui_row(c, 200, CONTENT_Y + 40, 880, 70, TR("Ruß: Regeneration ab", "Soot: regenerate at"), b, g_row == 0, g_edit && g_row == 0);
         fmt_fixed(v, sizeof v, g_edit && g_row == 1 ? g_num.value : g_ash_max, 1);
         fmt_s(b, sizeof b, "%s g", v);
-        ui_row(c, 200, CONTENT_Y + 120, 880, 70, "Asche: Filter voll bei", b, g_row == 1, g_edit && g_row == 1);
-        txt_draw(c, F_SMALL, 640, CONTENT_Y + 220, "Grenzwerte hängen vom Motor ab. Nur für die Balken.", COL_DIM, AL_CENTER);
+        ui_row(c, 200, CONTENT_Y + 120, 880, 70, TR("Asche: Filter voll bei", "Ash: filter full at"), b, g_row == 1, g_edit && g_row == 1);
+        txt_draw(c, F_SMALL, 640, CONTENT_Y + 220, TR("Grenzwerte hängen vom Motor ab. Nur für die Balken.", "Limits depend on the engine. Used for the bars only."), COL_DIM, AL_CENTER);
         return;
     }
     vget(V_REGEN, &regen);
     /* Filter als Gefaess */
     ui_panel(c, 20, CONTENT_Y, 520, CONTENT_H);
-    txt_draw(c, F_BODY, 50, CONTENT_Y + 18, "Rußbeladung", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 50, CONTENT_Y + 18, TR("Rußbeladung", "Soot load"), COL_DIM, AL_LEFT);
     {
         int x = 60, y = CONTENT_Y + 70, w = 440, h = 160, pct = oks ? imap(soot, 0, g_soot_max, 0, 100) : 0;
         int fw = (w - 12) * pct / 100;
@@ -102,20 +102,20 @@ static void d_draw(canvas *c) {
         char v[16];
         vfmt(V_SOOT, v, sizeof v);
         fmt_s(b, sizeof b, oks ? "%s g" : "%s", v);
-        txt_draw(c, F_BODY, 60, CONTENT_Y + 260, "Ruß", COL_DIM, AL_LEFT);
+        txt_draw(c, F_BODY, 60, CONTENT_Y + 260, TR("Ruß", "Soot"), COL_DIM, AL_LEFT);
         txt_draw(c, F_BODYB, 500, CONTENT_Y + 260, b, oks ? COL_TEXT : COL_FAINT, AL_RIGHT);
         vfmt(V_ASH, v, sizeof v);
         fmt_s(b, sizeof b, oka ? "%s g" : "%s", v);
-        txt_draw(c, F_BODY, 60, CONTENT_Y + 300, "Asche", COL_DIM, AL_LEFT);
+        txt_draw(c, F_BODY, 60, CONTENT_Y + 300, TR("Asche", "Ash"), COL_DIM, AL_LEFT);
         txt_draw(c, F_BODYB, 500, CONTENT_Y + 300, b, oka ? COL_TEXT : COL_FAINT, AL_RIGHT);
     }
     ui_hbar(c, 60, CONTENT_Y + 344, 440, 14, oka ? ash : 0, g_ash_max, COL_DIM);
     {
         char v[16];
         vfmt(V_EGT, v, sizeof v);
-        ui_tile(c, 556, CONTENT_Y, 340, 190, "Abgastemperatur", v, "°C", vget(V_EGT, 0) ? ST_OK : ST_NODATA);
+        ui_tile(c, 556, CONTENT_Y, 340, 190, TR("Abgastemperatur", "Exhaust temperature"), v, "°C", vget(V_EGT, 0) ? ST_OK : ST_NODATA);
         vfmt(V_REGEN_KM, v, sizeof v);
-        ui_tile(c, 920, CONTENT_Y, 340, 190, "Seit Regeneration", v, "km", vget(V_REGEN_KM, 0) ? ST_OK : ST_NODATA);
+        ui_tile(c, 920, CONTENT_Y, 340, 190, TR("Seit Regeneration", "Since regeneration"), v, "km", vget(V_REGEN_KM, 0) ? ST_OK : ST_NODATA);
     }
     ui_panel(c, 556, CONTENT_Y + 206, 704, 190);
     if (!vget(V_REGEN, 0)) {
@@ -123,15 +123,16 @@ static void d_draw(canvas *c) {
     } else if (regen) {
         int pulse = 120 + (isin_d10((int)(g_now / 3)) + Q14) * 135 / (2 * Q14);
         cv_disc(c, 620, CONTENT_Y + 300, 18, rgb_mix(COL_PANEL, COL_WARN, pulse));
-        txt_draw(c, F_TITLE, 660, CONTENT_Y + 280, "Regeneration läuft", COL_WARN, AL_LEFT);
-        txt_draw(c, F_BODY, 660, CONTENT_Y + 330, "Motor möglichst nicht abstellen.", COL_DIM, AL_LEFT);
+        txt_draw(c, F_TITLE, 660, CONTENT_Y + 280, TR("Regeneration läuft", "Regeneration running"), COL_WARN, AL_LEFT);
+        txt_draw(c, F_BODY, 660, CONTENT_Y + 330, TR("Motor möglichst nicht abstellen.", "Avoid switching the engine off."), COL_DIM, AL_LEFT);
     } else {
         cv_disc(c, 620, CONTENT_Y + 300, 18, COL_OK);
-        txt_draw(c, F_TITLE, 660, CONTENT_Y + 280, "Keine Regeneration", COL_TEXT, AL_LEFT);
+        txt_draw(c, F_TITLE, 660, CONTENT_Y + 280, TR("Keine Regeneration", "No regeneration"), COL_TEXT, AL_LEFT);
     }
 }
 
 
 const app_def g_app_dpf = {"dpf", "DPF Monitor", DPF_VERSION,
     "Partikelfilter: Ruß, Asche, Abgastemperatur und Regeneration (Diesel).",
-    APP_NEEDS_DATA, d_open, d_input, d_tick, d_draw, 0, 0, icon_dpf};
+    APP_NEEDS_DATA, d_open, d_input, d_tick, d_draw, 0, 0, icon_dpf, 0,
+    "Diesel particulate filter: soot, ash and regeneration."};

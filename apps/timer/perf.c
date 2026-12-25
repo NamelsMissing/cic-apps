@@ -1,5 +1,6 @@
 /* perf.c: Messlogik. Strecke per Trapezregel aus der Geschwindigkeit. */
 #include "perf.h"
+#include "fmt.h"
 
 const perf_def k_perf[PERF_RUNS] = {
     {"0-50", PK_STAND, 0, 500},     {"0-100", PK_STAND, 0, 1000},  {"0-150", PK_STAND, 0, 1500},
@@ -135,8 +136,8 @@ void perf_feed(perf *p, int v, u32 t) {
 }
 
 const char *perf_state(const perf *p, int have_speed) {
-    if (!have_speed) return "Keine Geschwindigkeit";
-    if (p->st_running) return "Messung läuft";
-    if (p->st_armed) return "Bereit - losfahren";
-    return "Zum Start anhalten";
+    if (!have_speed) return TR("Keine Geschwindigkeit", "No speed");
+    if (p->st_running) return TR("Messung läuft", "Measuring");
+    if (p->st_armed) return TR("Bereit - losfahren", "Ready - go");
+    return TR("Zum Start anhalten", "Stop to start");
 }

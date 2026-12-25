@@ -12,7 +12,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define LM_VERSION "0.1.0"
+#define LM_VERSION "0.1.1"
 enum { L_IDLE = 0, L_RUN, L_DONE };
 
 static dyno g_d;
@@ -94,39 +94,40 @@ static void curve(canvas *c, int x, int y, int w, int h) {
     txt_draw(c, F_SMALL, x + 16, y + 10, "kW", COL_SPORT, AL_LEFT);
     txt_draw(c, F_SMALL, x + 56, y + 10, "Nm", COL_ACCENT2, AL_LEFT);
     txt_draw(c, F_SMALL, x + 14, y + h - 30, "1000", COL_DIM, AL_LEFT);
-    txt_draw(c, F_SMALL, x + w - 14, y + h - 30, "6500 1/min", COL_DIM, AL_RIGHT);
-    if (prev_x < 0) txt_draw_vc(c, F_BODY, x + w / 2, y, h, "Kurve erscheint während der Messung", COL_FAINT, AL_CENTER);
+    txt_draw(c, F_SMALL, x + w - 14, y + h - 30, TR("6500 1/min", "6500 rpm"), COL_DIM, AL_RIGHT);
+    if (prev_x < 0) txt_draw_vc(c, F_BODY, x + w / 2, y, h, TR("Kurve erscheint während der Messung", "The curve appears during the run"), COL_FAINT, AL_CENTER);
 }
 
 static void l_draw(canvas *c) {
     char b[48];
     cv_fill(c, COL_BG);
-    ui_header(c, "Dyno", g_page ? "Einstellungen" : "geschätzt, am Rad");
+    ui_header(c, "Dyno", g_page ? TR("Einstellungen", "Settings") : TR("geschätzt, am Rad", "estimated, at the wheels"));
     if (g_page == 1) {
         fmt_s(b, sizeof b, "%d kg", g_edit ? g_num.value : g_mass);
-        ui_row(c, 200, CONTENT_Y + 40, 880, 70, "Masse mit Fahrer und Tank", b, 1, g_edit);
-        txt_draw(c, F_SMALL, 640, CONTENT_Y + 140, "Luftwiderstand fest: cw·A 0,68 m² (5er Touring).", COL_DIM, AL_CENTER);
+        ui_row(c, 200, CONTENT_Y + 40, 880, 70, TR("Masse mit Fahrer und Tank", "Mass incl. driver and fuel"), b, 1, g_edit);
+        txt_draw(c, F_SMALL, 640, CONTENT_Y + 140, TR("Luftwiderstand fest: cw·A 0,68 m² (5er Touring).", "Fixed air drag: cd·A 0.68 m² (5 Series Touring)."), COL_DIM, AL_CENTER);
         return;
     }
     ui_panel(c, 20, CONTENT_Y, 380, CONTENT_H);
-    txt_draw(c, F_BODY, 44, CONTENT_Y + 16, "Leistung", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 44, CONTENT_Y + 16, TR("Leistung", "Power"), COL_DIM, AL_LEFT);
     fmt_s(b, sizeof b, "%d", (g_d.peak_w + 500) / 1000);
     txt_draw(c, F_LARGE, 44, CONTENT_Y + 46, g_d.peak_w ? b : "--", g_d.peak_w ? COL_TEXT : COL_FAINT, AL_LEFT);
-    fmt_s(b, sizeof b, "kW  (%d PS)", (g_d.peak_w * 136 / 100 + 500) / 1000);
+    fmt_s(b, sizeof b, TR("kW  (%d PS)", "kW  (%d hp)"), (g_d.peak_w * 136 / 100 + 500) / 1000);
     txt_draw(c, F_BODY, 210, CONTENT_Y + 70, b, COL_DIM, AL_LEFT);
-    if (g_d.peak_rpm) { fmt_s(b, sizeof b, "bei %d 1/min", g_d.peak_rpm); txt_draw(c, F_SMALL, 44, CONTENT_Y + 110, b, COL_DIM, AL_LEFT); }
-    txt_draw(c, F_BODY, 44, CONTENT_Y + 150, "Drehmoment", COL_DIM, AL_LEFT);
+    if (g_d.peak_rpm) { fmt_s(b, sizeof b, TR("bei %d 1/min", "at %d rpm"), g_d.peak_rpm); txt_draw(c, F_SMALL, 44, CONTENT_Y + 110, b, COL_DIM, AL_LEFT); }
+    txt_draw(c, F_BODY, 44, CONTENT_Y + 150, TR("Drehmoment", "Torque"), COL_DIM, AL_LEFT);
     fmt_s(b, sizeof b, "%d", g_d.peak_nm);
     txt_draw(c, F_LARGE, 44, CONTENT_Y + 180, g_d.peak_nm ? b : "--", g_d.peak_nm ? COL_TEXT : COL_FAINT, AL_LEFT);
     txt_draw(c, F_BODY, 210, CONTENT_Y + 204, "Nm", COL_DIM, AL_LEFT);
-    if (g_d.peak_nm_rpm) { fmt_s(b, sizeof b, "bei %d 1/min", g_d.peak_nm_rpm); txt_draw(c, F_SMALL, 44, CONTENT_Y + 244, b, COL_DIM, AL_LEFT); }
-    txt_draw(c, F_BODYB, 44, CONTENT_Y + 296, g_state == L_RUN ? "Messung läuft - Vollgas" : g_state == L_DONE ? "Fertig. Drücken: neu" : "Drücken: Messung starten",
+    if (g_d.peak_nm_rpm) { fmt_s(b, sizeof b, TR("bei %d 1/min", "at %d rpm"), g_d.peak_nm_rpm); txt_draw(c, F_SMALL, 44, CONTENT_Y + 244, b, COL_DIM, AL_LEFT); }
+    txt_draw(c, F_BODYB, 44, CONTENT_Y + 296, g_state == L_RUN ? TR("Messung läuft - Vollgas", "Measuring - full throttle") : g_state == L_DONE ? TR("Fertig. Drücken: neu", "Done. Press: new run") : TR("Drücken: Messung starten", "Press: start measuring"),
              g_state == L_RUN ? COL_OK : COL_ACCENT2, AL_LEFT);
-    txt_draw(c, F_SMALL, 44, CONTENT_Y + 340, "3./4. Gang, nur wo erlaubt und sicher.", COL_FAINT, AL_LEFT);
+    txt_draw(c, F_SMALL, 44, CONTENT_Y + 340, TR("3./4. Gang, nur wo erlaubt und sicher.", "3rd/4th gear, only where legal and safe."), COL_FAINT, AL_LEFT);
     curve(c, 416, CONTENT_Y, 844, CONTENT_H);
 }
 
 
 const app_def g_app_leistung = {"leistung", "Dyno", LM_VERSION,
     "Schätzt Leistung und Drehmoment aus Tempo, Drehzahl und Masse - mit Kurve.",
-    APP_ALPHA | APP_NEEDS_DATA, l_open, l_input, l_tick, l_draw, 0, 0, icon_dyno};
+    APP_ALPHA | APP_NEEDS_DATA, l_open, l_input, l_tick, l_draw, 0, 0, icon_dyno, 0,
+    "Estimates power and torque and draws the curve."};

@@ -256,6 +256,14 @@ static void write_next(const char *id) {
     file_write_all(p, id, str_len(id)); /* /tmp: rename kann scheitern, file_write_all faellt zurueck */
 }
 
+static int read_lang(const char *path) {
+    static char buf[4096];
+    char *cur = buf, *line;
+    if (file_read_all(path, buf, sizeof buf) < 0) return -1;
+    while ((line = line_next(&cur)) != 0) if (str_starts(line, "lang=")) return lang_parse(line + 5);
+    return -1;
+}
+
 static void load_apps(kv *k, const char *path) {
     static char buf[4096];
     char *cur = buf, *line;
@@ -361,6 +369,12 @@ int main(int argc, char **argv) {
     kv_load(&g_info, p);
     load_apps(&g_manifest, g_stickman);
     load_apps(&g_installed, g_instfile);
+    {   /* Sprache: Stick-Manifest, sonst installiertes Manifest, sonst Deutsch */
+        int l = read_lang(g_stickman);
+        if (l < 0) l = read_lang(g_instfile);
+        g_lang = l < 0 ? LANG_DE : l;
+        log_line("Sprache: %s", g_lang == LANG_EN ? "en" : "de");
+    }
     log_line("Apps: %d auf dem Stick, %d installiert, Daten %s", g_manifest.n, g_installed.n, g_datadir);
     write_next(0);
     vdata_init(VSRC_NONE, 0);
@@ -368,7 +382,7 @@ int main(int argc, char **argv) {
 
     /* Drehknopf: HmiMain finden und Aufbau lesen (nur lesen) */
     pid = find_hmi(&base);
-    if (pid <= 0) { log_line("HmiMain: %s - Ende", pid < 0 ? "mehrere" : "nicht gefunden"); kv_set(&g_info, "knob", "HmiMain nicht gefunden"); return 3; }
+    if (pid <= 0) { log_line("HmiMain: %s - Ende", pid < 0 ? "mehrere" : "nicht gefunden"); kv_set(&g_info, "knob", TR("HmiMain nicht gefunden", "HmiMain not found")); return 3; }
     log_line("HmiMain pid %d, Basis 0x%08x", pid, base);
     fmt_s(p, sizeof p, "/proc/%d/as", pid);
     g_hmi_pid = pid;
@@ -393,7 +407,7 @@ int main(int argc, char **argv) {
     }
     for (i = 0; i < g_nctrl; i++)
         log_line("Regler %d: Art %s obj 0x%08x von 0x%x an 0x%x", i, g_ctrl[i].kind == KC_CCS ? "CCS" : "EC", g_ctrl[i].obj, g_ctrl[i].from, g_ctrl[i].to);
-    kv_set(&g_info, "hmi_known", "ja (Drehknopf gefunden)");
+    kv_set(&g_info, "hmi_known", TR("ja (Drehknopf gefunden)", "yes (controller found)"));
     for (i = 0; i < g_nctrl && g_ngates < MAX_GATES; i++) g_gates[g_ngates++] = g_ctrl[i].gate;
     if (g_mem.write) {
         int muted = 0;
@@ -405,8 +419,8 @@ int main(int argc, char **argv) {
         state_write();
         log_line("Knopf stummgeschaltet: %d von %d Reglern", muted, g_nctrl);
     }
-    kv_set(&g_info, "knob", g_ctrl[0].kind == KC_CCS ? (g_mem.write ? "HmiMain (CCS), stumm" : "HmiMain lesen (CCS)")
-                                                    : (g_mem.write ? "HmiMain (EC), stumm" : "HmiMain lesen (EC)"));
+    kv_set(&g_info, "knob", g_ctrl[0].kind == KC_CCS ? (g_mem.write ? TR("HmiMain (CCS), stumm", "HmiMain (CCS), muted") : TR("HmiMain lesen (CCS)", "HmiMain read (CCS)"))
+                                                    : (g_mem.write ? TR("HmiMain (EC), stumm", "HmiMain (EC), muted") : TR("HmiMain lesen (EC)", "HmiMain read (EC)")));
 
     if (scr_open(scr_log, OUR_CID, 0, 0) != 0) { log_line("Bildschirm nicht verfuegbar - Ende"); scr_close(); unmute_all(); close(fd); return 5; }
     g_knob_run = 1;

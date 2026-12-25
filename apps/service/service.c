@@ -10,12 +10,15 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define SV_VERSION "0.1.0"
+#define SV_VERSION "0.1.1"
 #define NIT 8
 #define ROWS 6
 
-static const char *const k_name[NIT] = {"Motoröl", "Bremsflüssigkeit", "Bremsen vorn", "Bremsen hinten", "Mikrofilter",
+static const char *const k_name_de[NIT] = {"Motoröl", "Bremsflüssigkeit", "Bremsen vorn", "Bremsen hinten", "Mikrofilter",
                                         "Luftfilter", "Kraftstofffilter / Kerzen", "HU / AU"};
+static const char *const k_name_en[NIT] = {"Engine oil", "Brake fluid", "Front brakes", "Rear brakes", "Cabin filter",
+                                        "Air filter", "Fuel filter / plugs", "Inspection"};
+#define k_name (g_lang == LANG_EN ? k_name_en : k_name_de)
 static const short k_def_m[NIT] = {24, 24, 0, 0, 24, 48, 48, 24};
 static const int k_def_km[NIT] = {30000, 0, 40000, 60000, 30000, 60000, 60000, 0};
 
@@ -118,12 +121,12 @@ static int due(int i, int *ml, int *kl) {
 
 static void left_text(int st, int ml, int kl, const svc_item *it, char *b, int n) {
     char k[24];
-    if (st == SVC_UNKNOWN) { str_cpy(b, "noch nicht eingetragen", n); return; }
+    if (st == SVC_UNKNOWN) { str_cpy(b, TR("noch nicht eingetragen", "not entered yet"), n); return; }
     k[0] = 0;
     if (it->iv_km > 0 && kl < 999999) fmt_s(k, sizeof k, "%s%d km", kl < 0 ? "-" : "", kl < 0 ? -kl : kl);
-    if (st == SVC_DUE) { fmt_s(b, n, "überfällig  %s", k); return; }
-    if (it->iv_months > 0 && ml < 9999) fmt_s(b, n, "noch %d Mon.%s%s", ml, k[0] ? "  ·  " : "", k);
-    else fmt_s(b, n, "noch %s", k);
+    if (st == SVC_DUE) { fmt_s(b, n, TR("überfällig  %s", "overdue  %s"), k); return; }
+    if (it->iv_months > 0 && ml < 9999) fmt_s(b, n, TR("noch %d Mon.%s%s", "%d months left%s%s"), ml, k[0] ? "  ·  " : "", k);
+    else fmt_s(b, n, TR("noch %s", "%s left"), k);
 }
 
 static void s_draw(canvas *c) {
@@ -132,17 +135,17 @@ static void s_draw(canvas *c) {
     cv_fill(c, COL_BG);
     if (g_det) {
         svc_item *it = &g_it[g_sel];
-        static const char *const lbl[D_N] = {"Heute erledigt", "Kilometerstand bei Erledigung", "Intervall Monate", "Intervall km", "Zurück"};
+        const char *const lbl[D_N] = {TR("Heute erledigt", "Done today"), TR("Kilometerstand bei Erledigung", "Mileage when done"), TR("Intervall Monate", "Interval months"), TR("Intervall km", "Interval km"), TR("Zurück", "Back")};
         ui_header(c, k_name[g_sel], "Service");
         for (i = 0; i < D_N; i++) {
             v[0] = 0;
-            if (i == D_DONE && it->y) fmt_s(v, sizeof v, "zuletzt %02d/%04d", it->m, it->y);
+            if (i == D_DONE && it->y) fmt_s(v, sizeof v, TR("zuletzt %02d/%04d", "last %02d/%04d"), it->m, it->y);
             if (i == D_KM) { int x = g_edit && g_row == i ? g_num.value : it->km; if (x >= 0) fmt_s(v, sizeof v, "%d km", x); else str_cpy(v, "-", sizeof v); }
             if (i == D_IVM) fmt_s(v, sizeof v, "%d", g_edit && g_row == i ? g_num.value : it->iv_months);
             if (i == D_IVK) fmt_s(v, sizeof v, "%d", g_edit && g_row == i ? g_num.value : it->iv_km);
             ui_row(c, 200, CONTENT_Y + 8 + i * 62, 880, 56, lbl[i], v[0] ? v : 0, g_row == i, g_edit && g_row == i);
         }
-        txt_draw(c, F_SMALL, 640, CIC_H - 26, "0 = kein Intervall. km kommen vom Fahrzeug, sonst von Hand.", COL_FAINT, AL_CENTER);
+        txt_draw(c, F_SMALL, 640, CIC_H - 26, TR("0 = kein Intervall. km kommen vom Fahrzeug, sonst von Hand.", "0 = no interval. Mileage comes from the car, otherwise enter it."), COL_FAINT, AL_CENTER);
         return;
     }
     ui_header(c, "Service", 0);
@@ -160,4 +163,5 @@ static void s_draw(canvas *c) {
 
 const app_def g_app_service = {"service", "Service Log", SV_VERSION,
     "Eigenes Serviceheft: Öl, Bremsen, Filter, HU/AU - zeigt, was bald fällig ist.",
-    0, s_open, s_input, 0, s_draw, 0, 0, icon_service};
+    0, s_open, s_input, 0, s_draw, 0, 0, icon_service, 0,
+    "Your own service book with due dates."};

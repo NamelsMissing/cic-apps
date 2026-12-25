@@ -14,7 +14,7 @@ store that builds the USB stick in your browser and installs the apps on the CIC
 - The **test stick** is available: it checks whether your CIC runs self-built programs. The app stick for the car
   follows once this is confirmed.
 - Vehicle data (speed, temperatures …) and diagnostics are not available from the stick yet; data apps show “--”.
-- The in-car interface is in German. The labels you need are translated in the guide below.
+- The in-car menus are available in **English and German** – choose the car language when you build the stick.
 
 ## Apps
 | App | What it does |
@@ -53,8 +53,8 @@ available yet.
 - The USB port in the **glovebox** (the armrest port does not start scripts).
 
 ### 2. Build and prepare the stick
-1. Open the [store](https://namelsmissing.github.io/cic-apps/), select apps and tap **Build stick**.
-   For the Photos app you can add your own GIF pictures on the same page.
+1. Open the [store](https://namelsmissing.github.io/cic-apps/), select apps, choose the **car language** (English or German)
+   and tap **Build stick**. For the Photos app you can add your own GIF pictures on the same page.
 2. Extract the ZIP (iPhone/iPad: Files app → tap the ZIP; Windows: right-click → Extract All).
 3. Copy the content to the **root** of the stick: `copie_scr.sh` and the folder `CICAPPS` must be at the top level.
 4. Eject the stick safely.
@@ -62,18 +62,21 @@ available yet.
 ### 3. Start it in the car
 1. Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.
 2. Plug the stick into the glovebox USB port. After a few seconds the CIC Apps menu appears.
-3. **Turn** the controller to select, **press** to open, **press and hold** to go back. The tile *Schließen*
-   (Close) returns to the BMW menu; the menu also closes after 2 minutes without input.
+3. **Turn** the controller to select, **press** to open, **press and hold** to go back. The tile **Close**
+   returns to the BMW menu; the menu also closes after 2 minutes without input.
+   (German labels are shown in italics below.)
 
 ### 4. Install, update, uninstall
-1. Open the tile *Verwalten* (Manage). Every app shows its state: *nicht installiert* (not installed),
-   *installiert* (installed), *Update 0.1.0 → 0.2.0* or *neuer als Stick* (newer than the stick).
-2. Press an app to choose *Installieren* (install), *Aktualisieren* (update) or *Deinstallieren* (uninstall), or use
-   *Alle installieren / aktualisieren* (install / update all).
-3. Select *Ausführen* (Run) and confirm with *Ja*. The BMW menu is visible for a moment while files are copied,
-   then the result is shown, e.g. “4 erledigt, 0 Fehler” (4 done, 0 errors).
+1. Open the tile **Manage** (*Verwalten*). Every app shows its state: **not installed**, **installed**,
+   **Update 0.1.0 → 0.2.0** or **newer than stick**.
+2. Press an app to choose **Install**, **Update** or **Uninstall**, or use **Install / update all**
+   (*Alle installieren / aktualisieren*).
+3. Select **Run** (*Ausführen*) and confirm with **Yes**. The BMW menu is visible for a moment while files are copied,
+   then the result is shown, e.g. “4 done, 0 errors”.
 4. From now on the small **start stick** is enough. To update later, build a new app stick and repeat – your data
-   is kept. *Alles deinstallieren* (uninstall all) or the **uninstall stick** removes everything.
+   is kept. **Uninstall all** or the **uninstall stick** removes everything.
+5. The menus use the language of the stick you plug in; the installation remembers it as well. To switch,
+   build a new start or app stick in the other language.
 
 **Where are apps installed?** Only in `/mnt/hbdebug/cicapps` on the CIC hard disk:
 
@@ -91,7 +94,7 @@ stick (an entry in the BMW menu) is planned.
 
 ### 5. Parked-only functions
 Games, clearing fault codes and switching xDrive off work only while parked. If the speed is unknown, the app asks
-*Steht das Fahrzeug?* (Is the car parked?). Choose *Steht – starten* only if the car really stands still. The
+**Is the car parked?** (*Steht das Fahrzeug?*). Choose **Parked – start** only if the car really stands still. The
 confirmation ends when CIC Apps closes or as soon as a speed above zero is received.
 
 ### 6. The sticks

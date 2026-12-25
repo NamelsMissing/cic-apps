@@ -11,7 +11,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define TM_VERSION "0.1.0"
+#define TM_VERSION "0.1.1"
 #define HIST 12
 
 static perf g_p;
@@ -90,7 +90,7 @@ static void graph(canvas *c, int x, int y, int w, int h) {
         int y0 = y + h - 8 - imap(g_p.trace[i - 1], 0, vmax, 0, h - 16), y1 = y + h - 8 - imap(g_p.trace[i], 0, vmax, 0, h - 16);
         cv_line(c, x0, y0, x1, y1, 3, COL_ACCENT2);
     }
-    if (g_p.trace_n < 2) txt_draw_vc(c, F_SMALL, x + w / 2, y, h, "Verlauf erscheint bei der Messung", COL_FAINT, AL_CENTER);
+    if (g_p.trace_n < 2) txt_draw_vc(c, F_SMALL, x + w / 2, y, h, TR("Verlauf erscheint bei der Messung", "The chart appears during the run"), COL_FAINT, AL_CENTER);
 }
 
 static void t_draw(canvas *c) {
@@ -106,14 +106,14 @@ static void t_draw(canvas *c) {
         txt_draw(c, F_BODY, 230, CONTENT_Y + 156, "km/h", COL_DIM, AL_CENTER);
         txt_draw(c, F_BODYB, 230, CONTENT_Y + 196, perf_state(&g_p, ok), g_p.st_running ? COL_OK : g_p.st_armed ? COL_ACCENT2 : COL_WARN, AL_CENTER);
         graph(c, 40, CONTENT_Y + 240, 380, 110);
-        txt_draw(c, F_SMALL, 230, CONTENT_Y + 364, "Nur wo erlaubt und sicher.", COL_FAINT, AL_CENTER);
+        txt_draw(c, F_SMALL, 230, CONTENT_Y + 364, TR("Nur wo erlaubt und sicher.", "Only where legal and safe."), COL_FAINT, AL_CENTER);
         ui_panel(c, 456, CONTENT_Y, 804, CONTENT_H);
-        txt_draw(c, F_SMALL, 820, CONTENT_Y + 10, "Letzte", COL_DIM, AL_RIGHT);
-        txt_draw(c, F_SMALL, 1000, CONTENT_Y + 10, "Beste", COL_DIM, AL_RIGHT);
+        txt_draw(c, F_SMALL, 820, CONTENT_Y + 10, TR("Letzte", "Last"), COL_DIM, AL_RIGHT);
+        txt_draw(c, F_SMALL, 1000, CONTENT_Y + 10, TR("Beste", "Best"), COL_DIM, AL_RIGHT);
         txt_draw(c, F_SMALL, 1230, CONTENT_Y + 10, "Info", COL_DIM, AL_RIGHT);
         for (i = 0; i < PERF_RUNS; i++) {
             int y = CONTENT_Y + 38 + i * 40;
-            txt_draw(c, F_BODY, 486, y, k_perf[i].name, COL_TEXT, AL_LEFT);
+            txt_draw(c, F_BODY, 486, y, k_perf[i].kind == PK_DIST ? (k_perf[i].b < 300 ? TR("1/8 Meile", "1/8 mile") : TR("1/4 Meile", "1/4 mile")) : k_perf[i].name, COL_TEXT, AL_LEFT);
             if (g_last[i] >= 0) { fmt_secs(b, sizeof b, g_last[i], 2); str_cpy(b + str_len(b), " s", 4); }
             else str_cpy(b, "--", sizeof b);
             txt_draw(c, F_BODYB, 820, y, b, g_last[i] >= 0 ? COL_OK : COL_FAINT, AL_RIGHT);
@@ -132,17 +132,18 @@ static void t_draw(canvas *c) {
     } else {
         graph(c, 20, CONTENT_Y, 820, CONTENT_H);
         ui_panel(c, 856, CONTENT_Y, 404, CONTENT_H);
-        txt_draw(c, F_BODYB, 880, CONTENT_Y + 16, "0-100 Verlauf", COL_TEXT, AL_LEFT);
+        txt_draw(c, F_BODYB, 880, CONTENT_Y + 16, TR("0-100 Verlauf", "0-100 history"), COL_TEXT, AL_LEFT);
         for (i = 0; i < g_nhist && i < 8; i++) {
             fmt_secs(b, sizeof b, g_hist[i], 2);
             str_cpy(b + str_len(b), " s", 4);
             txt_draw(c, F_BODY, 880, CONTENT_Y + 62 + i * 40, b, i == 0 ? COL_OK : COL_DIM, AL_LEFT);
         }
-        if (!g_nhist) txt_draw(c, F_BODY, 880, CONTENT_Y + 62, "Noch keine Läufe", COL_FAINT, AL_LEFT);
+        if (!g_nhist) txt_draw(c, F_BODY, 880, CONTENT_Y + 62, TR("Noch keine Läufe", "No runs yet"), COL_FAINT, AL_LEFT);
     }
 }
 
 
 const app_def g_app_timer = {"timer", "Drag Timer", TM_VERSION,
     "0-100, Durchzug, Viertelmeile und Bremsweg - mit Bestzeiten.",
-    APP_NEEDS_DATA, t_open, t_input, t_tick, t_draw, 0, 0, icon_timer};
+    APP_NEEDS_DATA, t_open, t_input, t_tick, t_draw, 0, 0, icon_timer, 0,
+    "0–100 km/h, roll-on, quarter mile and braking distance."};

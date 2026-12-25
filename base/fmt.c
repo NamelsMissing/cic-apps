@@ -1,6 +1,15 @@
 /* fmt.c: Textformatierung ohne libc-printf (auf dem CIC unbekannte ABI-Details vermeiden). */
 #include "fmt.h"
 
+int g_lang = LANG_DE;
+
+int lang_parse(const char *s) {
+    if (!s) return -1;
+    if (s[0] == 'e' && s[1] == 'n' && (!s[2] || s[2] == '\r' || s[2] == '\n')) return LANG_EN;
+    if (s[0] == 'd' && s[1] == 'e' && (!s[2] || s[2] == '\r' || s[2] == '\n')) return LANG_DE;
+    return -1;
+}
+
 static void put(char *buf, int n, int *pos, char ch) {
     if (*pos < n - 1) buf[*pos] = ch;
     (*pos)++;
@@ -82,7 +91,7 @@ void fmt_fixed(char *buf, int n, int v, int dec) {
         int i;
         for (i = dec - 1; i >= 0; i--) { frac[i] = (char)('0' + fr % 10); fr /= 10; }
         frac[dec] = 0;
-        fmt_s(buf, n, "%s%u,%s", v < 0 ? "-" : "", u / (unsigned)div[dec], frac);
+        fmt_s(buf, n, "%s%u%c%s", v < 0 ? "-" : "", u / (unsigned)div[dec], g_lang == LANG_EN ? '.' : ',', frac);
     }
 }
 

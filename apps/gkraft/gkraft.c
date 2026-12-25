@@ -8,7 +8,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define GK_VERSION "0.1.0"
+#define GK_VERSION "0.1.1"
 #define TRAIL 40
 #define R 190
 #define FULL 1200 /* mg am Rand */
@@ -77,23 +77,24 @@ static void g_draw(canvas *c) {
         cv_line(c, cx + CLAMP(g_tx[i - 1], -FULL, FULL) * R / FULL, cy - CLAMP(g_ty[i - 1], -FULL, FULL) * R / FULL,
                 cx + CLAMP(g_tx[i], -FULL, FULL) * R / FULL, cy - CLAMP(g_ty[i], -FULL, FULL) * R / FULL, 3, rgb_mix(COL_PANEL, COL_ACCENT2, 60 + i * 190 / TRAIL));
     if (g_ok) cv_disc(c, cx + CLAMP(g_lat, -FULL, FULL) * R / FULL, cy - CLAMP(g_lon, -FULL, FULL) * R / FULL, 16, COL_SPORT);
-    else txt_draw(c, F_BODY, cx, cy - 12, "keine Daten", COL_FAINT, AL_CENTER);
+    else txt_draw(c, F_BODY, cx, cy - 12, TR("keine Daten", "no data"), COL_FAINT, AL_CENTER);
     ui_panel(c, 580, CONTENT_Y, 680, CONTENT_H);
     {
         int tot = (int)isqrt32((u32)(g_lon * g_lon + g_lat * g_lat));
         fmt_fixed(b, sizeof b, g_ok ? tot / 10 : 0, 2);
-        txt_draw(c, F_BODY, 610, CONTENT_Y + 18, "Gesamt", COL_DIM, AL_LEFT);
+        txt_draw(c, F_BODY, 610, CONTENT_Y + 18, TR("Gesamt", "Total"), COL_DIM, AL_LEFT);
         txt_draw(c, F_HUGE, 1180, CONTENT_Y + 6, g_ok ? b : "--", g_ok ? COL_TEXT : COL_FAINT, AL_RIGHT);
         txt_draw(c, F_TITLE, 1194, CONTENT_Y + 92, "g", COL_DIM, AL_LEFT);
     }
-    peak(c, 610, CONTENT_Y + 176, "Max Beschleunigen", g_pk[0]);
-    peak(c, 610, CONTENT_Y + 224, "Max Bremsen", g_pk[1]);
-    peak(c, 610, CONTENT_Y + 272, "Max links", g_pk[2]);
-    peak(c, 610, CONTENT_Y + 320, "Max rechts", g_pk[3]);
-    txt_draw(c, F_SMALL, 920, CONTENT_Y + 366, "Drücken: Höchstwerte löschen", COL_FAINT, AL_CENTER);
+    peak(c, 610, CONTENT_Y + 176, TR("Max Beschleunigen", "Max acceleration"), g_pk[0]);
+    peak(c, 610, CONTENT_Y + 224, TR("Max Bremsen", "Max braking"), g_pk[1]);
+    peak(c, 610, CONTENT_Y + 272, TR("Max links", "Max left"), g_pk[2]);
+    peak(c, 610, CONTENT_Y + 320, TR("Max rechts", "Max right"), g_pk[3]);
+    txt_draw(c, F_SMALL, 920, CONTENT_Y + 366, TR("Drücken: Höchstwerte löschen", "Press: reset peaks"), COL_FAINT, AL_CENTER);
 }
 
 
 const app_def g_app_gkraft = {"gkraft", "G-Meter", GK_VERSION,
     "Längs- und Querbeschleunigung im Kreis mit Spur und Höchstwerten.",
-    APP_NEEDS_DATA, g_open, g_input, g_tick, g_draw, 0, 0, icon_gmeter};
+    APP_NEEDS_DATA, g_open, g_input, g_tick, g_draw, 0, 0, icon_gmeter, 0,
+    "Longitudinal and lateral g-forces with peak values."};

@@ -10,7 +10,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define MV_VERSION "0.1.0"
+#define MV_VERSION "0.1.1"
 
 static const int k_choice[] = {V_COOLANT, V_OIL, V_BOOST, V_SPEED, V_RPM, V_POWER, V_TORQUE, V_RANGE, V_FUEL, V_OUTSIDE, V_BATT};
 #define NCHOICE ARRAY_N(k_choice)
@@ -91,7 +91,7 @@ static void m_draw(canvas *c) {
     ui_header(c, "Mini View", 0);
     /* Vorschau: nachempfundene Statuszeile mit Uhr */
     cv_rrect(c, 20, CONTENT_Y, c->w - 40, 70, 12, 0x0e1a2a);
-    txt_draw_vc(c, F_SMALL, 40, CONTENT_Y, 70, "Vorschau", COL_FAINT, AL_LEFT);
+    txt_draw_vc(c, F_SMALL, 40, CONTENT_Y, 70, TR("Vorschau", "Preview"), COL_FAINT, AL_LEFT);
     val_text(g_v1, b, sizeof b);
     val_text(g_v2, b2, sizeof b2);
     txt_draw_vc(c, F_BODYB, c->w - 140, CONTENT_Y, 70, "14:30", COL_TEXT, AL_LEFT);
@@ -101,18 +101,19 @@ static void m_draw(canvas *c) {
         if (b2[0]) txt_draw_vc(c, F_BODY, c->w - 160, CONTENT_Y, 70, b2, COL_ACCENT2, AL_RIGHT);
     }
     fmt_s(b, sizeof b, "%s", vname(k_choice[g_v1]));
-    fmt_s(b2, sizeof b2, "%s", g_v2 < 0 ? "aus" : vname(k_choice[g_v2]));
-    ui_row(c, 200, CONTENT_Y + 96, 880, 64, "Wert 1", b, g_row == 0, g_edit && g_row == 0);
-    ui_row(c, 200, CONTENT_Y + 166, 880, 64, "Wert 2", b2, g_row == 1, g_edit && g_row == 1);
-    ui_row(c, 200, CONTENT_Y + 236, 880, 64, "Bei der Uhr zeigen", g_clock ? "An" : "Aus", g_row == 2, 0);
-    ui_row(c, 200, CONTENT_Y + 306, 880, 64, "Vollbild", 0, g_row == 3, 0);
+    fmt_s(b2, sizeof b2, "%s", g_v2 < 0 ? TR("aus", "off") : vname(k_choice[g_v2]));
+    ui_row(c, 200, CONTENT_Y + 96, 880, 64, TR("Wert 1", "Value 1"), b, g_row == 0, g_edit && g_row == 0);
+    ui_row(c, 200, CONTENT_Y + 166, 880, 64, TR("Wert 2", "Value 2"), b2, g_row == 1, g_edit && g_row == 1);
+    ui_row(c, 200, CONTENT_Y + 236, 880, 64, TR("Bei der Uhr zeigen", "Show next to the clock"), g_clock ? TR("An", "On") : TR("Aus", "Off"), g_row == 2, 0);
+    ui_row(c, 200, CONTENT_Y + 306, 880, 64, TR("Vollbild", "Full screen"), 0, g_row == 3, 0);
     if (g_msg) {
         static const char *const ok[1] = {"OK"};
-        ui_dialog(c, "Noch nicht möglich", "Neben der BMW-Uhr braucht eine noch ungetestete Ebene (Weg B).", ok, 1, 0);
+        ui_dialog(c, TR("Noch nicht möglich", "Not possible yet"), TR("Neben der BMW-Uhr braucht eine noch ungetestete Ebene (Weg B).", "Showing values next to the BMW clock is not available yet."), ok, 1, 0);
     }
 }
 
 
 const app_def g_app_miniview = {"miniview", "Mini View", MV_VERSION,
     "Ein oder zwei Werte gross - Ziel: neben der Uhr im BMW-Menü (experimentell).",
-    APP_NEEDS_DATA | APP_EXPERIMENTAL, m_open, m_input, 0, m_draw, 0, 0, icon_miniview};
+    APP_NEEDS_DATA | APP_EXPERIMENTAL, m_open, m_input, 0, m_draw, 0, 0, icon_miniview, 0,
+    "One or two values of your choice, shown large."};

@@ -9,7 +9,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define SP_VERSION "0.1.0"
+#define SP_VERSION "0.1.1"
 
 static int g_page, g_pmax = 300, g_tmax = 700, g_peak_p, g_peak_t;
 static int g_row, g_edit, g_in_rows;
@@ -90,21 +90,21 @@ static void small_tile(canvas *c, int x, int key, const char *label) {
 static void page_dials(canvas *c) {
     int p, t, okp = vget(V_POWER, &p), okt = vget(V_TORQUE, &t);
     char b[32];
-    ui_gauge(c, 300, 212, 136, 0, g_pmax, okp ? p : 0, okp, g_pmax * 9 / 10, "Leistung", "kW", 0, g_pmax / 6);
-    ui_gauge(c, 980, 212, 136, 0, g_tmax, okt ? t : 0, okt, g_tmax * 9 / 10, "Drehmoment", "Nm", 0, g_tmax / 7);
+    ui_gauge(c, 300, 212, 136, 0, g_pmax, okp ? p : 0, okp, g_pmax * 9 / 10, TR("Leistung", "Power"), "kW", 0, g_pmax / 6);
+    ui_gauge(c, 980, 212, 136, 0, g_tmax, okt ? t : 0, okt, g_tmax * 9 / 10, TR("Drehmoment", "Torque"), "Nm", 0, g_tmax / 7);
     vfmt(V_GEAR, b, sizeof b);
-    txt_draw(c, F_BODY, 640, CONTENT_Y + 4, "Gang", COL_DIM, AL_CENTER);
+    txt_draw(c, F_BODY, 640, CONTENT_Y + 4, TR("Gang", "Gear"), COL_DIM, AL_CENTER);
     txt_draw(c, F_LARGE, 640, CONTENT_Y + 36, b, COL_SPORT, AL_CENTER);
     fmt_s(b, sizeof b, g_peak_p ? "Max %d kW" : "Max -- kW", g_peak_p);
     txt_draw(c, F_BODY, 640, CONTENT_Y + 150, b, COL_DIM, AL_CENTER);
     fmt_s(b, sizeof b, g_peak_t ? "Max %d Nm" : "Max -- Nm", g_peak_t);
     txt_draw(c, F_BODY, 640, CONTENT_Y + 186, b, COL_DIM, AL_CENTER);
-    small_tile(c, 20, V_BOOST, "Ladedruck");
-    small_tile(c, 232, V_INTAKE, "Ansaugluft");
-    small_tile(c, 444, V_COOLANT, "Kühlmittel");
-    small_tile(c, 656, V_OIL, "Öl");
-    small_tile(c, 868, V_LOAD, "Last");
-    small_tile(c, 1080, V_EGT, "Abgas");
+    small_tile(c, 20, V_BOOST, TR("Ladedruck", "Boost"));
+    small_tile(c, 232, V_INTAKE, TR("Ansaugluft", "Intake air"));
+    small_tile(c, 444, V_COOLANT, TR("Kühlmittel", "Coolant"));
+    small_tile(c, 656, V_OIL, TR("Öl", "Oil"));
+    small_tile(c, 868, V_LOAD, TR("Last", "Load"));
+    small_tile(c, 1080, V_EGT, TR("Abgas", "Exhaust"));
 }
 
 static void page_big(canvas *c) {
@@ -112,36 +112,36 @@ static void page_big(canvas *c) {
     char b[24];
     ui_panel(c, 20, CONTENT_Y, 520, CONTENT_H);
     vfmt(V_RPM, b, sizeof b);
-    txt_draw(c, F_BODY, 50, CONTENT_Y + 20, "Drehzahl 1/min", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 50, CONTENT_Y + 20, TR("Drehzahl 1/min", "RPM"), COL_DIM, AL_LEFT);
     txt_draw(c, F_HUGE, 280, CONTENT_Y + 60, b, vget(V_RPM, 0) ? COL_TEXT : COL_FAINT, AL_CENTER);
     vfmt(V_BOOST, b, sizeof b);
-    txt_draw(c, F_BODY, 50, CONTENT_Y + 250, "Ladedruck bar", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 50, CONTENT_Y + 250, TR("Ladedruck bar", "Boost bar"), COL_DIM, AL_LEFT);
     txt_draw(c, F_LARGE, 280, CONTENT_Y + 290, b, vget(V_BOOST, 0) ? COL_TEXT : COL_FAINT, AL_CENTER);
     ui_panel(c, 556, CONTENT_Y, 220, CONTENT_H);
-    txt_draw(c, F_BODY, 666, CONTENT_Y + 20, "Gang", COL_DIM, AL_CENTER);
+    txt_draw(c, F_BODY, 666, CONTENT_Y + 20, TR("Gang", "Gear"), COL_DIM, AL_CENTER);
     vfmt(V_GEAR, b, sizeof b);
     txt_draw(c, F_HUGE, 666, CONTENT_Y + 110, b, COL_SPORT, AL_CENTER);
     ui_gauge(c, 920, 200, 110, 0, g_pmax, okp ? p : 0, okp, g_pmax * 9 / 10, "kW", 0, 0, 0);
     ui_gauge(c, 1150, 200, 110, 0, g_tmax, okt ? t : 0, okt, g_tmax * 9 / 10, "Nm", 0, 0, 0);
-    small_tile(c, 800, V_COOLANT, "Kühlmittel");
-    small_tile(c, 1030, V_OIL, "Öl");
+    small_tile(c, 800, V_COOLANT, TR("Kühlmittel", "Coolant"));
+    small_tile(c, 1030, V_OIL, TR("Öl", "Oil"));
 }
 
 static void page_opts(canvas *c) {
     char b[24];
     int i;
-    static const char *const lbl[3] = {"Leistung: Skalenende", "Drehmoment: Skalenende", "Fertig"};
+    const char *const lbl[3] = {TR("Leistung: Skalenende", "Power: scale end"), TR("Drehmoment: Skalenende", "Torque: scale end"), TR("Fertig", "Done")};
     for (i = 0; i < 3; i++) {
         int v = i == 0 ? g_pmax : g_tmax;
         if (g_edit && i == g_row) v = g_num.value;
         if (i < 2) fmt_s(b, sizeof b, "%d %s", v, i == 0 ? "kW" : "Nm");
         ui_row(c, 200, CONTENT_Y + 30 + i * 80, 880, 70, lbl[i], i < 2 ? b : 0, g_in_rows && i == g_row, g_edit && i == g_row);
     }
-    txt_draw(c, F_SMALL, 640, CIC_H - 44, g_in_rows ? "Drücken: ändern  ·  Lang: fertig" : "Drücken: Optionen bearbeiten", COL_DIM, AL_CENTER);
+    txt_draw(c, F_SMALL, 640, CIC_H - 44, g_in_rows ? TR("Drücken: ändern  ·  Lang: fertig", "Press: change  ·  Hold: done") : TR("Drücken: Optionen bearbeiten", "Press: edit options"), COL_DIM, AL_CENTER);
 }
 
 static void s_draw(canvas *c) {
-    static const char *const t[3] = {"Gauges", "Gauges", "Gauges: Optionen"};
+    const char *const t[3] = {"Gauges", "Gauges", TR("Gauges: Optionen", "Gauges: options")};
     char pg[8];
     cv_fill(c, COL_BG);
     fmt_s(pg, sizeof pg, "%d/3", g_page + 1);
@@ -154,4 +154,5 @@ static void s_draw(canvas *c) {
 
 const app_def g_app_sport = {"sport", "Gauges", SP_VERSION,
     "Leistung und Drehmoment als Rundinstrumente, Ladedruck, Temperaturen.",
-    APP_NEEDS_DATA, s_open, s_input, s_tick, s_draw, 0, 0, icon_sport};
+    APP_NEEDS_DATA, s_open, s_input, s_tick, s_draw, 0, 0, icon_sport, 0,
+    "Power and torque dials with boost and temperatures."};

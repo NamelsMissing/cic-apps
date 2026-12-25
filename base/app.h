@@ -25,12 +25,15 @@ typedef struct app_def {
     void (*bg)(u32 now);       /* optional: laeuft immer, solange cicapps laeuft */
     void (*icon)(canvas *c, int x, int y, int s);
     void (*stop)(void);        /* optional: beim Programmende (Daten sichern) */
+    const char *blurb_en;      /* Kurzbeschreibung englisch (= summary aus app.ini) */
 } app_def;
 
 extern const app_def *const g_apps[];
 extern const int g_napps;
 extern const app_def g_launcher, g_manager;
 const app_def *app_find(const char *id);
+const char *app_title(const app_def *a); /* Name in der gewaehlten Sprache */
+const char *app_blurb(const app_def *a);
 
 /* ---- Shell ---- */
 enum { EXIT_NONE = 0, EXIT_USER, EXIT_IDLE, EXIT_STICK, EXIT_SIGNAL, EXIT_EXTERNAL, EXIT_ERROR, EXIT_INSTALL };

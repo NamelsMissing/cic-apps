@@ -11,7 +11,7 @@
 #include "vdata.h"
 #include "vdiag.h"
 
-#define FE_VERSION "0.2.1"
+#define FE_VERSION "0.2.2"
 #define MAX_ECU 40
 #define ROWS 5
 
@@ -70,7 +70,7 @@ static int backup(void) {
     wall_time t;
     int pos, i, k;
     host_time(&t);
-    pos = fmt_s(buf, sizeof buf, "Steuergeraet;Adresse;Fehlercode;Status;Text\n");
+    pos = fmt_s(buf, sizeof buf, TR("Steuergeraet;Adresse;Fehlercode;Status;Text\n", "Module;Address;Fault code;Status;Text\n"));
     for (i = 0; i < g_ne; i++)
         for (k = 0; k < g_e[i].n && pos < (int)sizeof buf - 160; k++)
             pos += fmt_s(buf + pos, (int)sizeof buf - pos, "%s;%02X;%06X;%s;%s\n", vd_ecu_name(g_e[i].addr), g_e[i].addr,
@@ -97,10 +97,10 @@ static void do_delete(void) {
             reread(i);
         }
     }
-    if (rc == VD_E_MOVING) fmt_s(g_msg[0], sizeof g_msg[0], "Nicht gelöscht: nur im Stand.");
-    else if (fail) fmt_s(g_msg[0], sizeof g_msg[0], "%d Aufträge ok, %d abgelehnt (%s).", ok, fail, vdiag_err(rc));
-    else fmt_s(g_msg[0], sizeof g_msg[0], "Gelöscht. Vorher %d, jetzt %d Fehler.", before, total_faults());
-    fmt_s(g_msg[1], sizeof g_msg[1], "%s Aktive Fehler kommen wieder.", saved ? "Vorher gesichert." : "Sicherung fehlgeschlagen.");
+    if (rc == VD_E_MOVING) fmt_s(g_msg[0], sizeof g_msg[0], TR("Nicht gelöscht: nur im Stand.", "Not cleared: parked only."));
+    else if (fail) fmt_s(g_msg[0], sizeof g_msg[0], TR("%d Aufträge ok, %d abgelehnt (%s).", "%d requests ok, %d rejected (%s)."), ok, fail, vdiag_err(rc));
+    else fmt_s(g_msg[0], sizeof g_msg[0], TR("Gelöscht. Vorher %d, jetzt %d Fehler.", "Cleared. Before %d, now %d faults."), before, total_faults());
+    fmt_s(g_msg[1], sizeof g_msg[1], TR("%s Aktive Fehler kommen wieder.", "%s Active faults come back."), saved ? TR("Vorher gesichert.", "Saved first.") : TR("Sicherung fehlgeschlagen.", "Backup failed."));
     if (g_sel >= g_ne) g_sel = 0;
     if (g_dsel >= g_e[g_sel].n) g_dsel = 0;
     g_state = S_MSG;
@@ -118,7 +118,7 @@ static int f_input(const ev *e) {
         if (e->type == EV_TURN) g_ask_sel = CLAMP(g_ask_sel + (e->v > 0 ? 1 : -1), 0, 1);
         else if (e->type == EV_PRESS) {
             if (g_ask_sel == 0) {
-                if (!vdata_parked() && !vdata_speed_known()) vdata_confirm_parked(1); /* Druck auf "Steht - löschen" */
+                if (!vdata_parked() && !vdata_speed_known()) vdata_confirm_parked(1); /* Druck auf TR("Steht - löschen", "Parked - clear") */
                 do_delete();
             } else g_state = g_prev_state;
         }
@@ -163,15 +163,15 @@ static void action_row(canvas *c, int y, const char *label, int sel) {
 static void draw_list(canvas *c) {
     char b[80];
     int i;
-    fmt_s(b, sizeof b, "%d Steuergeräte antworten, %d mit Fehlern, %d Fehler", g_answered, g_ne, total_faults());
+    fmt_s(b, sizeof b, TR("%d Steuergeräte antworten, %d mit Fehlern, %d Fehler", "%d modules answer, %d with faults, %d faults"), g_answered, g_ne, total_faults());
     txt_draw(c, F_BODY, 40, CONTENT_Y + 4, b, COL_DIM, AL_LEFT);
-    if (!g_ne) { ui_center_msg(c, "Keine Fehler gespeichert", 0, 0, COL_OK); return; }
+    if (!g_ne) { ui_center_msg(c, TR("Keine Fehler gespeichert", "No faults stored"), 0, 0, COL_OK); return; }
     for (i = 0; i < ROWS && g_top + i <= g_ne; i++) {
         int k = g_top + i, y = CONTENT_Y + 44 + i * 68;
-        if (k == g_ne) { action_row(c, y, "Alle Fehler aller Steuergeräte löschen", k == g_sel); continue; }
+        if (k == g_ne) { action_row(c, y, TR("Alle Fehler aller Steuergeräte löschen", "Clear all faults of all modules"), k == g_sel); continue; }
         cv_rrect(c, 30, y, c->w - 60, 60, 12, k == g_sel ? COL_ACCENT : COL_PANEL);
         txt_draw_vc(c, F_BODYB, 56, y, 60, vd_ecu_name(g_e[k].addr), COL_TEXT, AL_LEFT);
-        fmt_s(b, sizeof b, "Adresse %02X", g_e[k].addr);
+        fmt_s(b, sizeof b, TR("Adresse %02X", "Address %02X"), g_e[k].addr);
         txt_draw_vc(c, F_BODY, 260, y, 60, b, k == g_sel ? COL_TEXT : COL_DIM, AL_LEFT);
         fmt_s(b, sizeof b, "%d", g_e[k].n);
         txt_draw_vc(c, F_TITLE, c->w - 60, y, 60, b, COL_WARN, AL_RIGHT);
@@ -182,20 +182,20 @@ static void draw_detail(canvas *c) {
     const ecu_faults *f = &g_e[g_sel];
     char b[64];
     int i;
-    fmt_s(b, sizeof b, "%s (Adresse %02X)", vd_ecu_name(f->addr), f->addr);
+    fmt_s(b, sizeof b, TR("%s (Adresse %02X)", "%s (address %02X)"), vd_ecu_name(f->addr), f->addr);
     txt_draw(c, F_TITLE, 40, CONTENT_Y + 2, b, COL_TEXT, AL_LEFT);
     for (i = 0; i < ROWS && g_dtop + i <= f->n; i++) {
         int k = g_dtop + i, y = CONTENT_Y + 52 + i * 68;
         const char *txt;
-        if (k == f->n) { action_row(c, y, "Alle Fehler dieses Steuergeräts löschen", k == g_dsel); continue; }
+        if (k == f->n) { action_row(c, y, TR("Alle Fehler dieses Steuergeräts löschen", "Clear all faults of this module"), k == g_dsel); continue; }
         txt = vd_dtc_text(f->addr, f->d[k].code);
         cv_rrect(c, 30, y, c->w - 60, 60, 12, k == g_dsel ? COL_ACCENT : COL_PANEL);
         fmt_s(b, sizeof b, "%06X", f->d[k].code);
         txt_draw_vc(c, F_BODYB, 56, y, 60, b, k == g_dsel ? COL_TEXT : COL_ACCENT2, AL_LEFT);
-        txt_draw_max(c, F_BODY, 200, y + 16, c->w - 470, txt[0] ? txt : "Fehlercode (Klartext nicht verfügbar)", txt[0] ? COL_TEXT : COL_DIM, AL_LEFT);
+        txt_draw_max(c, F_BODY, 200, y + 16, c->w - 470, txt[0] ? txt : TR("Fehlercode (Klartext nicht verfügbar)", "Fault code (no description available)"), txt[0] ? COL_TEXT : COL_DIM, AL_LEFT);
         ui_badge(c, c->w - 220, y + 16, vd_status_text(f->d[k].status), (f->d[k].status & 1) ? COL_BAD : COL_DIM);
     }
-    txt_draw(c, F_SMALL, 640, CIC_H - 28, "Drücken: diesen Fehler löschen", COL_FAINT, AL_CENTER);
+    txt_draw(c, F_SMALL, 640, CIC_H - 28, TR("Drücken: diesen Fehler löschen", "Press: clear this fault"), COL_FAINT, AL_CENTER);
 }
 
 static void f_draw(canvas *c) {
@@ -203,24 +203,24 @@ static void f_draw(canvas *c) {
     cv_fill(c, COL_BG);
     ui_header(c, "Fault Codes", vdiag_available() ? vdiag_name() : 0);
     if (g_state == S_NODIAG) {
-        ui_center_msg(c, "Kein Diagnosezugang", "Der Weg vom CIC zu den anderen Steuergeräten", "ist noch nicht belegt (Auto-Test nötig).", COL_WARN);
+        ui_center_msg(c, TR("Kein Diagnosezugang", "No diagnostic connection"), TR("Der Weg vom CIC zu den anderen Steuergeräten", "The connection from the CIC to the other modules"), TR("ist noch nicht belegt (Auto-Test nötig).", "is not available yet."), COL_WARN);
         return;
     }
     if (g_state == S_SCAN) {
-        fmt_s(b, sizeof b, "Steuergerät %d von %d ...", g_scan_i, g_vd_necus);
-        ui_center_msg(c, "Fehlerspeicher wird gelesen", b, "Zündung an, Motor aus.", COL_TEXT);
+        fmt_s(b, sizeof b, TR("Steuergerät %d von %d ...", "Module %d of %d ..."), g_scan_i, g_vd_necus);
+        ui_center_msg(c, TR("Fehlerspeicher wird gelesen", "Reading fault memory"), b, TR("Zündung an, Motor aus.", "Ignition on, engine off."), COL_TEXT);
         ui_hbar(c, 340, CONTENT_Y + CONTENT_H - 60, 600, 14, g_scan_i, g_vd_necus, COL_ACCENT2);
         return;
     }
     if (g_state == S_DETAIL || ((g_state == S_ASK || g_state == S_MSG) && g_prev_state == S_DETAIL)) draw_detail(c);
     else draw_list(c);
     if (g_state == S_ASK) {
-        static const char *const btn[2] = {"Löschen", "Abbrechen"};
-        static const char *const btn_c[2] = {"Steht - löschen", "Abbrechen"};
-        const char *t = g_ask_kind == A_ONE ? "Diesen Fehler löschen?" : g_ask_kind == A_ECU ? "Alle Fehler dieses Steuergeräts löschen?" : "Alle Fehler aller Steuergeräte löschen?";
+        const char *const btn[2] = {TR("Löschen", "Clear"), TR("Abbrechen", "Cancel")};
+        const char *const btn_c[2] = {TR("Steht - löschen", "Parked - clear"), TR("Abbrechen", "Cancel")};
+        const char *t = g_ask_kind == A_ONE ? TR("Diesen Fehler löschen?", "Clear this fault?") : g_ask_kind == A_ECU ? TR("Alle Fehler dieses Steuergeräts löschen?", "Clear all faults of this module?") : TR("Alle Fehler aller Steuergeräte löschen?", "Clear all faults of all modules?");
         int unknown = !vdata_parked() && !vdata_speed_known();
-        ui_dialog(c, t, vdata_parked() ? "Liste wird vorher auf dem Stick gesichert."
-                        : unknown ? "Tempo unbekannt: nur löschen, wenn das Auto steht." : "Nur im Stand möglich - das Fahrzeug fährt.",
+        ui_dialog(c, t, vdata_parked() ? TR("Liste wird vorher auf dem Stick gesichert.", "The list is saved to the stick first.")
+                        : unknown ? TR("Tempo unbekannt: nur löschen, wenn das Auto steht.", "Speed unknown: clear only if the car is parked.") : TR("Nur im Stand möglich - das Fahrzeug fährt.", "Parked only - the car is moving."),
                   unknown ? btn_c : btn, 2, g_ask_sel);
     }
     if (g_state == S_MSG) {
@@ -232,4 +232,5 @@ static void f_draw(canvas *c) {
 
 const app_def g_app_fehler = {"fehler", "Fault Codes", FE_VERSION,
     "Fehler aller Steuergeräte lesen und löschen: einzeln, je Steuergerät oder alle.",
-    0, f_open, f_input, f_tick, f_draw, 0, 0, icon_faults};
+    0, f_open, f_input, f_tick, f_draw, 0, 0, icon_faults, 0,
+    "Read and clear fault codes: one, per module or all."};

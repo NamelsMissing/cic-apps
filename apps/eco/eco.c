@@ -9,7 +9,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define EC_VERSION "0.1.0"
+#define EC_VERSION "0.1.1"
 
 static eco g_e;
 static u32 g_next;
@@ -47,23 +47,24 @@ static void e_draw(canvas *c) {
     const char *tip;
     eco_scores(&g_e, &a, &b, &r, &t);
     cv_fill(c, COL_BG);
-    fmt_s(hdr, sizeof hdr, "%u min gewertet", g_e.drive_ms / 60000);
+    fmt_s(hdr, sizeof hdr, TR("%u min gewertet", "%u min rated"), g_e.drive_ms / 60000);
     ui_header(c, "Eco Coach", hdr);
-    ring_score(c, 230, CONTENT_Y + 170, 140, t, "Gesamt");
-    ring_score(c, 560, CONTENT_Y + 110, 70, a, "Beschleunigen");
-    ring_score(c, 760, CONTENT_Y + 110, 70, b, "Bremsen");
-    ring_score(c, 960, CONTENT_Y + 110, 70, r, "Drehzahl");
-    if (t < 0) tip = "Wertung beginnt ab 5 km/h.";
-    else if (a <= b && a <= r) tip = "Sanfter beschleunigen - das spart am meisten.";
-    else if (b <= r) tip = "Früher vom Gas: rollen lassen statt spät bremsen.";
-    else tip = "Früher hochschalten, Drehzahl niedrig halten.";
+    ring_score(c, 230, CONTENT_Y + 170, 140, t, TR("Gesamt", "Total"));
+    ring_score(c, 560, CONTENT_Y + 110, 70, a, TR("Beschleunigen", "Acceleration"));
+    ring_score(c, 760, CONTENT_Y + 110, 70, b, TR("Bremsen", "Braking"));
+    ring_score(c, 960, CONTENT_Y + 110, 70, r, TR("Drehzahl", "RPM"));
+    if (t < 0) tip = TR("Wertung beginnt ab 5 km/h.", "Rating starts at 5 km/h.");
+    else if (a <= b && a <= r) tip = TR("Sanfter beschleunigen - das spart am meisten.", "Accelerate more gently - that saves the most.");
+    else if (b <= r) tip = TR("Früher vom Gas: rollen lassen statt spät bremsen.", "Lift off earlier: coast instead of braking late.");
+    else tip = TR("Früher hochschalten, Drehzahl niedrig halten.", "Shift up earlier, keep the RPM low.");
     ui_panel(c, 450, CONTENT_Y + 250, 810, 120);
-    txt_draw(c, F_BODY, 476, CONTENT_Y + 264, "Tipp", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, 476, CONTENT_Y + 264, TR("Tipp", "Tip"), COL_DIM, AL_LEFT);
     txt_draw_max(c, F_BODYB, 476, CONTENT_Y + 304, 760, tip, COL_TEXT, AL_LEFT);
-    txt_draw(c, F_SMALL, 230, CIC_H - 30, "Drücken: neu beginnen", COL_FAINT, AL_CENTER);
+    txt_draw(c, F_SMALL, 230, CIC_H - 30, TR("Drücken: neu beginnen", "Press: start over"), COL_FAINT, AL_CENTER);
 }
 
 
 const app_def g_app_eco = {"eco", "Eco Coach", EC_VERSION,
     "Bewertet Beschleunigen, Bremsen und Schaltdrehzahl seit dem Start - mit Tipp.",
-    APP_NEEDS_DATA, e_open, e_input, e_tick, e_draw, 0, 0, icon_eco};
+    APP_NEEDS_DATA, e_open, e_input, e_tick, e_draw, 0, 0, icon_eco, 0,
+    "Scores your driving style and gives a tip."};

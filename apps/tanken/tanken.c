@@ -9,7 +9,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define TK_VERSION "0.1.0"
+#define TK_VERSION "0.1.1"
 enum { V_MAIN = 0, V_FORM, V_LIST };
 enum { R_DATE = 0, R_ODO, R_LIT, R_PRICE, R_FULL, R_SAVE, R_CANCEL, R_N };
 
@@ -57,17 +57,17 @@ static void export_csv(void) {
     static char buf[FUEL_MAX * 80];
     char p[256], a[16], b[16], c2[16];
     int pos, i;
-    pos = fmt_s(buf, sizeof buf, "Datum;Kilometerstand;Liter;Preis EUR/l;Kosten EUR;Voll\n");
+    pos = fmt_s(buf, sizeof buf, TR("Datum;Kilometerstand;Liter;Preis EUR/l;Kosten EUR;Voll\n", "Date;Mileage;Litres;Price EUR/l;Cost EUR;Full\n"));
     for (i = 0; i < g_log.n && pos < (int)sizeof buf - 80; i++) {
         const fuel_entry *e = &g_log.e[i];
         fmt_fixed(a, sizeof a, e->cl, 2);
         fmt_fixed(b, sizeof b, e->mprice, 3);
         fmt_fixed(c2, sizeof c2, fuel_cost_ct(e), 2);
-        pos += fmt_s(buf + pos, (int)sizeof buf - pos, "%02d.%02d.%04d;%d;%s;%s;%s;%s\n", e->d, e->m, e->y, e->odo, a, b, c2, e->full ? "ja" : "nein");
+        pos += fmt_s(buf + pos, (int)sizeof buf - pos, "%02d.%02d.%04d;%d;%s;%s;%s;%s\n", e->d, e->m, e->y, e->odo, a, b, c2, e->full ? TR("ja", "yes") : TR("nein", "no"));
     }
     path_of(p, sizeof p, "tanken_export.csv");
-    if (file_write_all(p, buf, pos) == 0) str_cpy(g_msgtxt, "Gespeichert: CICAPPS/data/tanken_export.csv", sizeof g_msgtxt);
-    else str_cpy(g_msgtxt, "Export fehlgeschlagen (Stick?)", sizeof g_msgtxt);
+    if (file_write_all(p, buf, pos) == 0) str_cpy(g_msgtxt, TR("Gespeichert: CICAPPS/data/tanken_export.csv", "Saved: CICAPPS/data/tanken_export.csv"), sizeof g_msgtxt);
+    else str_cpy(g_msgtxt, TR("Export fehlgeschlagen (Stick?)", "Export failed (stick?)"), sizeof g_msgtxt);
     g_msg = 1;
 }
 
@@ -129,8 +129,8 @@ static int input_form(const ev *e) {
     else if (e->type == EV_PRESS) {
         if (g_row == R_FULL) g_new.full ^= 1;
         else if (g_row == R_SAVE) {
-            if (fuel_add(&g_log, &g_new) == 0 && save() == 0) str_cpy(g_msgtxt, "Gespeichert.", sizeof g_msgtxt);
-            else str_cpy(g_msgtxt, "Speichern fehlgeschlagen (Stick?)", sizeof g_msgtxt);
+            if (fuel_add(&g_log, &g_new) == 0 && save() == 0) str_cpy(g_msgtxt, TR("Gespeichert.", "Saved."), sizeof g_msgtxt);
+            else str_cpy(g_msgtxt, TR("Speichern fehlgeschlagen (Stick?)", "Saving failed (stick?)"), sizeof g_msgtxt);
             g_msg = 1;
             g_view = V_MAIN;
         } else if (g_row == R_CANCEL) g_view = V_MAIN;
@@ -180,33 +180,33 @@ static void money(char *b, int n, int ct) {
 static void draw_stats(canvas *c, int x, int y, int w, int h) {
     char b[32], t[16];
     ui_panel(c, x, y, w, h);
-    txt_draw(c, F_BODY, x + 24, y + 18, "Ø Verbrauch", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, x + 24, y + 18, TR("Ø Verbrauch", "Ø consumption"), COL_DIM, AL_LEFT);
     if (g_st.cons_x100 >= 0) { fmt_fixed(t, sizeof t, g_st.cons_x100, 2); fmt_s(b, sizeof b, "%s", t); }
     else str_cpy(b, "--", sizeof b);
     {
         int vw = txt_draw(c, F_LARGE, x + 24, y + 48, b, g_st.cons_x100 >= 0 ? COL_TEXT : COL_FAINT, AL_LEFT);
         txt_draw(c, F_BODY, x + 34 + vw, y + 72, "l/100 km", COL_DIM, AL_LEFT);
     }
-    txt_draw(c, F_BODY, x + 24, y + 134, "Kosten je 100 km", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, x + 24, y + 134, TR("Kosten je 100 km", "Cost per 100 km"), COL_DIM, AL_LEFT);
     if (g_st.cost100_ct >= 0) money(b, sizeof b, g_st.cost100_ct); else str_cpy(b, "--", sizeof b);
     txt_draw(c, F_BODYB, x + w - 24, y + 134, b, COL_TEXT, AL_RIGHT);
-    txt_draw(c, F_BODY, x + 24, y + 174, "Ø Preis je Liter", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, x + 24, y + 174, TR("Ø Preis je Liter", "Ø price per litre"), COL_DIM, AL_LEFT);
     if (g_st.price_m >= 0) { fmt_fixed(t, sizeof t, g_st.price_m, 3); fmt_s(b, sizeof b, "%s EUR", t); } else str_cpy(b, "--", sizeof b);
     txt_draw(c, F_BODYB, x + w - 24, y + 174, b, COL_TEXT, AL_RIGHT);
-    txt_draw(c, F_BODY, x + 24, y + 214, "Getankt gesamt", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, x + 24, y + 214, TR("Getankt gesamt", "Total fuel"), COL_DIM, AL_LEFT);
     fmt_fixed(t, sizeof t, g_st.total_cl / 10, 1);
     fmt_s(b, sizeof b, "%s l", t);
     txt_draw(c, F_BODYB, x + w - 24, y + 214, b, COL_TEXT, AL_RIGHT);
-    txt_draw(c, F_BODY, x + 24, y + 254, "Kosten gesamt", COL_DIM, AL_LEFT);
+    txt_draw(c, F_BODY, x + 24, y + 254, TR("Kosten gesamt", "Total cost"), COL_DIM, AL_LEFT);
     money(b, sizeof b, g_st.total_ct);
     txt_draw(c, F_BODYB, x + w - 24, y + 254, b, COL_TEXT, AL_RIGHT);
-    if (g_st.spans == 0) txt_draw(c, F_SMALL, x + 24, y + h - 40, "Verbrauch ab zwei Volltankungen.", COL_FAINT, AL_LEFT);
+    if (g_st.spans == 0) txt_draw(c, F_SMALL, x + 24, y + h - 40, TR("Verbrauch ab zwei Volltankungen.", "Consumption after two full refuels."), COL_FAINT, AL_LEFT);
 }
 
 static void draw_form(canvas *c) {
     char b[32], t[16];
     int i;
-    static const char *const lbl[R_N] = {"Datum", "Kilometerstand", "Liter", "Preis je Liter", "Vollgetankt", "Speichern", "Abbrechen"};
+    const char *const lbl[R_N] = {TR("Datum", "Date"), TR("Kilometerstand", "Mileage"), TR("Liter", "Litres"), TR("Preis je Liter", "Price per litre"), TR("Vollgetankt", "Full tank"), TR("Speichern", "Save"), TR("Abbrechen", "Cancel")};
     for (i = 0; i < R_N; i++) {
         int y = CONTENT_Y + i * 57;
         b[0] = 0;
@@ -214,23 +214,23 @@ static void draw_form(canvas *c) {
         else if (i == R_ODO) fmt_s(b, sizeof b, "%d km", g_new.odo);
         else if (i == R_LIT) { fmt_fixed(t, sizeof t, g_new.cl, 2); fmt_s(b, sizeof b, "%s l", t); }
         else if (i == R_PRICE) { fmt_fixed(t, sizeof t, g_new.mprice, 3); fmt_s(b, sizeof b, "%s EUR", t); }
-        else if (i == R_FULL) str_cpy(b, g_new.full ? "Ja" : "Nein", sizeof b);
+        else if (i == R_FULL) str_cpy(b, g_new.full ? TR("Ja", "Yes") : TR("Nein", "No"), sizeof b);
         ui_row(c, 40, y, 760, 52, lbl[i], b[0] ? b : 0, i == g_row, g_edit && i == g_row);
     }
     {
         fuel_entry e = g_new;
-        fmt_s(b, sizeof b, "Kosten");
+        fmt_s(b, sizeof b, TR("Kosten", "Cost"));
         txt_draw(c, F_BODY, 1040, CONTENT_Y + 40, b, COL_DIM, AL_CENTER);
         money(b, sizeof b, fuel_cost_ct(&e));
         txt_draw(c, F_TITLE, 1040, CONTENT_Y + 80, b, COL_TEXT, AL_CENTER);
-        if (vget(V_ODO, 0)) txt_draw(c, F_SMALL, 1040, CONTENT_Y + 140, "km vom Fahrzeug übernommen", COL_DIM, AL_CENTER);
+        if (vget(V_ODO, 0)) txt_draw(c, F_SMALL, 1040, CONTENT_Y + 140, TR("km vom Fahrzeug übernommen", "mileage taken from the car"), COL_DIM, AL_CENTER);
     }
 }
 
 static void draw_list(canvas *c) {
     char b[80], l[16], p[16];
     int i, top = g_lsel > 5 ? g_lsel - 5 : 0;
-    if (!g_log.n) { ui_center_msg(c, "Noch keine Einträge", 0, 0, COL_DIM); return; }
+    if (!g_log.n) { ui_center_msg(c, TR("Noch keine Einträge", "No entries yet"), 0, 0, COL_DIM); return; }
     for (i = 0; i < 6 && top + i < g_log.n; i++) {
         int k = top + i;
         const fuel_entry *e = &g_log.e[g_log.n - 1 - k];
@@ -242,28 +242,28 @@ static void draw_list(canvas *c) {
         txt_draw_vc(c, F_BODYB, 56, y, 58, b, COL_TEXT, AL_LEFT);
         fmt_s(b, sizeof b, "%d km", e->odo);
         txt_draw_vc(c, F_BODY, 300, y, 58, b, COL_TEXT, AL_LEFT);
-        fmt_s(b, sizeof b, "%s l  ·  %s EUR/l%s", l, p, e->full ? "  ·  voll" : "");
+        fmt_s(b, sizeof b, "%s l  ·  %s EUR/l%s", l, p, e->full ? TR("  ·  voll", "  ·  full") : "");
         txt_draw_vc(c, F_BODY, c->w - 60, y, 58, b, k == g_lsel ? COL_TEXT : COL_DIM, AL_RIGHT);
     }
     if (g_ask) {
-        static const char *const bt[2] = {"Löschen", "Behalten"};
-        ui_dialog(c, "Eintrag löschen?", "Das kann nicht rückgängig gemacht werden.", bt, 2, g_ask_sel);
+        const char *const bt[2] = {TR("Löschen", "Delete"), TR("Behalten", "Keep")};
+        ui_dialog(c, TR("Eintrag löschen?", "Delete entry?"), TR("Das kann nicht rückgängig gemacht werden.", "This cannot be undone."), bt, 2, g_ask_sel);
     }
 }
 
 static void k_draw(canvas *c) {
     char b[40];
     cv_fill(c, COL_BG);
-    ui_header(c, g_view == V_FORM ? "Fuel Log: Neuer Eintrag" : g_view == V_LIST ? "Fuel Log: Einträge" : "Fuel Log", 0);
+    ui_header(c, g_view == V_FORM ? TR("Fuel Log: Neuer Eintrag", "Fuel Log: new refuel") : g_view == V_LIST ? TR("Fuel Log: Einträge", "Fuel Log: history") : "Fuel Log", 0);
     if (g_view == V_FORM) draw_form(c);
     else if (g_view == V_LIST) draw_list(c);
     else {
         fmt_s(b, sizeof b, "%d", g_log.n);
-        ui_row(c, 30, CONTENT_Y + 10, 560, 76, "Tanken eintragen", 0, g_row == 0, 0);
-        ui_row(c, 30, CONTENT_Y + 96, 560, 76, "Einträge", b, g_row == 1, 0);
+        ui_row(c, 30, CONTENT_Y + 10, 560, 76, TR("Tanken eintragen", "Add refuel"), 0, g_row == 0, 0);
+        ui_row(c, 30, CONTENT_Y + 96, 560, 76, TR("Einträge", "Entries"), b, g_row == 1, 0);
         fmt_s(b, sizeof b, "%d l", g_tank);
-        ui_row(c, 30, CONTENT_Y + 182, 560, 76, "Tankgröße", b, g_row == 2, g_edit);
-        ui_row(c, 30, CONTENT_Y + 268, 560, 76, "Export (CSV auf dem Stick)", 0, g_row == 3, 0);
+        ui_row(c, 30, CONTENT_Y + 182, 560, 76, TR("Tankgröße", "Tank size"), b, g_row == 2, g_edit);
+        ui_row(c, 30, CONTENT_Y + 268, 560, 76, TR("Export (CSV auf dem Stick)", "Export (CSV to the stick)"), 0, g_row == 3, 0);
         draw_stats(c, 620, CONTENT_Y, 640, CONTENT_H);
     }
     if (g_msg) {
@@ -275,4 +275,5 @@ static void k_draw(canvas *c) {
 
 const app_def g_app_tanken = {"tanken", "Fuel Log", TK_VERSION,
     "Tankvorgänge festhalten: Verbrauch, Kosten je 100 km, Durchschnittspreis.",
-    APP_ALPHA, k_open, k_input, 0, k_draw, 0, 0, icon_fuel};
+    APP_ALPHA, k_open, k_input, 0, k_draw, 0, 0, icon_fuel, 0,
+    "Refuels, consumption and cost per 100 km."};

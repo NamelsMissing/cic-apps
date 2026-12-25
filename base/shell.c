@@ -20,6 +20,13 @@ const app_def *app_find(const char *id) {
     return 0;
 }
 
+const char *app_title(const app_def *a) {
+    if (a == &g_manager) return TR("Verwalten", "Manage");
+    return a->name;
+}
+
+const char *app_blurb(const app_def *a) { return g_lang == LANG_EN && a->blurb_en ? a->blurb_en : a->blurb; }
+
 static int gate_blocks(const app_def *a) { return a && (a->flags & APP_PARKED) && !vdata_parked(); }
 
 void shell_init(const app_def *start, u32 now) {
@@ -100,12 +107,12 @@ void shell_draw(canvas *c) {
     if (!g_cur) { cv_fill(c, COL_BG); return; }
     if (gate_blocks(g_cur)) {
         cv_fill(c, COL_BG);
-        ui_header(c, g_cur->name, 0);
+        ui_header(c, app_title(g_cur), 0);
         if (vdata_speed_known()) {
-            ui_center_msg(c, "Nur im Stand", "Das Fahrzeug fährt.", "Drücken: zurück", COL_WARN);
+            ui_center_msg(c, TR("Nur im Stand", "Parked only"), TR("Das Fahrzeug fährt.", "The car is moving."), TR("Drücken: zurück", "Press: back"), COL_WARN);
         } else {
-            static const char *const b[2] = {"Steht - starten", "Zurück"};
-            ui_dialog(c, "Steht das Fahrzeug?", "Tempo unbekannt. Nur bestätigen, wenn das Auto steht.", b, 2, g_gate_sel);
+            const char *const b[2] = {TR("Steht - starten", "Parked - start"), TR("Zurück", "Back")};
+            ui_dialog(c, TR("Steht das Fahrzeug?", "Is the car parked?"), TR("Tempo unbekannt. Nur bestätigen, wenn das Auto steht.", "Speed unknown. Confirm only if the car is parked."), b, 2, g_gate_sel);
         }
         return;
     }

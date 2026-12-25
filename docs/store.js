@@ -124,7 +124,8 @@ async function build(mode) {
     const res = await CicStick.build({
       mode, apps: [...selected], catalog,
       template: await fetchText("stick/copie_scr.tmpl.sh"),
-      readme: await fetchText("stick/README.tmpl.txt"),
+      lang: $("#lang").value,
+      readme: await fetchText($("#lang").value === "de" ? "stick/README.de.tmpl.txt" : "stick/README.tmpl.txt"),
       binaries,
       extra: pics.map((p) => ({ name: "CICAPPS/bilder/" + p.name, data: p.data })),
     });
@@ -139,6 +140,7 @@ async function build(mode) {
       <li>Copy <code>copie_scr.sh</code> and the folder <code>CICAPPS</code> to the root of a FAT32 stick.</li>
       <li>Car parked, CIC fully started: plug the stick into the glovebox USB port.</li>
       <li>Keep the folder <code>CICAPPS/LOG</code> afterwards for troubleshooting.</li></ol>
+      <p>Car language: <b>${$("#lang").value === "de" ? "Deutsch" : "English"}</b></p>
       <p class="note">The stick also contains a README.TXT with these steps.</p>`;
     $("#dl").click();
   } catch (e) {
@@ -159,6 +161,8 @@ async function init() {
   if (!localStorage.getItem("cicstore.sel")) catalog.apps.forEach((a) => { if (a.id !== "doom") selected.add(a.id); });
   showStatus();
   render();
+  $("#lang").value = localStorage.getItem("cicstore.lang") || ((navigator.language || "").startsWith("de") ? "de" : "en");
+  $("#lang").onchange = () => localStorage.setItem("cicstore.lang", $("#lang").value);
   $("#all").onclick = () => { catalog.apps.forEach((a) => selected.add(a.id)); save(); render(); };
   $("#none").onclick = () => { selected.clear(); save(); render(); };
   $("#build").onclick = () => build("apps");

@@ -1,5 +1,6 @@
 /* vdiag.c: UDS-Schicht und Simulation. Alle Fehlercodes der Simulation sind erfunden (keine Fahrzeugdaten). */
 #include "vdiag.h"
+#include "fmt.h"
 #include "vdata.h"
 
 /* Steuergeraete eines F10/F11 (Namen und Adressen wie in BMW-Steuergeraetelisten der Baureihe). */
@@ -14,7 +15,7 @@ const vd_ecu g_vd_ecus[] = {
 const int g_vd_necus = ARRAY_N(g_vd_ecus);
 
 static vd_transport_fn g_tp;
-static const char *g_tpname = "keine";
+static const char *g_tpname; /* 0 = keine Quelle */
 static int g_nrc;
 
 /* ---- Simulation ---- */
@@ -116,23 +117,23 @@ static int sim_tp(int addr, const u8 *req, int n, u8 *resp, int max, u32 timeout
 void vdiag_init(int transport) {
     g_nrc = 0;
     if (transport == VDT_SIM) { vdiag_sim_reset(1); g_tp = sim_tp; g_tpname = "Simulation"; }
-    else { g_tp = 0; g_tpname = "keine"; }
+    else { g_tp = 0; g_tpname = 0; }
 }
 
 void vdiag_set_transport(vd_transport_fn fn, const char *name) { g_tp = fn; g_tpname = name ? name : "?"; }
 int vdiag_available(void) { return g_tp != 0; }
-const char *vdiag_name(void) { return g_tpname; }
+const char *vdiag_name(void) { return g_tpname ? g_tpname : TR("keine", "none"); }
 int vdiag_last_nrc(void) { return g_nrc; }
 
 const char *vdiag_err(int rc) {
     switch (rc) {
     case VD_OK: return "ok";
-    case VD_E_NOTRANSPORT: return "kein Diagnosezugang";
-    case VD_E_TIMEOUT: return "keine Antwort";
-    case VD_E_NEG: return "abgelehnt";
-    case VD_E_FORMAT: return "unerwartete Antwort";
-    case VD_E_MOVING: return "nur im Stand";
-    case VD_E_ARG: return "ungültige Eingabe";
+    case VD_E_NOTRANSPORT: return TR("kein Diagnosezugang", "no diagnostic connection");
+    case VD_E_TIMEOUT: return TR("keine Antwort", "no response");
+    case VD_E_NEG: return TR("abgelehnt", "rejected");
+    case VD_E_FORMAT: return TR("unerwartete Antwort", "unexpected response");
+    case VD_E_MOVING: return TR("nur im Stand", "parked only");
+    case VD_E_ARG: return TR("ungültige Eingabe", "invalid input");
     default: return "?";
     }
 }
@@ -216,23 +217,25 @@ int vd_lmv_set(int on) {
 }
 
 const char *vd_status_text(u8 s) {
-    if (s & 0x01) return "aktiv";
-    if (s & 0x08) return "gespeichert";
-    if (s & 0x04) return "vorläufig";
+    if (s & 0x01) return TR("aktiv", "active");
+    if (s & 0x08) return TR("gespeichert", "stored");
+    if (s & 0x04) return TR("vorläufig", "pending");
     return "-";
 }
 
 const char *vd_dtc_text(int addr, u32 code) {
-    static const struct { int addr; u32 code; const char *text; } k[] = {
-        {0x12, 0x4A1B10, "Beispiel: Ladedruck zu niedrig"}, {0x12, 0x29CF00, "Beispiel: Glühkerze Zylinder 3"},
-        {0x29, 0x480684, "Notlaufregler aktiv oder LMV inaktiv"}, {0x72, 0xA0B200, "Beispiel: Kennzeichenleuchte"},
-        {0x63, 0xE1C400, "Beispiel: MOST-Botschaft fehlt"},
+    static const struct { int addr; u32 code; const char *text, *text_en; } k[] = {
+        {0x12, 0x4A1B10, "Beispiel: Ladedruck zu niedrig", "Example: boost pressure too low"},
+        {0x12, 0x29CF00, "Beispiel: Glühkerze Zylinder 3", "Example: glow plug cylinder 3"},
+        {0x29, 0x480684, "Notlaufregler aktiv oder LMV inaktiv", "Limp-home control active or LMV inactive"},
+        {0x72, 0xA0B200, "Beispiel: Kennzeichenleuchte", "Example: licence plate lamp"},
+        {0x63, 0xE1C400, "Beispiel: MOST-Botschaft fehlt", "Example: MOST message missing"},
     };
     int i;
     /* 0x480684 steht so in der DSC-Beschreibung der F-Reihe (Fehlerort nach xDrive aus) - kein Beispiel */
-    if (addr == VD_ADDR_DSC && code == 0x480684) return k[2].text;
+    if (addr == VD_ADDR_DSC && code == 0x480684) return TR(k[2].text, k[2].text_en);
     if (g_tp != sim_tp) return "";
-    for (i = 0; i < ARRAY_N(k); i++) if (k[i].addr == addr && k[i].code == code) return k[i].text;
+    for (i = 0; i < ARRAY_N(k); i++) if (k[i].addr == addr && k[i].code == code) return TR(k[i].text, k[i].text_en);
     return "";
 }
 

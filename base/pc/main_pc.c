@@ -3,7 +3,7 @@
  *
  *   cicsim [--app ID] [--src sim|none] [--scn parked|city|highway|launch|regen|cold]
  *          [--time "2026-12-25 14:30"] [--data DIR] [--info FILE] [--enable id,id,...]
- *          [--stickman MANIFEST] [--inst INSTALLED.TXT] [--result install.res]   (Auftrag: DATA/install.req)
+ *          [--lang de|en] [--stickman MANIFEST] [--inst INSTALLED.TXT] [--result install.res]   (Auftrag: DATA/install.req)
  *          --out DIR --script "wait 500; turn 2; press; shot name; ..."
  *   cicsim --icon ID SIZE FILE.ppm
  *
@@ -180,6 +180,7 @@ int main(int argc, char **argv) {
         else if (str_eq(o, "--data")) { str_cpy(g_data, v, sizeof g_data); i++; }
         else if (str_eq(o, "--info")) { info = v; i++; }
         else if (str_eq(o, "--enable")) { str_cpy(g_enable, v, sizeof g_enable); i++; }
+        else if (str_eq(o, "--lang")) { int l = lang_parse(v); if (l < 0) { fprintf(stderr, "cicsim: --lang de|en\n"); return 2; } g_lang = l; i++; }
         else if (str_eq(o, "--stickman")) { str_cpy(g_stickman, v, sizeof g_stickman); i++; }
         else if (str_eq(o, "--inst")) { str_cpy(g_instfile, v, sizeof g_instfile); i++; }
         else if (str_eq(o, "--result")) { str_cpy(g_res, v, sizeof g_res); i++; }

@@ -21,6 +21,8 @@
     <li>Unzip it to the root of a <b>FAT32 USB stick</b></li>
     <li>Car parked, CIC started: plug into the <b>glovebox USB</b> port</li>
   </ol>
+  <p class="note">Choose the <b>car language</b> (English or German) next to the <b>Build stick</b> button. It applies to every stick you build
+    and is kept when the apps are installed. To change it later, build a new stick in the other language and run <i>Manage</i> or the start stick.</p>
   <p class="note" id="honest"></p>
   <p class="note warnline">Independent hobby project, not affiliated with BMW. Beta, not yet tested in a car – use at your own risk.
     For CIC Professional (CIC HIGH, 1280×480 screen) only. <a href="#guide">Installation guide</a> ·
@@ -76,20 +78,19 @@
       <li>Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.</li>
       <li>Plug the stick into the glovebox USB port. After a few seconds the CIC Apps menu appears.</li>
       <li><b>Turn</b> the controller to select, <b>press</b> to open, <b>press and hold</b> to go back.
-        The tile <i>Schließen</i> (Close) returns to the BMW menu. The menu also closes after 2 minutes without input.</li>
-      <li>The in-car interface is in German; the important labels are explained here.</li>
+        The tile <b>Close</b> (<i>Schließen</i>) returns to the BMW menu. The menu also closes after 2 minutes without input.</li>
+      <li>The menus use the car language chosen when building the stick. Below, the German labels are given in italics for the German version.</li>
     </ol>
   </details>
   <details>
     <summary>4. Install, update and uninstall apps</summary>
     <ol>
-      <li>Open the tile <i>Verwalten</i> (Manage). Each app shows its state: <i>nicht installiert</i> (not installed),
-        <i>installiert</i> (installed), <i>Update 0.1.0 → 0.2.0</i>, or <i>neuer als Stick</i> (newer than the stick).</li>
-      <li>Press an app to choose <i>Installieren</i> (install), <i>Aktualisieren</i> (update) or <i>Deinstallieren</i> (uninstall),
-        or use <i>Alle installieren / aktualisieren</i> (install / update all).</li>
-      <li>Select <i>Ausführen</i> (Run) and confirm with <i>Ja</i>. The BMW menu is visible for a moment while files are copied,
-        then the result is shown, e.g. “4 erledigt, 0 Fehler” (4 done, 0 errors).</li>
-      <li>From now on the small <b>Start stick</b> is enough. To update, build a new App stick and use <i>Verwalten</i> again – your data is kept.</li>
+      <li>Open the tile <b>Manage</b> (<i>Verwalten</i>). Each app shows its state: <b>not installed</b>, <b>installed</b>, <b>Update 0.1.0 → 0.2.0</b> or <b>newer than stick</b>.</li>
+      <li>Press an app to choose <b>Install</b>, <b>Update</b> or <b>Uninstall</b> (<i>Installieren, Aktualisieren, Deinstallieren</i>),
+        or use <b>Install / update all</b> (<i>Alle installieren / aktualisieren</i>).</li>
+      <li>Select <b>Run</b> (<i>Ausführen</i>) and confirm with <b>Yes</b>. The BMW menu is visible for a moment while files are copied,
+        then the result is shown, e.g. “4 done, 0 errors”.</li>
+      <li>From now on the small <b>Start stick</b> is enough. To update, build a new App stick and use <b>Manage</b> again – your data is kept.</li>
     </ol>
     <p class="note">Apps are installed to <code>/mnt/hbdebug/cicapps</code> on the CIC hard disk only – nothing is written to the flash memory and no BMW
       file is changed. All apps can be installed side by side and next to CarPlay/Android Auto: they share one program and one folder, only one app runs at a time,
@@ -98,7 +99,7 @@
   <details>
     <summary>5. Parked-only functions and missing speed</summary>
     <p>Games, clearing fault codes and switching xDrive off work only while parked. When the speed is unknown, the app asks
-      <i>Steht das Fahrzeug?</i> (Is the car parked?). Choose <i>Steht – starten</i> only if the car really stands still.
+      <b>Is the car parked?</b> (<i>Steht das Fahrzeug?</i>). Choose <b>Parked – start</b> only if the car really stands still.
       The confirmation ends when CIC Apps closes or as soon as a speed above zero is received.</p>
   </details>
   <details>
@@ -116,6 +117,8 @@
 <footer class="dock">
   <span id="count">0 apps selected</span>
   <div class="btns">
+    <label class="langsel" title="Language of the menus in the car">Car language
+      <select id="lang"><option value="en">English</option><option value="de">Deutsch</option></select></label>
     <button id="all" class="ghost">All</button>
     <button id="none" class="ghost">None</button>
     <button id="build" class="primary">Build stick</button>

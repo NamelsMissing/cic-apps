@@ -10,7 +10,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define FB_VERSION "0.1.0"
+#define FB_VERSION "0.1.1"
 #define MAX_TRIPS 60
 enum { FV_MAIN = 0, FV_LIST, FV_DETAIL };
 
@@ -99,7 +99,7 @@ static void export_csv(void) {
     char p[256], a[16], b[16];
     int pos, i;
     if (!g_loaded) load_trips();
-    pos = fmt_s(buf, sizeof buf, "Start;Dauer min;Strecke km;Ø km/h;max km/h;max 1/min;max Kühlmittel °C;Batterie min V;Batterie max V\n");
+    pos = fmt_s(buf, sizeof buf, TR("Start;Dauer min;Strecke km;Ø km/h;max km/h;max 1/min;max Kühlmittel °C;Batterie min V;Batterie max V\n", "Start;Duration min;Distance km;Avg km/h;Max km/h;Max rpm;Max coolant °C;Battery min V;Battery max V\n"));
     for (i = g_ntrips - 1; i >= 0 && pos < (int)sizeof buf - 160; i--) {
         const trip_rec *r = &g_trips[i];
         fmt_fixed(a, sizeof a, r->dist_m / 10, 2);
@@ -110,7 +110,7 @@ static void export_csv(void) {
         pos += fmt_s(buf + pos, (int)sizeof buf - pos, "%s\n", b);
     }
     path_of(p, sizeof p, "fahrten_export.csv");
-    str_cpy(g_msgtxt, file_write_all(p, buf, pos) == 0 ? "Gespeichert: CICAPPS/data/fahrten_export.csv" : "Export fehlgeschlagen (Stick?)", sizeof g_msgtxt);
+    str_cpy(g_msgtxt, file_write_all(p, buf, pos) == 0 ? TR("Gespeichert: CICAPPS/data/fahrten_export.csv", "Saved: CICAPPS/data/fahrten_export.csv") : TR("Export fehlgeschlagen (Stick?)", "Export failed (stick?)"), sizeof g_msgtxt);
     g_msg = 1;
 }
 
@@ -154,13 +154,13 @@ static void detail_rows(canvas *c, const trip_rec *r, int x, int y, int live) {
     char b[48], t[16];
     int i = 0;
 #define ROW(lbl) txt_draw(c, F_BODY, x, y + i * 44, lbl, COL_DIM, AL_LEFT); txt_draw(c, F_BODYB, x + 560, y + i * 44, b, COL_TEXT, AL_RIGHT); i++
-    fmt_fixed(t, sizeof t, r->dist_m / 10, 2); fmt_s(b, sizeof b, "%s km", t); ROW("Strecke");
-    fmt_s(b, sizeof b, "%d:%02d h", r->dur_s / 3600, (r->dur_s / 60) % 60); ROW(live ? "Dauer bisher" : "Dauer");
-    fmt_s(b, sizeof b, "%d / %d km/h", r->vavg / 10, r->vmax / 10); ROW("Ø / max Tempo");
-    fmt_s(b, sizeof b, "%d 1/min", r->rpm_max); ROW("max Drehzahl");
-    fmt_s(b, sizeof b, "%d °C", r->cool_max / 10); ROW("max Kühlmittel");
-    fmt_fixed(t, sizeof t, r->batt_min / 100, 1); fmt_s(b, sizeof b, "%s V", t); ROW("Batterie min");
-    if (r->has_pos) { fmt_s(b, sizeof b, "%d,%06d / %d,%06d", r->lat1 / 1000000, r->lat1 % 1000000, r->lon1 / 1000000, r->lon1 % 1000000); ROW("Position Ende"); }
+    fmt_fixed(t, sizeof t, r->dist_m / 10, 2); fmt_s(b, sizeof b, "%s km", t); ROW(TR("Strecke", "Distance"));
+    fmt_s(b, sizeof b, "%d:%02d h", r->dur_s / 3600, (r->dur_s / 60) % 60); ROW(live ? TR("Dauer bisher", "Duration so far") : TR("Dauer", "Duration"));
+    fmt_s(b, sizeof b, "%d / %d km/h", r->vavg / 10, r->vmax / 10); ROW(TR("Ø / max Tempo", "Ø / max speed"));
+    fmt_s(b, sizeof b, TR("%d 1/min", "%d rpm"), r->rpm_max); ROW(TR("max Drehzahl", "max RPM"));
+    fmt_s(b, sizeof b, "%d °C", r->cool_max / 10); ROW(TR("max Kühlmittel", "max coolant"));
+    fmt_fixed(t, sizeof t, r->batt_min / 100, 1); fmt_s(b, sizeof b, "%s V", t); ROW(TR("Batterie min", "Battery min"));
+    if (r->has_pos) { fmt_s(b, sizeof b, "%d,%06d / %d,%06d", r->lat1 / 1000000, r->lat1 % 1000000, r->lon1 / 1000000, r->lon1 % 1000000); ROW(TR("Position Ende", "End position")); }
 #undef ROW
 }
 
@@ -168,15 +168,15 @@ static void f_draw(canvas *c) {
     char b[80];
     int i;
     cv_fill(c, COL_BG);
-    ui_header(c, g_view == FV_MAIN ? "Trip Log" : "Trip Log: Fahrten", g_rec ? "Aufnahme an" : "Aufnahme aus");
+    ui_header(c, g_view == FV_MAIN ? "Trip Log" : TR("Trip Log: Fahrten", "Trip Log: trips"), g_rec ? TR("Aufnahme an", "Recording on") : TR("Aufnahme aus", "Recording off"));
     if (g_view == FV_DETAIL && g_sel < g_ntrips) {
         const trip_rec *r = &g_trips[g_sel];
-        fmt_s(b, sizeof b, "Fahrt am %02d.%02d.%04d, %02d:%02d", r->d, r->m, r->y, r->hh, r->mm);
+        fmt_s(b, sizeof b, TR("Fahrt am %02d.%02d.%04d, %02d:%02d", "Trip on %02d.%02d.%04d, %02d:%02d"), r->d, r->m, r->y, r->hh, r->mm);
         txt_draw(c, F_TITLE, 40, CONTENT_Y + 4, b, COL_TEXT, AL_LEFT);
         detail_rows(c, r, 60, CONTENT_Y + 64, 0);
     } else if (g_view == FV_LIST) {
         int top = g_sel > 5 ? g_sel - 5 : 0;
-        if (!g_ntrips) ui_center_msg(c, "Noch keine Fahrten", 0, 0, COL_DIM);
+        if (!g_ntrips) ui_center_msg(c, TR("Noch keine Fahrten", "No trips yet"), 0, 0, COL_DIM);
         for (i = 0; i < 6 && top + i < g_ntrips; i++) {
             const trip_rec *r = &g_trips[top + i];
             int y = CONTENT_Y + i * 66;
@@ -188,23 +188,23 @@ static void f_draw(canvas *c) {
         }
     } else {
         fmt_s(b, sizeof b, "%d", g_ntrips);
-        ui_row(c, 30, CONTENT_Y + 10, 520, 76, "Aufzeichnung", g_rec ? "An" : "Aus", g_row == 0, 0);
-        ui_row(c, 30, CONTENT_Y + 96, 520, 76, "Fahrten", b, g_row == 1, 0);
-        ui_row(c, 30, CONTENT_Y + 182, 520, 76, "Export (CSV auf dem Stick)", 0, g_row == 2, 0);
-        txt_draw(c, F_SMALL, 40, CONTENT_Y + 290, "Zeichnet nur auf, solange CIC Apps läuft.", COL_FAINT, AL_LEFT);
+        ui_row(c, 30, CONTENT_Y + 10, 520, 76, TR("Aufzeichnung", "Recording"), g_rec ? TR("An", "On") : TR("Aus", "Off"), g_row == 0, 0);
+        ui_row(c, 30, CONTENT_Y + 96, 520, 76, TR("Fahrten", "Trips"), b, g_row == 1, 0);
+        ui_row(c, 30, CONTENT_Y + 182, 520, 76, TR("Export (CSV auf dem Stick)", "Export (CSV to the stick)"), 0, g_row == 2, 0);
+        txt_draw(c, F_SMALL, 40, CONTENT_Y + 290, TR("Zeichnet nur auf, solange CIC Apps läuft.", "Records only while CIC Apps is running."), COL_FAINT, AL_LEFT);
         ui_panel(c, 580, CONTENT_Y, 680, CONTENT_H);
         if (g_ts.active) {
             trip_rec live = g_ts.cur;
             live.dur_s = (int)((host_ms() - g_ts.t_start) / 1000);
             live.dist_m = (int)(g_ts.acc / 36000u);
             live.vavg = g_ts.moving_ms ? (int)(g_ts.acc / g_ts.moving_ms) : 0;
-            txt_draw(c, F_BODYB, 610, CONTENT_Y + 16, "Aktuelle Fahrt", COL_OK, AL_LEFT);
+            txt_draw(c, F_BODYB, 610, CONTENT_Y + 16, TR("Aktuelle Fahrt", "Current trip"), COL_OK, AL_LEFT);
             detail_rows(c, &live, 610, CONTENT_Y + 60, 1);
         } else if (g_ntrips) {
-            txt_draw(c, F_BODYB, 610, CONTENT_Y + 16, "Letzte Fahrt", COL_DIM, AL_LEFT);
+            txt_draw(c, F_BODYB, 610, CONTENT_Y + 16, TR("Letzte Fahrt", "Last trip"), COL_DIM, AL_LEFT);
             detail_rows(c, &g_trips[0], 610, CONTENT_Y + 60, 0);
         } else {
-            txt_draw(c, F_BODY, 610, CONTENT_Y + 16, g_rec ? "Wartet auf Motorstart ..." : "Aufzeichnung ist aus.", COL_DIM, AL_LEFT);
+            txt_draw(c, F_BODY, 610, CONTENT_Y + 16, g_rec ? TR("Wartet auf Motorstart ...", "Waiting for engine start ...") : TR("Aufzeichnung ist aus.", "Recording is off."), COL_DIM, AL_LEFT);
         }
     }
     if (g_msg) {
@@ -216,4 +216,5 @@ static void f_draw(canvas *c) {
 
 const app_def g_app_fahrten = {"fahrten", "Trip Log", FB_VERSION,
     "Zeichnet Fahrten auf: Strecke, Dauer, Tempo, Temperatur, Batterie.",
-    APP_ALPHA | APP_NEEDS_DATA, f_open, f_input, 0, f_draw, 0, f_bg, icon_trips, f_stop};
+    APP_ALPHA | APP_NEEDS_DATA, f_open, f_input, 0, f_draw, 0, f_bg, icon_trips, f_stop,
+    "Records your trips and exports them."};

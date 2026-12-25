@@ -43,7 +43,7 @@ class Installer(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.d)
 
-    def stick(self, version, mode="apps", apps=(), has=(), binary="v1", doom=False):
+    def stick(self, version, mode="apps", apps=(), has=(), binary="v1", doom=False, lang=None):
         a = self.usb / "CICAPPS"
         for f in ("bin/cicapps", "bin/doom", "MANIFEST.TXT"):
             if (a / f).exists():
@@ -54,7 +54,7 @@ class Installer(unittest.TestCase):
             (a / "bin" / "doom").write_text("#!/bin/sh\necho DOOM \"$@\" >>\"$CA_TEST_LOG\"\nexit 0\n")
             (a / "doom").mkdir(exist_ok=True)
             (a / "doom" / "freedoom1.wad").write_bytes(b"IWAD" + bytes(2000))
-        lines = [f"stick={version}", f"mode={mode}"] + [f"has={i}|{v}" for i, v in has] + [f"app={i}|{v}" for i, v in apps]
+        lines = [f"stick={version}", f"mode={mode}"] + ([f"lang={lang}"] if lang else []) + [f"has={i}|{v}" for i, v in has] + [f"app={i}|{v}" for i, v in apps]
         (a / "MANIFEST.TXT").write_text("\n".join(lines) + "\n")
         script = TEMPLATE.replace("@VERSION@", version).replace("@MODE@", mode)
         (self.d / "copie_scr.sh").write_text(script)
@@ -93,13 +93,13 @@ class Installer(unittest.TestCase):
         self.assertFalse(self.tmp.exists())                     # /tmp aufgeraeumt
         # 2) Update: neuer Kern 0.3.1, fehler neu installiert; installierte Apps bekommen die Kern-Version
         has2 = [("cockpit", "0.1.1"), ("tanken", "0.1.0"), ("fehler", "0.3.0")]
-        self.stick("0.3.1", apps=has2, has=has2, binary="v031")
+        self.stick("0.3.1", apps=has2, has=has2, binary="v031", lang="de")
         out = self.run_script(sh, ["req:core 0.3.1\\ninstall fehler 0.3.0\\n", "res"])
-        self.assertEqual(self.installed(), ["app=cockpit|0.1.1", "app=fehler|0.3.0", "app=tanken|0.1.0", "core=0.3.1"])
+        self.assertEqual(self.installed(), ["app=cockpit|0.1.1", "app=fehler|0.3.0", "app=tanken|0.1.0", "core=0.3.1", "lang=de"])
         self.assertIn("v031", (self.hb / "cicapps" / "bin" / "cicapps").read_text())
         # 3) einzelne App deinstallieren: Eintrag weg, Daten bleiben; ungueltige Auftraege werden abgelehnt
         out = self.run_script(sh, ["req:uninstall tanken\\ninstall ../../x 1.0\\ninstall cockpit 9.9\\nrm -rf /\\n", "res"])
-        self.assertEqual(self.installed(), ["app=cockpit|0.1.1", "app=fehler|0.3.0", "core=0.3.1"])
+        self.assertEqual(self.installed(), ["app=cockpit|0.1.1", "app=fehler|0.3.0", "core=0.3.1", "lang=de"])
         self.assertTrue((self.hb / "cicapps" / "data" / "tanken.csv").exists())
         self.assertIn("ERR install ? ungueltig", out)
         self.assertIn("ERR install cockpit Version nicht auf dem Stick", out)

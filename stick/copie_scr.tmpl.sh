@@ -85,7 +85,7 @@ man_get() {
     echo "$v"
 }
 
-# installiertes Manifest aendern: inst_set core|<id> <ver>  (leere Version = Eintrag entfernen)
+# installiertes Manifest aendern: inst_set core|lang|<id> <wert>  (leer = Eintrag entfernen)
 inst_set() {
     n="$CA/INSTALLED.TXT.new"
     : >"$n" 2>/dev/null || return 1
@@ -93,6 +93,7 @@ inst_set() {
         while IFS= read -r l; do
             case "$l" in
             "core="*) [ "$1" = core ] && continue ;;
+            "lang="*) [ "$1" = lang ] && continue ;;
             "app=$1|"*) continue ;;
             "") continue ;;
             esac
@@ -100,7 +101,7 @@ inst_set() {
         done <"$CA/INSTALLED.TXT"
     fi
     if [ -n "$2" ]; then
-        if [ "$1" = core ]; then echo "core=$2" >>"$n"; else echo "app=$1|$2" >>"$n"; fi
+        case "$1" in core | lang) echo "$1=$2" >>"$n" ;; *) echo "app=$1|$2" >>"$n" ;; esac
     fi
     mv -f "$n" "$CA/INSTALLED.TXT" 2>>"$LOG"
 }
@@ -202,6 +203,9 @@ install_run() {
         esac
     done <"$T/install.req"
     rm -f "$T/install.req"
+    # Sprache des Sticks fuer die installierten Apps merken
+    L=$(man_get "$APP/MANIFEST.TXT" lang)
+    case "$L" in en | de) [ -f "$CA/INSTALLED.TXT" ] && inst_set lang "$L" ;; esac
     flush
 }
 

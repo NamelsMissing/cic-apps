@@ -14,13 +14,12 @@ In the car
 2. Plug the stick into the USB port in the glovebox (not the armrest).
 3. After a few seconds the CIC Apps menu appears on its own layer.
    Turn the controller to select, press to open, press and hold to go back.
-   The tile "Schliessen" (Close) returns to the BMW menu.
+   The tile "Close" returns to the BMW menu.
 
 Install, update, uninstall (app stick)
-- Tile "Verwalten" (Manage): every app shows its version on the stick and on
-  the CIC. Press an app to choose install / update / uninstall, or use
-  "Alle installieren / aktualisieren" (install / update all), then
-  "Ausfuehren" (Run) and confirm. The BMW menu is visible for a moment while
+- Tile "Manage": every app shows its version on the stick and on the CIC.
+  Press an app to choose Install / Update / Uninstall, or use
+  "Install / update all", then "Run" and confirm. The BMW menu is visible for a moment while
   files are copied, then the result is shown.
 - Apps are installed to /mnt/hbdebug/cicapps on the CIC hard disk only.
   Updates keep your data. Afterwards the small start stick is enough.

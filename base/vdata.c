@@ -17,14 +17,24 @@ static int g_dyno_v, g_dyno_on; /* mm/s */
 static u32 g_dyno_t;
 static u32 g_last_t;
 
-static const char *const k_names[V_COUNT] = {
+static const char *const k_names_de[V_COUNT] = {
     "Geschwindigkeit", "Drehzahl", "Kühlmittel", "Öl", "Außen", "Batterie", "Tank", "Reichweite",
     "Kilometerstand", "Gang", "Ladedruck", "Ansaugluft", "Drehmoment", "Leistung", "Last", "Verbrauch",
     "Abgas", "Ruß", "Asche", "Seit Regeneration", "Regeneration", "Vorderachse", "Licht", "Türen",
     "Breite", "Länge", "Längsbeschleunigung", "Querbeschleunigung"};
-static const char *const k_units[V_COUNT] = {
+static const char *const k_names_en[V_COUNT] = {
+    "Speed", "RPM", "Coolant", "Oil", "Outside", "Battery", "Fuel", "Range",
+    "Mileage", "Gear", "Boost", "Intake air", "Torque", "Power", "Load", "Consumption",
+    "Exhaust", "Soot", "Ash", "Since regeneration", "Regeneration", "Front axle", "Lights", "Doors",
+    "Latitude", "Longitude", "Longitudinal accel.", "Lateral accel."};
+#define k_names (g_lang == LANG_EN ? k_names_en : k_names_de)
+static const char *const k_units_de[V_COUNT] = {
     "km/h", "1/min", "°C", "°C", "°C", "V", "l", "km", "km", "", "bar", "°C", "Nm", "kW", "%", "l/100",
     "°C", "g", "g", "km", "", "%", "", "", "°", "°", "g", "g"};
+static const char *const k_units_en[V_COUNT] = {
+    "km/h", "rpm", "°C", "°C", "°C", "V", "l", "km", "km", "", "bar", "°C", "Nm", "kW", "%", "l/100",
+    "°C", "g", "g", "km", "", "%", "", "", "°", "°", "g", "g"};
+#define k_units (g_lang == LANG_EN ? k_units_en : k_units_de)
 /* Anzeige: Rohwert / k_div mit k_dec Nachkommastellen */
 static const signed char k_dec[V_COUNT] = {0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 2, 2};
 static const short k_div[V_COUNT] = {10, 1, 10, 10, 1, 100, 10, 1, 1, 1, 10, 10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 10, 10};
@@ -85,7 +95,7 @@ void vdata_init(int source, int scenario) {
 }
 
 int vdata_source(void) { return g_src; }
-const char *vdata_source_name(void) { return g_src == VSRC_SIM ? "Simulation" : "keine"; }
+const char *vdata_source_name(void) { return g_src == VSRC_SIM ? "Simulation" : TR("keine", "none"); }
 
 int vget(int key, int *out) {
     if (key < 0 || key >= V_COUNT || !g_v[key].ok) return 0;

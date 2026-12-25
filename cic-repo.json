@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
-  "stick_version": "0.3.1",
+  "stick_version": "0.3.2",
   "deploy": "usb-stick",
   "apps": [
     {
       "id": "cockpit",
       "name": "Cockpit",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "speed",
@@ -30,7 +30,7 @@
     {
       "id": "sport",
       "name": "Gauges",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "power",
@@ -52,7 +52,7 @@
     {
       "id": "timer",
       "name": "Drag Timer",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "speed"
@@ -65,7 +65,7 @@
     {
       "id": "schaltblitz",
       "name": "Shift Light",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "rpm",
@@ -79,7 +79,7 @@
     {
       "id": "gkraft",
       "name": "G-Meter",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "acc",
@@ -93,7 +93,7 @@
     {
       "id": "leistung",
       "name": "Dyno",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "alpha",
       "needs": [
         "speed",
@@ -107,7 +107,7 @@
     {
       "id": "ambient",
       "name": "Ambient",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "speed",
@@ -123,7 +123,7 @@
     {
       "id": "miniview",
       "name": "Mini View",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "coolant",
@@ -146,7 +146,7 @@
     {
       "id": "warmlauf",
       "name": "Warm-Up",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "oil",
@@ -160,7 +160,7 @@
     {
       "id": "dpf",
       "name": "DPF Monitor",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "soot",
@@ -177,7 +177,7 @@
     {
       "id": "fehler",
       "name": "Fault Codes",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "stage": "beta",
       "needs": [
         "diag"
@@ -190,7 +190,7 @@
     {
       "id": "service",
       "name": "Service Log",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "odo"
@@ -203,7 +203,7 @@
     {
       "id": "eco",
       "name": "Eco Coach",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "speed",
@@ -218,7 +218,7 @@
     {
       "id": "sysinfo",
       "name": "System Info",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [],
       "parked": false,
@@ -229,7 +229,7 @@
     {
       "id": "daten",
       "name": "Live Data",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [],
       "parked": false,
@@ -240,7 +240,7 @@
     {
       "id": "tanken",
       "name": "Fuel Log",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "alpha",
       "needs": [
         "odo"
@@ -253,7 +253,7 @@
     {
       "id": "fahrten",
       "name": "Trip Log",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "alpha",
       "needs": [
         "speed",
@@ -270,7 +270,7 @@
     {
       "id": "bilder",
       "name": "Photos",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [],
       "parked": false,
@@ -281,7 +281,7 @@
     {
       "id": "snake",
       "name": "Snake",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "speed"
@@ -294,7 +294,7 @@
     {
       "id": "bloecke",
       "name": "Blocks",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "stage": "beta",
       "needs": [
         "speed"
@@ -307,7 +307,7 @@
     {
       "id": "doom",
       "name": "Doom",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "stage": "beta",
       "needs": [
         "speed"
@@ -320,7 +320,7 @@
     {
       "id": "xdrive",
       "name": "xDrive",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "stage": "alpha",
       "needs": [
         "diag",

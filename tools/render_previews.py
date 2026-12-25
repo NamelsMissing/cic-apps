@@ -136,7 +136,7 @@ def main() -> int:
                 if script.startswith("MANRES"):
                     extra += ["--result", str(PDATA / "install_res.txt")]
                 script = script.split(" ", 1)[1]
-            run(["--app", aid, "--scn", scn, "--src", src, "--data", str(data), "--info", str(PDATA / "sysinfo.txt"),
+            run(["--lang", "en", "--app", aid, "--scn", scn, "--src", src, "--data", str(data), "--info", str(PDATA / "sysinfo.txt"),
                  "--out", str(d), "--script", script] + extra)
             to_png(d / f"{name}.ppm", d / f"{name}.png", d / f"{name}_s.jpg")
             entry.append({"file": f"{aid}/{name}.png", "thumb": f"{aid}/{name}_s.jpg", "caption": caption})

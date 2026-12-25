@@ -7,7 +7,7 @@
 #include "ui.h"
 #include "vdata.h"
 
-#define LAUNCHER_VERSION "0.2.0"
+#define LAUNCHER_VERSION "0.3.0"
 #define TILE_W 184
 #define TILE_H 214
 #define TILE_GAP 18
@@ -58,17 +58,17 @@ static void badge_row(canvas *c, int x, int y, const app_def *a) {
     if (a == &g_manager) return;
     if (a->flags & APP_ALPHA) { ui_badge(c, x, y, "Alpha", COL_WARN); x += 86; }
     else { ui_badge(c, x, y, "Beta", COL_ACCENT2); x += 80; }
-    if (a->flags & APP_PARKED) { ui_badge(c, x, y, "Nur im Stand", COL_WARN); x += 150; }
-    if (a->flags & APP_LOCKED) { ui_badge(c, x, y, "Teilweise gesperrt", COL_BAD); x += 210; }
-    if (a->flags & APP_EXPERIMENTAL) { ui_badge(c, x, y, "Experimentell", COL_WARN); x += 170; }
-    if ((a->flags & APP_NEEDS_DATA) && vdata_count_valid() == 0) ui_badge(c, x, y, "Keine Fahrzeugdaten", COL_FAINT);
+    if (a->flags & APP_PARKED) { ui_badge(c, x, y, TR("Nur im Stand", "Parked only"), COL_WARN); x += 150; }
+    if (a->flags & APP_LOCKED) { ui_badge(c, x, y, TR("Teilweise gesperrt", "Partly locked"), COL_BAD); x += 210; }
+    if (a->flags & APP_EXPERIMENTAL) { ui_badge(c, x, y, TR("Experimentell", "Experimental"), COL_WARN); x += 170; }
+    if ((a->flags & APP_NEEDS_DATA) && vdata_count_valid() == 0) ui_badge(c, x, y, TR("Keine Fahrzeugdaten", "No vehicle data"), COL_FAINT);
 }
 
 static void l_draw(canvas *c) {
     int i, visible = (c->w - 40) / (TILE_W + TILE_GAP);
     char extra[40];
     cv_fill(c, COL_BG);
-    fmt_s(extra, sizeof extra, "Daten: %s", vdata_source_name());
+    fmt_s(extra, sizeof extra, TR("Daten: %s", "Data: %s"), vdata_source_name());
     ui_header(c, "CIC Apps", extra);
     if (g_sel < g_first) g_first = g_sel;
     if (g_sel >= g_first + visible) g_first = g_sel - visible + 1;
@@ -79,7 +79,7 @@ static void l_draw(canvas *c) {
         if (sel) cv_rframe(c, x, STRIP_Y, TILE_W, TILE_H, 18, 3, COL_ACCENT2);
         if (a && a->icon) icon_draw(c, a->icon, x + (TILE_W - s) / 2, STRIP_Y + 18, s);
         else if (!a) icon_draw(c, icon_close, x + (TILE_W - s) / 2, STRIP_Y + 18, s);
-        txt_draw_max(c, F_BODYB, x + TILE_W / 2, STRIP_Y + TILE_H - 50, TILE_W - 16, a ? a->name : "Schließen",
+        txt_draw_max(c, F_BODYB, x + TILE_W / 2, STRIP_Y + TILE_H - 50, TILE_W - 16, a ? app_title(a) : TR("Schließen", "Close"),
                      sel ? COL_TEXT : COL_DIM, AL_CENTER);
     }
     if (g_first > 0) cv_tri(c, 12, STRIP_Y + TILE_H / 2, 24, STRIP_Y + TILE_H / 2 - 14, 24, STRIP_Y + TILE_H / 2 + 14, COL_DIM);
@@ -90,22 +90,22 @@ static void l_draw(canvas *c) {
         int y = STRIP_Y + TILE_H + 22;
         cv_rrect(c, 30, y, c->w - 60, CIC_H - y - 16, 16, COL_PANEL);
         if (a) {
-            txt_draw(c, F_TITLE, 56, y + 18, a->name, COL_TEXT, AL_LEFT);
-            txt_draw_max(c, F_BODY, 56, y + 64, c->w - 120, a->blurb, COL_DIM, AL_LEFT);
+            txt_draw(c, F_TITLE, 56, y + 18, app_title(a), COL_TEXT, AL_LEFT);
+            txt_draw_max(c, F_BODY, 56, y + 64, c->w - 120, app_blurb(a), COL_DIM, AL_LEFT);
             badge_row(c, 56, y + 104, a);
         } else {
-            txt_draw(c, F_TITLE, 56, y + 18, "Schließen", COL_TEXT, AL_LEFT);
-            txt_draw(c, F_BODY, 56, y + 64, "Zurück zum BMW-Menü.", COL_DIM, AL_LEFT);
-            ui_badge(c, 56, y + 104, "Menü v" LAUNCHER_VERSION, COL_DIM);
+            txt_draw(c, F_TITLE, 56, y + 18, TR("Schließen", "Close"), COL_TEXT, AL_LEFT);
+            txt_draw(c, F_BODY, 56, y + 64, TR("Zurück zum BMW-Menü.", "Back to the BMW menu."), COL_DIM, AL_LEFT);
+            ui_badge(c, 56, y + 104, TR("Menü v" LAUNCHER_VERSION, "Menu v" LAUNCHER_VERSION), COL_DIM);
         }
     }
     if (g_ask) {
-        static const char *const b[2] = {"Ja", "Nein"};
-        ui_dialog(c, "CIC Apps schließen?", 0, b, 2, g_ask_sel);
+        const char *const b[2] = {TR("Ja", "Yes"), TR("Nein", "No")};
+        ui_dialog(c, TR("CIC Apps schließen?", "Close CIC Apps?"), 0, b, 2, g_ask_sel);
     }
 }
 
 static void l_close(void) {}
 
 const app_def g_launcher = {"launcher", "CIC Apps", LAUNCHER_VERSION, "Startmenü", 0,
-                            l_open, l_input, 0, l_draw, l_close, 0, 0};
+                            l_open, l_input, 0, l_draw, l_close, 0, 0, 0, "Launcher"};
