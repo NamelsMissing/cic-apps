@@ -10,7 +10,7 @@
 | `make test` | logic tests (gcc), tool and web tests (Python, Node), installer flow test, rule check |
 | `make sh4check` | compiles every CIC source with a free SH4 GCC and checks for floating-point code |
 | `make site` | preview pictures and the store page in `docs/` |
-| `python3 -I tools/qnxfree/build_probe.py` | free build of the test program `probe` |
+| `make cic` | free build of the CIC programs `probe` and `cicapps` (`out/qnxfree/`) |
 | `sh tools/freedoom/fetch.sh && sh tools/freedoom/build_pc.sh` | Doom PC preview with the real engine |
 
 The free SH4 compiler is the Debian package `gcc-sh4-linux-gnu`, extracted without root rights
@@ -26,12 +26,12 @@ The official QNX Momentics 6.3.0 SP3 SDK provides all of this, but is not requir
 | compiler | ntosh-gcc 3.3.5 | Debian gcc-sh4-linux-gnu 14 – done |
 | program start, loader | SDK start code | own start code `tools/qnxfree/start.S` – done |
 | libraries for linking | SDK | stub libraries with symbol names only – done |
-| QNX constants and structures | SDK headers | open – to be taken from public QNX sources and the analysis stick |
+| QNX constants and structures | SDK headers | own file `tools/qnxfree/include/qnx63.h`, evidence in [QNX_VALUES.md](QNX_VALUES.md) – done |
 
 ## Status of the CIC programs
 - **Test program `probe`:** built with the free route. Whether it runs on the CIC is checked by the test stick.
-- **App program `cicapps`:** needs the QNX values listed above, then the same free build as `probe`.
-  With the QNX SDK: `QNX_HOST=… QNX_TARGET=… python3 tools/build_cic.py`.
+- **App program `cicapps`:** builds with the free route. Not tested in a car and not on the store page yet.
+  Alternative with the QNX SDK: `QNX_HOST=… QNX_TARGET=… python3 tools/build_cic.py`.
 - **Doom:** like `cicapps`, plus controller input and faster screen output.
 - **Plugin (BMW menu entry):** additionally the HmiMain plugin interface (C++).
 

@@ -2,6 +2,7 @@
 #   make            -> out/pc/cicsim (PC-Vorschau)
 #   make test       -> alle Logik-Tests (gcc) + Python-Tests der Werkzeuge + Regelpruefung
 #   make sh4check   -> jede CIC-Quelldatei mit SH4-gcc uebersetzen (nur Pruefung, kein lauffaehiges QNX-Programm)
+#   make cic        -> CIC-Programme probe und cicapps frei bauen (out/qnxfree)
 #   make previews   -> Vorschaubilder fuer den Store (out/previews)
 #   make site       -> Store-Seite docs/ (GitHub Pages): Katalog, Vorschaubilder, Vorlagen, Programme
 
@@ -59,6 +60,9 @@ test: $(PC)/cicsim $(TEST_BIN)
 sh4check:
 	sh tools/sh4check.sh
 
+cic:
+	python3 -I tools/qnxfree/build_probe.py --cicapps
+
 previews: $(PC)/cicsim
 	python3 -I tools/render_previews.py
 
@@ -70,4 +74,4 @@ store: site
 clean:
 	rm -rf $(OUT)
 
-.PHONY: all test sh4check previews site store clean
+.PHONY: all test sh4check cic previews site store clean
