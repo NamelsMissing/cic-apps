@@ -1,6 +1,7 @@
 /* ambient.c: "Ambiente" - ruhiger dunkler Bildschirm mit grosser Uhr und vier Werten.
  * Drehen: Ansicht wechseln (Uhr / Leiste), Druecken: zurueck. Nur lesen. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "ui.h"
@@ -62,15 +63,7 @@ static void a_draw(canvas *c) {
     }
 }
 
-static void a_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2;
-    cv_disc(c, x + m, y + m, s * 42 / 100, 0x0b1020);
-    cv_disc(c, x + m - s / 10, y + m - s / 12, s * 26 / 100, 0xf2d27a);
-    cv_disc(c, x + m + s / 30, y + m - s / 6, s * 24 / 100, 0x0b1020);
-    cv_disc(c, x + s * 72 / 100, y + s * 30 / 100, s / 40 + 1, 0xffffff);
-    cv_disc(c, x + s * 64 / 100, y + s * 66 / 100, s / 50 + 1, 0xb0c4ff);
-}
 
-const app_def g_app_ambient = {"ambient", "Ambiente", AMB_VERSION,
-                               "Dunkler Bildschirm mit großer Uhr, Tempo, Drehzahl und Temperaturen.",
-                               APP_NEEDS_DATA, a_open, a_input, 0, a_draw, 0, 0, a_icon};
+const app_def g_app_ambient = {"ambient", "Ambient", AMB_VERSION,
+    "Dunkler Bildschirm mit großer Uhr, Tempo, Drehzahl und Temperaturen.",
+    APP_NEEDS_DATA, a_open, a_input, 0, a_draw, 0, 0, icon_ambient};

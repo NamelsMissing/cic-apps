@@ -1,36 +1,20 @@
-# CIC App-Store
+# How the store works
 
-**Öffentlich:** https://namelsmissing.github.io/cic-apps/ (GitHub Pages aus `docs/` auf `main`).
+The store is a static web page (GitHub Pages from `docs/`). It shows the catalog `cic-repo.json` with preview
+pictures and builds the USB stick entirely in the browser – no server, nothing is uploaded.
 
-## Prinzip
-Beim MGU lädt eine Store-App auf dem Gerät Apps aus einem Git-Katalog. Beim CIC geht das nicht (kein Internet für
-eigene Programme, kein App-System). Darum: gleicher Katalog, anderer Transport.
-
-| MGU | CIC (dieses Projekt) |
+| File | Purpose |
 |---|---|
-| Katalog `mgu-repo.json` | Katalog `cic-repo.json` (aus `apps/*/app.ini`) |
-| Store-App auf der MGU installiert | **Webseite** baut im Browser einen **Stick** (ZIP); kein Server, keine Datenübertragung |
-| App läuft installiert | App-Stick installiert auf die Festplatte des CIC (Apps verwalten); Start per Start-Stick, BMW-Menü-Eintrag (Plugin) folgt |
+| `docs/index.html`, `store.js`, `store.css` | the page |
+| `docs/stickbuilder.js` | builds the stick: encodes `copie_scr.sh`, writes manifest, README and checksums, creates the ZIP |
+| `docs/cic-repo.json` | catalog (generated from `apps/*/app.ini`) |
+| `docs/bin/` | CIC programs with SHA-256 checksums (`index.json`); the page verifies them before packing |
+| `docs/stick/` | stick script and README templates |
+| `docs/previews/` | preview pictures rendered by the PC preview |
 
-## Ablauf
-1. Seite öffnen (iPad/iPhone/PC), Apps antippen (Bilder, Beschreibung, Status), auswählen.
-2. **Stick erstellen** → ZIP wird im Browser gebaut (Kodierung von `copie_scr.sh`, Prüfsummen) und geladen.
-3. ZIP in die Wurzel eines FAT32-Sticks entpacken, im Auto (Stand, CIC hochgefahren) ins Handschuhfach-USB.
-4. Startmenü: Drehen = Auswahl, Drücken = Start, lang Drücken = zurück/Ende. Protokolle in `CICAPPS/LOG/`.
+`make site` regenerates catalog, pictures, templates and programs. `python3 -I tools/store_server.py` serves the
+page locally at http://127.0.0.1:8795/.
 
-Weitere Sticks: **Start-Stick** (startet installierte Apps), **Deinstallations-Stick** (entfernt alles),
-**Test-Stick** (läuft ein selbst gebautes Programm? Testbild + Systemliste), **Notfall-Stick** (Bildschirm und
-Drehknopf zurück, Absturzsperre aufheben), **Analyse-Stick** (Test + Kopie des Flash-Inhalts, nur lesen – privat).
-Für den Bilderrahmen lassen sich GIF-Bilder direkt auf der Seite hinzufügen; sie kommen mit in den Stick.
-Details zur Installation: [INSTALLATION.md](INSTALLATION.md).
-
-## Technik
-- `docs/stickbuilder.js`: Kodierung, SHA-256, ZIP – identisch zu `tools/stick_build.py` (geprüft in `make test`).
-- `docs/bin/`: CIC-Programme mit Prüfsummen (`index.json`); die Seite prüft sie vor dem Einpacken.
-- `make site` erneuert Katalog, Vorschaubilder, Vorlagen und Programme in `docs/`.
-- Lokal ansehen: `python3 -I tools/store_server.py` → http://127.0.0.1:8795/
-
-## Sicherheit im Startskript
-Nur `/tmp/cicapps` wird beschrieben, Kopie wird verglichen; Absturzsperre bis zum CIC-Neustart; höchstens
-20 Läufe je Einstecken; Codierung nur lesen; Flash nur lesen (nur Analyse-Stick). Jeder Stick wird geprüft
-(`tools/stick_check.py`): verbotene Befehle/Dateien, Kodierung, SH4-Programme, Prüfsummen.
+Every stick produced by the command-line tools is checked by `tools/stick_check.py` (required files, FAT-safe names,
+no forbidden files or commands, SH4 programs, checksums). A test makes sure the browser builder produces the same
+stick content as the Python builder.

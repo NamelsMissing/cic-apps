@@ -1,6 +1,7 @@
-/* tanken.c: "Tankbuch" - Tankvorgaenge mit Datum, km, Liter, Preis; Verbrauch und Kosten.
+/* tanken.c: "Fuel Log" - Tankvorgaenge mit Datum, km, Liter, Preis; Verbrauch und Kosten.
  * Daten auf dem Stick (CICAPPS/data/tanken.csv). Export als lesbare CSV. Drehen/Druecken, Langdruck: zurueck. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "fuel.h"
@@ -253,7 +254,7 @@ static void draw_list(canvas *c) {
 static void k_draw(canvas *c) {
     char b[40];
     cv_fill(c, COL_BG);
-    ui_header(c, g_view == V_FORM ? "Tankbuch: Neuer Eintrag" : g_view == V_LIST ? "Tankbuch: Einträge" : "Tankbuch", 0);
+    ui_header(c, g_view == V_FORM ? "Fuel Log: Neuer Eintrag" : g_view == V_LIST ? "Fuel Log: Einträge" : "Fuel Log", 0);
     if (g_view == V_FORM) draw_form(c);
     else if (g_view == V_LIST) draw_list(c);
     else {
@@ -267,18 +268,11 @@ static void k_draw(canvas *c) {
     }
     if (g_msg) {
         static const char *const ok[1] = {"OK"};
-        ui_dialog(c, "Tankbuch", g_msgtxt, ok, 1, 0);
+        ui_dialog(c, "Fuel Log", g_msgtxt, ok, 1, 0);
     }
 }
 
-static void k_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s * 22 / 100, y + s * 18 / 100, s * 40 / 100, s * 66 / 100, s / 14, COL_OK);
-    cv_rrect(c, x + s * 28 / 100, y + s * 25 / 100, s * 28 / 100, s * 18 / 100, 4, 0x0f2a18);
-    cv_line(c, x + s * 62 / 100, y + s * 34 / 100, x + s * 74 / 100, y + s * 44 / 100, s / 22 + 1, COL_OK);
-    cv_line(c, x + s * 74 / 100, y + s * 44 / 100, x + s * 74 / 100, y + s * 70 / 100, s / 22 + 1, COL_OK);
-    cv_rect(c, x + s * 16 / 100, y + s * 82 / 100, s * 52 / 100, s / 16, COL_OK);
-}
 
-const app_def g_app_tanken = {"tanken", "Tankbuch", TK_VERSION,
-                              "Tankvorgänge festhalten: Verbrauch, Kosten je 100 km, Durchschnittspreis.",
-                              APP_ALPHA, k_open, k_input, 0, k_draw, 0, 0, k_icon};
+const app_def g_app_tanken = {"tanken", "Fuel Log", TK_VERSION,
+    "Tankvorgänge festhalten: Verbrauch, Kosten je 100 km, Durchschnittspreis.",
+    APP_ALPHA, k_open, k_input, 0, k_draw, 0, 0, icon_fuel};

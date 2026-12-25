@@ -1,6 +1,7 @@
-/* warmlauf.c: "Warmlauf" - Oel- und Kuehlmitteltemperatur nach dem Start, Verlauf, Prognose bis betriebswarm
+/* warmlauf.c: "Warm-Up" - Oel- und Kuehlmitteltemperatur nach dem Start, Verlauf, Prognose bis betriebswarm
  * und Drehzahlempfehlung. Nur lesen. Druecken: zurueck. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "imath.h"
@@ -75,7 +76,7 @@ static void w_draw(canvas *c) {
     u32 rc;
     cv_fill(c, COL_BG);
     fmt_s(b, sizeof b, "seit %u:%02u", run / 60, run % 60);
-    ui_header(c, "Warmlauf", b);
+    ui_header(c, "Warm-Up", b);
     ui_panel(c, 20, CONTENT_Y, 660, CONTENT_H);
     temp_bar(c, CONTENT_Y + 24, "Motoröl", V_OIL, OIL_T);
     temp_bar(c, CONTENT_Y + 124, "Kühlmittel", V_COOLANT, COOL_T);
@@ -92,12 +93,7 @@ static void w_draw(canvas *c) {
     graph(c, 700, CONTENT_Y, 560, CONTENT_H);
 }
 
-static void w_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s * 42 / 100, y + s / 10, s * 16 / 100, s * 60 / 100, s / 12, 0xdfe6ee);
-    cv_disc(c, x + s / 2, y + s * 74 / 100, s * 16 / 100, COL_WARN);
-    cv_rect(c, x + s * 47 / 100, y + s * 36 / 100, s * 6 / 100, s * 36 / 100, COL_WARN);
-}
 
-const app_def g_app_warmlauf = {"warmlauf", "Warmlauf", WL_VERSION,
-                                "Öl- und Kühlmitteltemperatur nach dem Start, Prognose bis betriebswarm, Drehzahltipp.",
-                                APP_NEEDS_DATA, w_open, w_input, w_tick, w_draw, 0, 0, w_icon};
+const app_def g_app_warmlauf = {"warmlauf", "Warm-Up", WL_VERSION,
+    "Öl- und Kühlmitteltemperatur nach dem Start, Prognose bis betriebswarm, Drehzahltipp.",
+    APP_NEEDS_DATA, w_open, w_input, w_tick, w_draw, 0, 0, icon_warmup};

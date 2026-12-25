@@ -8,6 +8,7 @@
  * Rueckfrage. Ausschalten nur im Stand; Einschalten (Serienzustand) geht immer.
  * Am E91 fielen im Passivzustand ABS/DSC aus - ob das beim F11 auch so ist: unbekannt (erst im Stand pruefen). */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "imath.h"
@@ -147,13 +148,7 @@ static void x_draw(canvas *c) {
     }
 }
 
-static void x_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s * 36 / 100, y + s / 10, s * 28 / 100, s * 8 / 10, s / 10, 0x3b4756);
-    cv_rrect(c, x + s * 18 / 100, y + s * 22 / 100, s * 64 / 100, s / 12, 4, COL_ACCENT2);
-    cv_rrect(c, x + s * 18 / 100, y + s * 70 / 100, s * 64 / 100, s / 12, 4, COL_SPORT);
-    cv_rect(c, x + s * 48 / 100, y + s * 26 / 100, s / 25 + 1, s * 46 / 100, 0x8a96a3);
-}
 
 const app_def g_app_xdrive = {"xdrive", "xDrive", XD_VERSION,
-                              "Prüft, ob xDrive verbaut ist, und schaltet auf Hinterradantrieb (bis Zündung aus).",
-                              APP_ALPHA | APP_NEEDS_DATA, x_open, x_input, x_tick, x_draw, 0, 0, x_icon};
+    "Prüft, ob xDrive verbaut ist, und schaltet auf Hinterradantrieb (bis Zündung aus).",
+    APP_ALPHA | APP_NEEDS_DATA, x_open, x_input, x_tick, x_draw, 0, 0, icon_xdrive};

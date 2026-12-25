@@ -1,4 +1,4 @@
 # launcher
 
-Startmenü auf dem Stick (Weg A): Kacheln der Apps aus `CICAPPS/MANIFEST.TXT`, Drehen = Auswahl,
-Drücken = Start, lang Drücken oder Kachel „Schließen“ = Bildschirm zurück an HmiMain. Version im Code (`LAUNCHER_VERSION`).
+`launcher.c`: the start menu with one tile per app (from the stick manifest and the installed apps).
+`manager.c`: *Verwalten* (Manage) – install, update and uninstall apps.

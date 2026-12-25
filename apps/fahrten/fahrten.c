@@ -1,7 +1,8 @@
-/* fahrten.c: "Fahrtenbuch" - zeichnet Fahrten auf (Strecke, Dauer, Tempo, Drehzahl, Temperatur,
+/* fahrten.c: "Trip Log" - zeichnet Fahrten auf (Strecke, Dauer, Tempo, Drehzahl, Temperatur,
  * Batterie, Position wenn vorhanden). Laeuft als Hintergrunddienst, solange CIC Apps laeuft
  * (Weg A: nur mit gestecktem Stick und offenem Menue; kein Autostart). Daten auf dem Stick. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -167,7 +168,7 @@ static void f_draw(canvas *c) {
     char b[80];
     int i;
     cv_fill(c, COL_BG);
-    ui_header(c, g_view == FV_MAIN ? "Fahrtenbuch" : "Fahrtenbuch: Fahrten", g_rec ? "Aufnahme an" : "Aufnahme aus");
+    ui_header(c, g_view == FV_MAIN ? "Trip Log" : "Trip Log: Fahrten", g_rec ? "Aufnahme an" : "Aufnahme aus");
     if (g_view == FV_DETAIL && g_sel < g_ntrips) {
         const trip_rec *r = &g_trips[g_sel];
         fmt_s(b, sizeof b, "Fahrt am %02d.%02d.%04d, %02d:%02d", r->d, r->m, r->y, r->hh, r->mm);
@@ -208,18 +209,11 @@ static void f_draw(canvas *c) {
     }
     if (g_msg) {
         static const char *const ok[1] = {"OK"};
-        ui_dialog(c, "Fahrtenbuch", g_msgtxt, ok, 1, 0);
+        ui_dialog(c, "Trip Log", g_msgtxt, ok, 1, 0);
     }
 }
 
-static void f_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s * 20 / 100, y + s * 12 / 100, s * 60 / 100, s * 76 / 100, s / 14, 0xdfe6ee);
-    cv_rect(c, x + s * 30 / 100, y + s * 30 / 100, s * 40 / 100, s / 22 + 1, 0x5b6673);
-    cv_rect(c, x + s * 30 / 100, y + s * 44 / 100, s * 40 / 100, s / 22 + 1, 0x5b6673);
-    cv_rect(c, x + s * 30 / 100, y + s * 58 / 100, s * 26 / 100, s / 22 + 1, 0x5b6673);
-    cv_disc(c, x + s * 68 / 100, y + s * 72 / 100, s / 9, COL_BAD);
-}
 
-const app_def g_app_fahrten = {"fahrten", "Fahrtenbuch", FB_VERSION,
-                               "Zeichnet Fahrten auf: Strecke, Dauer, Tempo, Temperatur, Batterie.",
-                               APP_ALPHA | APP_NEEDS_DATA, f_open, f_input, 0, f_draw, 0, f_bg, f_icon, f_stop};
+const app_def g_app_fahrten = {"fahrten", "Trip Log", FB_VERSION,
+    "Zeichnet Fahrten auf: Strecke, Dauer, Tempo, Temperatur, Batterie.",
+    APP_ALPHA | APP_NEEDS_DATA, f_open, f_input, 0, f_draw, 0, f_bg, icon_trips, f_stop};

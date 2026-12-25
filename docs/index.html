@@ -1,64 +1,124 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Eigene Apps für das BMW CIC (CIC HIGH): Apps auswählen, Stick erstellen, im Auto starten.">
-<title>CIC App-Store – Stick-Ersteller</title>
+<meta name="description" content="Custom apps for the BMW CIC head unit: pick apps, build a USB stick in your browser, install them in the car.">
+<title>CIC Apps – app store and USB stick builder</title>
 <link rel="stylesheet" href="store.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="bar"></span><h1>CIC App-Store</h1></div>
+  <div class="brand"><span class="bar"></span><h1>CIC Apps</h1></div>
   <div id="status" class="chips"></div>
 </header>
 
 <section class="how">
   <ol>
-    <li><b>Apps wählen</b></li>
-    <li><b>Stick erstellen</b> – das ZIP entsteht hier im Browser</li>
-    <li>Im Auto: <b>Apps verwalten</b> → installieren, aktualisieren, deinstallieren</li>
-    <li>ZIP in die Wurzel eines <b>FAT32-Sticks</b> entpacken</li>
-    <li>Auto im Stand, CIC hochgefahren: Stick ins <b>Handschuhfach-USB</b></li>
+    <li><b>Pick apps</b> below</li>
+    <li><b>Build stick</b> – the ZIP is created in your browser</li>
+    <li>Unzip it to the root of a <b>FAT32 USB stick</b></li>
+    <li>Car parked, CIC started: plug into the <b>glovebox USB</b> port</li>
   </ol>
   <p class="note" id="honest"></p>
-  <p class="note warnline">Unabhängiges Hobbyprojekt, keine Verbindung zu BMW. Beta, im Auto noch nicht getestet – Nutzung auf eigene Gefahr.
-    Nur für CIC HIGH (Professional, 1280×480). <a href="https://github.com/NamelsMissing/cic-apps">Quelltext auf GitHub</a></p>
+  <p class="note warnline">Independent hobby project, not affiliated with BMW. Beta, not yet tested in a car – use at your own risk.
+    For CIC Professional (CIC HIGH, 1280×480 screen) only. <a href="#guide">Installation guide</a> ·
+    <a href="https://github.com/NamelsMissing/cic-apps">Source code on GitHub</a></p>
 </section>
 
 <main id="grid" class="grid" aria-live="polite"></main>
 
 <section class="how dev" id="picsec">
-  <b>Bilder für den Bilderrahmen</b> <span class="note">(GIF, auch animiert, bis 8 MB je Bild – kommen mit auf den Stick)</span>
-  <div class="btns"><label class="ghost filebtn">Bilder hinzufügen<input id="pics" type="file" accept=".gif,image/gif" multiple hidden></label>
-    <button id="picclear" class="ghost">Bilder entfernen</button><span id="picinfo" class="note"></span></div>
+  <b>Pictures for Photos</b> <span class="note">GIF, also animated, up to 8 MB each. They are added to the stick when the Photos app is selected.</span>
+  <div class="btns"><label class="ghost filebtn">Add pictures<input id="pics" type="file" accept=".gif,image/gif" multiple hidden></label>
+    <button id="picclear" class="ghost">Remove pictures</button><span id="picinfo" class="note"></span></div>
 </section>
 
-<section class="how dev">
+<section class="how dev" id="sticks">
+  <h2>More sticks</h2>
+  <div class="sticklist">
+    <div><button id="start" class="ghost">Start stick</button>
+      <p>Starts the apps installed on the CIC. Tiny – contains no program. Use it after installing.</p></div>
+    <div><button id="uninst" class="ghost">Uninstall stick</button>
+      <p>Removes CIC Apps with all its data (fuel log, trips, settings) from the CIC. Nothing else is touched.</p></div>
+    <div><button id="sos" class="ghost">Emergency stick</button>
+      <p>Gives the screen and the controller back to the BMW menu and clears the crash lock. Keep one ready.</p></div>
+    <div><button id="probe" class="ghost">Test stick</button>
+      <p>Shows a 15-second test image to check that your CIC runs self-built programs, and writes a system report to the stick. Start here.</p></div>
+    <div><button id="analyse" class="ghost">Analysis stick</button>
+      <p>Like the test stick, plus a read-only copy of the CIC flash for development. The copy contains private vehicle data – do not share it.</p></div>
+  </div>
+</section>
+
+<section class="how guide" id="guide">
+  <h2>Installation guide</h2>
+  <details open>
+    <summary>1. What you need</summary>
+    <ul>
+      <li>A BMW with <b>CIC Professional</b> (CIC HIGH, 8.8″ screen, 1280×480). Not for CCC, NBT, NBT EVO or the small CIC.</li>
+      <li>A USB stick, 4–32 GB, formatted as <b>FAT32</b> with an <b>MBR</b> partition table.</li>
+      <li>The USB port in the <b>glovebox</b>. The armrest port does not start scripts.</li>
+    </ul>
+  </details>
   <details>
-    <summary>Weitere Sticks</summary>
-    <p><b>Start-Stick</b>: startet die auf dem CIC installierten Apps (klein, ohne Programm).<br>
-      <b>Deinstallations-Stick</b>: entfernt CIC Apps samt Daten vom CIC (nur den eigenen Ordner).<br>
-      <b>Test-Stick</b>: prüft, ob selbst gebaute Programme auf deinem CIC laufen (15 s Testbild, Systemliste ins Protokoll).<br>
-      <b>Notfall-Stick</b>: gibt Bildschirm und Drehknopf an das BMW-Menü zurück und hebt die Absturzsperre auf.<br>
-      <b>Analyse-Stick</b>: wie Test-Stick, dazu eine Kopie des CIC-Flash-Inhalts auf den Stick (nur lesen; enthält private Fahrzeugdaten – nicht teilen).</p>
-    <div class="btns">
-      <button id="start" class="ghost">Start-Stick</button>
-      <button id="uninst" class="ghost">Deinstallations-Stick</button>
-      <button id="probe" class="ghost">Test-Stick</button>
-      <button id="sos" class="ghost">Notfall-Stick</button>
-      <button id="analyse" class="ghost">Analyse-Stick</button>
-    </div>
+    <summary>2. Build and prepare the stick</summary>
+    <ol>
+      <li>Select apps (tap the check mark, or tap a card for pictures and details). Then tap <b>Build stick</b>.</li>
+      <li>Open the ZIP and extract it. iPhone/iPad: Files app → tap the ZIP. Windows: right-click → Extract All. Mac: double-click.</li>
+      <li>Copy the extracted content to the <b>root</b> of the stick: <code>copie_scr.sh</code> and the folder <code>CICAPPS</code> must be at the top level.</li>
+      <li>Eject the stick safely.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>3. Start it in the car</summary>
+    <ol>
+      <li>Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.</li>
+      <li>Plug the stick into the glovebox USB port. After a few seconds the CIC Apps menu appears.</li>
+      <li><b>Turn</b> the controller to select, <b>press</b> to open, <b>press and hold</b> to go back.
+        The tile <i>Schließen</i> (Close) returns to the BMW menu. The menu also closes after 2 minutes without input.</li>
+      <li>The in-car interface is in German; the important labels are explained here.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>4. Install, update and uninstall apps</summary>
+    <ol>
+      <li>Open the tile <i>Verwalten</i> (Manage). Each app shows its state: <i>nicht installiert</i> (not installed),
+        <i>installiert</i> (installed), <i>Update 0.1.0 → 0.2.0</i>, or <i>neuer als Stick</i> (newer than the stick).</li>
+      <li>Press an app to choose <i>Installieren</i> (install), <i>Aktualisieren</i> (update) or <i>Deinstallieren</i> (uninstall),
+        or use <i>Alle installieren / aktualisieren</i> (install / update all).</li>
+      <li>Select <i>Ausführen</i> (Run) and confirm with <i>Ja</i>. The BMW menu is visible for a moment while files are copied,
+        then the result is shown, e.g. “4 erledigt, 0 Fehler” (4 done, 0 errors).</li>
+      <li>From now on the small <b>Start stick</b> is enough. To update, build a new App stick and use <i>Verwalten</i> again – your data is kept.</li>
+    </ol>
+    <p class="note">Apps are installed to <code>/mnt/hbdebug/cicapps</code> on the CIC hard disk only – nothing is written to the flash memory and no BMW
+      file is changed. All apps can be installed side by side and next to CarPlay/Android Auto: they share one program and one folder, only one app runs at a time,
+      and every app keeps its own data files. Starting without a stick (an entry in the BMW menu) is planned.</p>
+  </details>
+  <details>
+    <summary>5. Parked-only functions and missing speed</summary>
+    <p>Games, clearing fault codes and switching xDrive off work only while parked. When the speed is unknown, the app asks
+      <i>Steht das Fahrzeug?</i> (Is the car parked?). Choose <i>Steht – starten</i> only if the car really stands still.
+      The confirmation ends when CIC Apps closes or as soon as a speed above zero is received.</p>
+  </details>
+  <details>
+    <summary>6. If something goes wrong</summary>
+    <ul>
+      <li><b>Nothing happens:</b> the stick was plugged in before the CIC had started, wrong USB port, not FAT32/MBR, or the files are not in the root folder.</li>
+      <li><b>Screen stuck on CIC Apps:</b> pull the stick, then plug in the <b>Emergency stick</b>. As a last resort restart the CIC by holding the radio
+        on/off button for about 30 seconds.</li>
+      <li><b>No menu after a crash:</b> a crash lock prevents restart loops until the CIC restarts – the Emergency stick clears it.</li>
+      <li><b>Log files</b> are written to <code>CICAPPS/LOG</code> on the stick.</li>
+    </ul>
   </details>
 </section>
 
 <footer class="dock">
-  <span id="count">0 Apps gewählt</span>
+  <span id="count">0 apps selected</span>
   <div class="btns">
-    <button id="all" class="ghost">Alle</button>
-    <button id="none" class="ghost">Keine</button>
-    <button id="build" class="primary">Stick erstellen</button>
+    <button id="all" class="ghost">All</button>
+    <button id="none" class="ghost">None</button>
+    <button id="build" class="primary">Build stick</button>
   </div>
 </footer>
 
@@ -66,7 +126,7 @@
   <div class="dhead">
     <img id="dicon" alt="">
     <div><h2 id="dname"></h2><div id="dbadges" class="badges"></div></div>
-    <button class="close" id="dclose" aria-label="Schließen">✕</button>
+    <button class="close" id="dclose" aria-label="Close">✕</button>
   </div>
   <div class="gallery" id="dgallery"></div>
   <p id="ddesc"></p>
@@ -77,7 +137,7 @@
 <dialog id="result">
   <h2 id="rtitle"></h2>
   <div id="rbody"></div>
-  <div class="dfoot"><button id="rclose" class="ghost">Schließen</button></div>
+  <div class="dfoot"><button id="rclose" class="ghost">Close</button></div>
 </dialog>
 
 <script src="stickbuilder.js"></script>

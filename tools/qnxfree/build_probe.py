@@ -3,7 +3,7 @@
 
 Erzeugt ein QNX-6.3-SH4-Programm OHNE QNX-SDK: eigener Startcode (start.S), Ersatzbibliotheken nur zum
 Linken (stubs.txt), Lader /usr/lib/ldqnx.so.2, SysV-Hash, Ladeadresse 0x08040000 (wie QNX-Programme).
-Ob es auf dem CIC laeuft, ist VERMUTUNG bis zum Auto-Test (docs/AUTO_CHECKLISTE.md, Test 1).
+Ob es auf dem CIC laeuft, ist VERMUTUNG bis zum Auto-Test (docs/TESTING.md, Test 1).
 
   python3 tools/qnxfree/build_probe.py [--tc TOOLCHAIN_ROOT] [--out DIR]
 """

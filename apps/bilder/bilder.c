@@ -1,7 +1,8 @@
-/* bilder.c: "Bilderrahmen" - zeigt GIF-Bilder vom Stick (CICAPPS/bilder) bildschirmfuellend.
+/* bilder.c: "Photos" - zeigt GIF-Bilder vom Stick (CICAPPS/bilder) bildschirmfuellend.
  * Animationen laufen nur im Stand (sonst erstes Bild). Drehen: naechstes/voriges Bild, Druecken: Pause,
  * Langdruck: zurueck. Bilder kommen per Store-Seite auf den Stick ("Bilder hinzufügen"). */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "gif.h"
@@ -81,12 +82,12 @@ static void b_draw(canvas *c) {
     char b[96];
     cv_fill(c, 0x000000);
     if (!g_n) {
-        ui_header(c, "Bilderrahmen", 0);
+        ui_header(c, "Photos", 0);
         ui_center_msg(c, "Keine Bilder", "GIF-Dateien in CICAPPS/bilder auf dem Stick legen -", "am einfachsten über die Store-Seite.", COL_DIM);
         return;
     }
     if (g_err || !g_canvas) {
-        ui_header(c, "Bilderrahmen", g_names[g_cur]);
+        ui_header(c, "Photos", g_names[g_cur]);
         ui_center_msg(c, "Bild nicht lesbar", "Nur GIF bis 1280 x 1024 und 8 MB.", 0, COL_WARN);
         return;
     }
@@ -115,14 +116,7 @@ static void b_draw(canvas *c) {
     }
 }
 
-static void b_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s / 10, y + s / 5, s * 8 / 10, s * 6 / 10, s / 14, 0xdfe6ee);
-    cv_rect(c, x + s * 15 / 100, y + s * 26 / 100, s * 70 / 100, s * 48 / 100, 0x2a5ea8);
-    cv_tri(c, x + s * 18 / 100, y + s * 72 / 100, x + s * 42 / 100, y + s * 42 / 100, x + s * 62 / 100, y + s * 72 / 100, 0x3f8f4e);
-    cv_tri(c, x + s * 45 / 100, y + s * 72 / 100, x + s * 65 / 100, y + s * 50 / 100, x + s * 83 / 100, y + s * 72 / 100, 0x2f6f3e);
-    cv_disc(c, x + s * 70 / 100, y + s * 37 / 100, s / 14, 0xf2d27a);
-}
 
-const app_def g_app_bilder = {"bilder", "Bilderrahmen", BR_VERSION,
-                              "Zeigt eigene GIF-Bilder vom Stick bildschirmfüllend - Animationen nur im Stand.",
-                              0, b_open, b_input, b_tick, b_draw, b_close, 0, b_icon};
+const app_def g_app_bilder = {"bilder", "Photos", BR_VERSION,
+    "Zeigt eigene GIF-Bilder vom Stick bildschirmfüllend - Animationen nur im Stand.",
+    0, b_open, b_input, b_tick, b_draw, b_close, 0, icon_photos};

@@ -1,7 +1,8 @@
-/* daten.c: "Datenquelle" - zeigt, welche Fahrzeugwerte gerade ankommen (Gegenstueck zum
+/* daten.c: "Live Data" - zeigt, welche Fahrzeugwerte gerade ankommen (Gegenstueck zum
  * "Live Data Reader"). Hilft beim Auto-Test: sofort sichtbar, was die Quelle liefert. Nur lesen.
  * Drehen: Seite, Druecken: zurueck. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "ui.h"
@@ -26,7 +27,7 @@ static void q_draw(canvas *c) {
     int i, n = vdata_count_valid(), pages = (V_COUNT + PER_PAGE - 1) / PER_PAGE;
     cv_fill(c, COL_BG);
     fmt_s(pg, sizeof pg, "%d/%d", g_page + 1, pages + 0);
-    ui_header(c, "Datenquelle", pg);
+    ui_header(c, "Live Data", pg);
     ui_panel(c, 20, CONTENT_Y, 360, CONTENT_H);
     txt_draw(c, F_BODY, 44, CONTENT_Y + 20, "Quelle", COL_DIM, AL_LEFT);
     txt_draw(c, F_TITLE, 44, CONTENT_Y + 54, vdata_source_name(), COL_TEXT, AL_LEFT);
@@ -53,14 +54,7 @@ static void q_draw(canvas *c) {
     }
 }
 
-static void q_icon(canvas *c, int x, int y, int s) {
-    int i;
-    for (i = 0; i < 4; i++) {
-        int h = s * (20 + i * 16) / 100;
-        cv_rrect(c, x + s * 16 / 100 + i * s * 18 / 100, y + s * 80 / 100 - h, s * 12 / 100, h, 4, i == 3 ? COL_OK : COL_ACCENT2);
-    }
-}
 
-const app_def g_app_daten = {"daten", "Datenquelle", DQ_VERSION,
-                             "Zeigt, welche Fahrzeugwerte ankommen - wichtig für den Test im Auto.",
-                             0, q_open, q_input, 0, q_draw, 0, 0, q_icon};
+const app_def g_app_daten = {"daten", "Live Data", DQ_VERSION,
+    "Zeigt, welche Fahrzeugwerte ankommen - wichtig für den Test im Auto.",
+    0, q_open, q_input, 0, q_draw, 0, 0, icon_livedata};

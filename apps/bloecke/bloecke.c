@@ -1,7 +1,8 @@
-/* bloecke.c: "Blöcke" - fallende Steine fuer den Drehknopf. NUR IM STAND.
+/* bloecke.c: "Blocks" - fallende Steine fuer den Drehknopf. NUR IM STAND.
  * Drehen: links/rechts, Druecken: drehen, Kippen nach unten: fallen lassen, Kippen nach oben: drehen,
  * Langdruck: zurueck (Spiel pausiert). Rekord auf dem Stick bzw. CIC. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -91,7 +92,7 @@ static void k_draw(canvas *c) {
             bk_cell(&g_b, g_b.piece, g_b.rot, i, &cx, &cy);
             if (g_b.y + cy >= 0) cell(c, fx + (g_b.x + cx) * CELL, fy + (g_b.y + cy) * CELL, k_col[g_b.piece + 1]);
         }
-    txt_draw(c, F_TITLE, 120, 30, "Blöcke", COL_TEXT, AL_LEFT);
+    txt_draw(c, F_TITLE, 120, 30, "Blocks", COL_TEXT, AL_LEFT);
     txt_draw(c, F_BODY, 120, 110, "Punkte", COL_DIM, AL_LEFT);
     fmt_s(b, sizeof b, "%d", g_b.score);
     txt_draw(c, F_LARGE, 120, 140, b, COL_TEXT, AL_LEFT);
@@ -119,18 +120,7 @@ static void k_draw(canvas *c) {
     }
 }
 
-static void k_icon(canvas *c, int x, int y, int s) {
-    int q = s / 5;
-    cv_rrect(c, x + q, y + q, q - 2, q - 2, 3, k_col[3]);
-    cv_rrect(c, x + 2 * q, y + q, q - 2, q - 2, 3, k_col[3]);
-    cv_rrect(c, x + 3 * q, y + q, q - 2, q - 2, 3, k_col[3]);
-    cv_rrect(c, x + 2 * q, y + 2 * q, q - 2, q - 2, 3, k_col[3]);
-    cv_rrect(c, x + q, y + 3 * q, q - 2, q - 2, 3, k_col[1]);
-    cv_rrect(c, x + 2 * q, y + 3 * q, q - 2, q - 2, 3, k_col[1]);
-    cv_rrect(c, x + 3 * q, y + 3 * q, q - 2, q - 2, 3, k_col[1]);
-    cv_rrect(c, x + 4 * q - 2, y + 3 * q, q - 2, q - 2, 3, k_col[1]);
-}
 
-const app_def g_app_bloecke = {"bloecke", "Blöcke", BK_VERSION,
-                               "Fallende Steine mit dem Drehknopf: Reihen füllen, Rekord jagen - nur im Stand.",
-                               APP_PARKED, k_open, k_input, k_tick, k_draw, 0, 0, k_icon};
+const app_def g_app_bloecke = {"bloecke", "Blocks", BK_VERSION,
+    "Fallende Steine mit dem Drehknopf: Reihen füllen, Rekord jagen - nur im Stand.",
+    APP_PARKED, k_open, k_input, k_tick, k_draw, 0, 0, icon_blocks};

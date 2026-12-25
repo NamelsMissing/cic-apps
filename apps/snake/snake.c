@@ -1,6 +1,7 @@
-/* snake.c: "Warnschlange" - Spiel fuer den Drehknopf, NUR IM STAND (Shell sperrt sonst).
+/* snake.c: "Snake" - Spiel fuer den Drehknopf, NUR IM STAND (Shell sperrt sonst).
  * Drehen: lenken (relativ), Kippen: Richtung, Druecken: Start/Pause, Langdruck: zurueck. Rekord auf dem Stick. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -88,7 +89,7 @@ static void n_draw(canvas *c) {
     cv_fill(c, 0x0b0f0c);
     /* Kopfzeile: Punkte und Rekord */
     cv_rect(c, 0, 0, c->w, OY, COL_PANEL);
-    txt_draw_vc(c, F_TITLE, 24, 0, OY, "Warnschlange", COL_TEXT, AL_LEFT);
+    txt_draw_vc(c, F_TITLE, 24, 0, OY, "Snake", COL_TEXT, AL_LEFT);
     fmt_s(b, sizeof b, "Punkte %d", g_g.score);
     txt_draw_vc(c, F_BODYB, 760, 0, OY, b, COL_TEXT, AL_RIGHT);
     fmt_s(b, sizeof b, "Rekord %d", g_best);
@@ -136,14 +137,7 @@ static void n_draw(canvas *c) {
     }
 }
 
-static void n_icon(canvas *c, int x, int y, int s) {
-    int k = s / 6, i;
-    for (i = 0; i < 3; i++) cv_rrect(c, x + s / 10 + i * (k + 4), y + s / 2, k, k, 4, 0x8a96a3);
-    cv_rrect(c, x + s / 10 + 3 * (k + 4), y + s / 2 - 2, k + 10, k + 4, 6, COL_ACCENT2);
-    cv_disc(c, x + s * 3 / 4, y + s / 4, s / 9, COL_OK);
-    cv_tri(c, x + s / 4, y + s / 8, x + s / 8, y + s / 3, x + s * 3 / 8, y + s / 3, COL_WARN);
-}
 
-const app_def g_app_snake = {"snake", "Warnschlange", SN_VERSION,
-                             "Touring mit Anhängern: Marken sammeln, Warnleuchten und Öl meiden.",
-                             APP_PARKED, n_open, n_input, n_tick, n_draw, n_close, 0, n_icon};
+const app_def g_app_snake = {"snake", "Snake", SN_VERSION,
+    "Touring mit Anhängern: Marken sammeln, Warnleuchten und Öl meiden.",
+    APP_PARKED, n_open, n_input, n_tick, n_draw, n_close, 0, icon_snake};

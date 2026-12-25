@@ -1,7 +1,8 @@
-/* sysinfo.c: "Systeminfo" - CIC-Software, Codierung (nur gelesen), Speicher, CarPlay/Plugin-Eignung.
+/* sysinfo.c: "System Info" - CIC-Software, Codierung (nur gelesen), Speicher, CarPlay/Plugin-Eignung.
  * Werte sammelt das Stick-Skript vor dem Start (codingtool "get", uname, ls) in sysinfo.txt.
  * Nichts einstellbar. Drehen: Seite, Druecken: zurueck. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "ui.h"
@@ -46,7 +47,7 @@ static const char *val(const char *key) {
 }
 
 static void s_draw(canvas *c) {
-    static const char *const titles[3] = {"Systeminfo: CIC", "Systeminfo: Codierung", "Systeminfo: Stick"};
+    static const char *const titles[3] = {"System Info: CIC", "System Info: Codierung", "System Info: Stick"};
     const si_row *rows = g_page == 0 ? k_p1 : g_page == 1 ? k_p2 : k_p3;
     char pg[8];
     int i;
@@ -63,13 +64,7 @@ static void s_draw(canvas *c) {
     if (g_page == 1) txt_draw(c, F_SMALL, 640, CIC_H - 30, "Nur gelesen (codingtool get). Es wird nichts codiert.", COL_FAINT, AL_CENTER);
 }
 
-static void s_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2;
-    cv_disc(c, x + m, y + m, s * 40 / 100, COL_ACCENT);
-    cv_rrect(c, x + m - s / 18, y + s * 40 / 100, s / 9, s * 36 / 100, s / 20, 0xffffff);
-    cv_disc(c, x + m, y + s * 28 / 100, s / 14, 0xffffff);
-}
 
-const app_def g_app_sysinfo = {"sysinfo", "Systeminfo", SI_VERSION,
-                               "CIC-Software, Codierung (nur gelesen) und ob Plugins möglich sind.",
-                               0, s_open, s_input, 0, s_draw, 0, 0, s_icon};
+const app_def g_app_sysinfo = {"sysinfo", "System Info", SI_VERSION,
+    "CIC-Software, Codierung (nur gelesen) und ob Plugins möglich sind.",
+    0, s_open, s_input, 0, s_draw, 0, 0, icon_sysinfo};

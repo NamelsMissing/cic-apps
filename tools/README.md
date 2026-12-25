@@ -1,7 +1,6 @@
 # tools
 
-Python 3 (nur Standardbibliothek, Vorschau zusätzlich Pillow), ohne Fremdcode.
-`catalog.py` (cic-repo.json), `stick_build.py`/`stick_check.py`, `cicenc.py` (Kodierung copie_scr.sh),
-`render_previews.py`/`build_store.py`/`store_server.py` (Store), `build_cic.py` (QNX-SDK-Bau),
-`qnxfree/` (freier QNX-Bau), `freedoom/` (Engine holen, PC-Vorschau), `gen_font.py`/`gen_tables.py`,
-`check_rules.py`, `sh4check.sh`.
+Python 3 (standard library; previews also use Pillow): `catalog.py` (cic-repo.json), `stick_build.py` /
+`stick_check.py`, `cicenc.py` (stick script encoding), `render_previews.py` / `build_store.py` / `store_server.py`
+(store page), `build_cic.py` (QNX SDK build), `qnxfree/` (free QNX build), `freedoom/` (Doom engine and PC preview),
+`gen_font.py` / `gen_tables.py`, `check_rules.py`, `sh4check.sh`.

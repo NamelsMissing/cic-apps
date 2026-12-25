@@ -1,8 +1,9 @@
-/* fehler.c: "Fehlerspeicher" - Fehler aller Steuergeraete lesen und loeschen: einzelner Fehler,
+/* fehler.c: "Fault Codes" - Fehler aller Steuergeraete lesen und loeschen: einzelner Fehler,
  * ein Steuergeraet oder alle. Loeschen nur im Stand, mit Rueckfrage; vorher wird die Liste als CSV auf den
  * Stick gesichert, danach neu gelesen. Diagnose ueber base/vdiag (UDS $19 / $14).
  * Drehen: waehlen, Druecken: oeffnen/loeschen, Langdruck: zurueck. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -200,7 +201,7 @@ static void draw_detail(canvas *c) {
 static void f_draw(canvas *c) {
     char b[96];
     cv_fill(c, COL_BG);
-    ui_header(c, "Fehlerspeicher", vdiag_available() ? vdiag_name() : 0);
+    ui_header(c, "Fault Codes", vdiag_available() ? vdiag_name() : 0);
     if (g_state == S_NODIAG) {
         ui_center_msg(c, "Kein Diagnosezugang", "Der Weg vom CIC zu den anderen Steuergeräten", "ist noch nicht belegt (Auto-Test nötig).", COL_WARN);
         return;
@@ -228,13 +229,7 @@ static void f_draw(canvas *c) {
     }
 }
 
-static void f_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2;
-    cv_tri(c, x + m, y + s / 8, x + s / 10, y + s * 85 / 100, x + s * 9 / 10, y + s * 85 / 100, COL_WARN);
-    cv_rrect(c, x + m - s / 26, y + s * 36 / 100, s / 13, s * 28 / 100, s / 30, 0x101418);
-    cv_disc(c, x + m, y + s * 74 / 100, s / 22, 0x101418);
-}
 
-const app_def g_app_fehler = {"fehler", "Fehlerspeicher", FE_VERSION,
-                              "Fehler aller Steuergeräte lesen und löschen: einzeln, je Steuergerät oder alle.",
-                              0, f_open, f_input, f_tick, f_draw, 0, 0, f_icon};
+const app_def g_app_fehler = {"fehler", "Fault Codes", FE_VERSION,
+    "Fehler aller Steuergeräte lesen und löschen: einzeln, je Steuergerät oder alle.",
+    0, f_open, f_input, f_tick, f_draw, 0, 0, icon_faults};

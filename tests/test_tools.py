@@ -184,7 +184,7 @@ class WebBuilder(unittest.TestCase):
         stick_build.build(self.bin, py, ["all"], probe=True)
         zj, zp = zipfile.ZipFile(out), zipfile.ZipFile(py)
         self.assertEqual(zj.read("copie_scr.sh"), zp.read("copie_scr.sh"))
-        self.assertEqual(zj.read("CICAPPS/LIESMICH.TXT"), zp.read("CICAPPS/LIESMICH.TXT"))
+        self.assertEqual(zj.read("CICAPPS/README.TXT"), zp.read("CICAPPS/README.TXT"))
         self.assertEqual(zj.read("CICAPPS/bin/probe"), zp.read("CICAPPS/bin/probe"))
         self.assertEqual(sorted(zj.namelist()), sorted(zp.namelist()))
         r, out = self.run_js("apps", self.bin, "cockpit,fehler")

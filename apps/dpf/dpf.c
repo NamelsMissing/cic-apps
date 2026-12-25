@@ -2,6 +2,7 @@
  * laufende Regeneration. Nur lesen, startet keine Regeneration. Grenzwerte motorabhaengig -> einstellbar.
  * Drehen: Seite (Anzeige / Grenzwerte), Druecken: zurueck bzw. Grenzwert aendern. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -130,14 +131,7 @@ static void d_draw(canvas *c) {
     }
 }
 
-static void d_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s / 8, y + s * 3 / 10, s * 3 / 4, s * 4 / 10, s / 8, 0x5c6670);
-    cv_rrect(c, x + s / 8 + 4, y + s * 3 / 10 + 4, s * 45 / 100, s * 4 / 10 - 8, s / 10, 0x2b3138);
-    cv_disc(c, x + s * 30 / 100, y + s * 22 / 100, s / 16, 0x8a96a3);
-    cv_disc(c, x + s * 42 / 100, y + s * 14 / 100, s / 20, 0x6a7683);
-    cv_disc(c, x + s * 76 / 100, y + s * 80 / 100, s / 22, 0x8a96a3);
-}
 
-const app_def g_app_dpf = {"dpf", "DPF", DPF_VERSION,
-                           "Partikelfilter: Ruß, Asche, Abgastemperatur und Regeneration (Diesel).",
-                           APP_NEEDS_DATA, d_open, d_input, d_tick, d_draw, 0, 0, d_icon};
+const app_def g_app_dpf = {"dpf", "DPF Monitor", DPF_VERSION,
+    "Partikelfilter: Ruß, Asche, Abgastemperatur und Regeneration (Diesel).",
+    APP_NEEDS_DATA, d_open, d_input, d_tick, d_draw, 0, 0, icon_dpf};

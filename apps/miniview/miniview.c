@@ -1,8 +1,9 @@
-/* miniview.c: "Mini-Anzeige" - ein oder zwei Werte. Ziel: neben der BMW-Uhr in den normalen Menues.
+/* miniview.c: "Mini View" - ein oder zwei Werte. Ziel: neben der BMW-Uhr in den normalen Menues.
  * Das braucht eine kleine Ebene neben HmiMain (host_overlay); auf dem CIC ist das noch nicht belegt
  * (EXPERIMENTELL). Bis dahin: Vorschau und Vollbild-Ansicht der zwei Werte.
  * Zeilen: Wert 1, Wert 2, Bei der Uhr zeigen, Vollbild. Drehen/Druecken, Langdruck: zurueck. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -87,7 +88,7 @@ static void m_draw(canvas *c) {
         }
         return;
     }
-    ui_header(c, "Mini-Anzeige", 0);
+    ui_header(c, "Mini View", 0);
     /* Vorschau: nachempfundene Statuszeile mit Uhr */
     cv_rrect(c, 20, CONTENT_Y, c->w - 40, 70, 12, 0x0e1a2a);
     txt_draw_vc(c, F_SMALL, 40, CONTENT_Y, 70, "Vorschau", COL_FAINT, AL_LEFT);
@@ -111,13 +112,7 @@ static void m_draw(canvas *c) {
     }
 }
 
-static void m_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s / 10, y + s * 3 / 10, s * 8 / 10, s * 4 / 10, s / 10, 0x0e1a2a);
-    cv_rrect(c, x + s * 16 / 100, y + s * 42 / 100, s * 26 / 100, s / 6, 4, COL_ACCENT2);
-    cv_rrect(c, x + s * 46 / 100, y + s * 42 / 100, s * 18 / 100, s / 6, 4, COL_ACCENT2);
-    cv_rrect(c, x + s * 68 / 100, y + s * 42 / 100, s * 16 / 100, s / 6, 4, 0xdfe6ee);
-}
 
-const app_def g_app_miniview = {"miniview", "Mini-Anzeige", MV_VERSION,
-                                "Ein oder zwei Werte gross - Ziel: neben der Uhr im BMW-Menü (experimentell).",
-                                APP_NEEDS_DATA | APP_EXPERIMENTAL, m_open, m_input, 0, m_draw, 0, 0, m_icon};
+const app_def g_app_miniview = {"miniview", "Mini View", MV_VERSION,
+    "Ein oder zwei Werte gross - Ziel: neben der Uhr im BMW-Menü (experimentell).",
+    APP_NEEDS_DATA | APP_EXPERIMENTAL, m_open, m_input, 0, m_draw, 0, 0, icon_miniview};

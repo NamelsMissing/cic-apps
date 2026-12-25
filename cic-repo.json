@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
-  "stick_version": "0.3.0",
-  "deploy": "usb-stick-weg-a",
+  "stick_version": "0.3.1",
+  "deploy": "usb-stick",
   "apps": [
     {
       "id": "cockpit",
@@ -24,11 +24,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Fahrdaten auf dem ganzen Bildschirm in vier Seiten: Standard (Tempo, Drehzahl, Gang, Temperaturen, Batterie, Tank, Reichweite, Auto von oben mit Licht und Türen), Sport (Rundinstrumente), Fahrt (Strecke, Dauer, Durchschnitt seit Start) und xDrive (Momentverteilung). Nur lesen."
+      "summary": "Speed, RPM, temperatures, fuel and trip on one screen.",
+      "desc": "Four pages: Standard (speed, RPM, gear, coolant and oil temperature, battery, fuel, range and the car seen from above with lights and doors), Sport (round gauges), Trip (distance, time and average speed since start) and xDrive (front/rear torque split). Turn the controller to switch pages."
     },
     {
       "id": "sport",
-      "name": "Sportanzeigen",
+      "name": "Gauges",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -45,11 +46,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Leistung und Drehmoment als große Rundinstrumente mit Spitzenwert, darunter Ladedruck, Ansaugluft, Temperaturen, Last und Abgas. Seite 2: Drehzahl, Gang und Ladedruck groß. Skalenenden einstellbar. Nur lesen."
+      "summary": "Power and torque dials with boost and temperatures.",
+      "desc": "Two large dials for power and torque with peak values, plus boost pressure, intake air, coolant, oil, engine load and exhaust temperature. Page 2 shows RPM, gear and boost in large digits. The dial ranges are adjustable."
     },
     {
       "id": "timer",
-      "name": "Beschleunigung",
+      "name": "Drag Timer",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -57,11 +59,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Misst gleichzeitig 0-50, 0-100, 0-150, 0-200, 80-120, 100-200, 1/8 und 1/4 Meile (mit Endtempo) und den Bremsweg 100-0. Zeitpunkte werden zwischen den Messwerten interpoliert. Bestzeiten und Verlauf liegen auf dem Stick. Nur wo erlaubt und sicher."
+      "summary": "0–100 km/h, roll-on, quarter mile and braking distance.",
+      "desc": "Measures 0–50, 0–100, 0–150 and 0–200 km/h, 80–120 and 100–200 km/h, 1/8 and 1/4 mile with trap speed, and braking from 100 km/h – all in one run. Best times and a history are saved. Use only where it is legal and safe."
     },
     {
       "id": "schaltblitz",
-      "name": "Schaltblitz",
+      "name": "Shift Light",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -70,11 +73,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Zeigt die Drehzahl als Lichtleiste über die ganze Breite; ab der eingestellten Schaltdrehzahl blinkt die Leiste blau, dazu Gang und Drehzahl groß. Schaltdrehzahl und Beginn der Leiste einstellbar. Idee aus „redline“ (idrive7-apps). Nur lesen."
+      "summary": "RPM light bar that flashes at your shift point.",
+      "desc": "A full-width light bar fills up with engine speed and flashes blue at the shift point. Gear and RPM are shown in large digits. Shift point and bar start are adjustable."
     },
     {
       "id": "gkraft",
-      "name": "G-Kraft",
+      "name": "G-Meter",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -83,11 +87,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Längs- und Querbeschleunigung als Punkt im Kreis (Ringe bei 0,5 und 1 g) mit Spur der letzten Sekunden, Gesamtwert und Höchstwerten für Beschleunigen, Bremsen, links und rechts. Längs notfalls aus der Tempo-Änderung. Idee aus „gforce“ (idrive7-apps)."
+      "summary": "Longitudinal and lateral g-forces with peak values.",
+      "desc": "Shows acceleration as a dot in a circle (rings at 0.5 g and 1 g) with a short trail, the combined value and peaks for accelerating, braking, left and right. Press the controller to reset the peaks."
     },
     {
       "id": "leistung",
-      "name": "Leistungsmessung",
+      "name": "Dyno",
       "version": "0.1.0",
       "stage": "alpha",
       "needs": [
@@ -96,11 +101,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Schätzt Leistung und Drehmoment wie ein Rollenprüfstand aus Beschleunigung, Tempo, Masse sowie Luft- und Rollwiderstand und zeichnet die Kurve über der Drehzahl. Ergebnis am Rad und geschätzt; Masse einstellbar. Nur wo erlaubt und sicher. Idee aus „dyno“ (idrive7-apps)."
+      "summary": "Estimates power and torque and draws the curve.",
+      "desc": "Estimates wheel power and torque from acceleration, speed, vehicle mass, air and rolling resistance – like a chassis dyno – and draws both curves over RPM. Run it in 3rd or 4th gear at full throttle from about 1,500 rpm. Vehicle mass is adjustable. Results are estimates. Use only where it is legal and safe."
     },
     {
       "id": "ambient",
-      "name": "Ambiente",
+      "name": "Ambient",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -111,11 +117,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Ruhiger, dunkler Bildschirm mit großer Uhr und Datum, darunter Tempo, Drehzahl, Kühlmittel und Außentemperatur. Drehen wechselt auf eine schmale Leiste. Leichter Versatz gegen Einbrennen."
+      "summary": "Calm dark screen with a large clock.",
+      "desc": "Large clock and date with speed, RPM, coolant and outside temperature below. Turn the controller for a slim top bar instead. The layout shifts slightly every minute to protect the screen."
     },
     {
       "id": "miniview",
-      "name": "Mini-Anzeige",
+      "name": "Mini View",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -133,11 +140,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Ein oder zwei frei wählbare Werte groß als Vollbild. Ziel ist die Anzeige neben der Uhr in den BMW-Menüs - das braucht eine kleine Ebene neben HmiMain und ist im Weg A noch nicht möglich (experimentell)."
+      "summary": "One or two values of your choice, shown large.",
+      "desc": "Pick one or two values (temperatures, boost, speed, RPM, power, torque, range, fuel, battery) and show them full screen. Showing them next to the clock in the BMW menus is experimental and not available yet."
     },
     {
       "id": "warmlauf",
-      "name": "Warmlauf",
+      "name": "Warm-Up",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -146,11 +154,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Öl- und Kühlmitteltemperatur nach dem Start mit Zielmarken, Verlauf der letzten Stunde, Prognose bis betriebswarm und Drehzahlempfehlung (kalt unter 2500, fast warm unter 3500 1/min). Idee aus „warmup“ (idrive7-apps)."
+      "summary": "Oil and coolant temperature after a cold start.",
+      "desc": "Oil and coolant temperature with target marks, a chart of the last hour, an estimate of when the engine is warm and an RPM recommendation: below 2,500 rpm when cold, below 3,500 rpm when almost warm."
     },
     {
       "id": "dpf",
-      "name": "DPF",
+      "name": "DPF Monitor",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -162,11 +171,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Für Diesel: Rußbeladung, Asche, Abgastemperatur, Kilometer seit der letzten Regeneration und ob gerade regeneriert wird. Grenzwerte für die Balken einstellbar. Nur lesen, startet keine Regeneration."
+      "summary": "Diesel particulate filter: soot, ash and regeneration.",
+      "desc": "For diesel cars: soot load, ash, exhaust temperature, distance since the last regeneration and whether a regeneration is running. The bar limits are adjustable. Read-only – it never starts a regeneration."
     },
     {
       "id": "fehler",
-      "name": "Fehlerspeicher",
+      "name": "Fault Codes",
       "version": "0.2.1",
       "stage": "beta",
       "needs": [
@@ -174,11 +184,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Liest die Fehler aller Steuergeräte und löscht sie: einen einzelnen Fehler, alle eines Steuergeräts oder alle auf einmal. Löschen nur im Stand und mit Rückfrage; die Liste wird vorher als CSV auf dem Stick gesichert und danach neu gelesen. Diagnose über UDS ($19 lesen, $14 löschen). Braucht einen Diagnoseweg vom CIC zu den Steuergeräten – der ist noch nicht belegt."
+      "summary": "Read and clear fault codes: one, per module or all.",
+      "desc": "Lists all control modules with stored faults and shows code and status. Clear a single fault, all faults of one module or everything at once – only while parked and after a confirmation. The list is saved to the USB stick first and read again afterwards. Needs a diagnostic connection from the CIC to the other modules, which is not available yet."
     },
     {
       "id": "service",
-      "name": "Service",
+      "name": "Service Log",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -186,11 +197,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Eigenes Serviceheft: Motoröl, Bremsflüssigkeit, Bremsen vorn/hinten, Filter, Kerzen und HU/AU mit Intervallen nach Monaten und Kilometern. Zeigt farbig, was bald oder überfällig ist; „Heute erledigt“ trägt Datum und Kilometerstand ein. Funktioniert ohne Fahrzeugdaten. Idee aus „service“ (idrive7-apps)."
+      "summary": "Your own service book with due dates.",
+      "desc": "Tracks engine oil, brake fluid, front and rear brakes, filters, spark plugs and inspection with intervals in months and kilometres. Shows what is due soon or overdue; “Done today” records date and mileage. Works without vehicle data."
     },
     {
       "id": "eco",
-      "name": "Eco-Trainer",
+      "name": "Eco Coach",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -200,31 +212,34 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Bewertet die Fahrweise seit dem Start in drei Bereichen (Beschleunigen, Bremsen, Schaltdrehzahl) von 0 bis 100 und gibt einen Tipp zum schwächsten Bereich. Idee aus „Eco Coach“ (mgu-apps)."
+      "summary": "Scores your driving style and gives a tip.",
+      "desc": "Rates acceleration, braking and shift points since the start from 0 to 100 and gives a tip for the weakest area. Press the controller to start over."
     },
     {
       "id": "sysinfo",
-      "name": "Systeminfo",
+      "name": "System Info",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [],
       "parked": false,
       "external": false,
-      "desc": "Zeigt CIC-Software, Betriebssystem, freien Speicher, die Codierung REMOTE_HMI (nur gelesen mit codingtool get), ob CarPlay bzw. Android Auto von bmw-cic-mmi installiert ist und ob Plugins (Weg B) möglich sind."
+      "summary": "CIC software, coding and CarPlay status.",
+      "desc": "Shows the CIC software and operating system, free memory, the REMOTE_HMI coding (read-only) and whether CarPlay or Android Auto (bmw-cic-mmi) is installed."
     },
     {
       "id": "daten",
-      "name": "Datenquelle",
+      "name": "Live Data",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [],
       "parked": false,
       "external": false,
-      "desc": "Zeigt, welche Fahrzeugwerte gerade ankommen, mit Wert und Status. Gegenstück zum Live-Datenleser und wichtig beim Test im Auto: sofort sichtbar, was eine Datenquelle liefert."
+      "summary": "Shows which vehicle values are coming in.",
+      "desc": "Lists every vehicle value with its current reading and status – useful to see at a glance what is available in your car."
     },
     {
       "id": "tanken",
-      "name": "Tankbuch",
+      "name": "Fuel Log",
       "version": "0.1.0",
       "stage": "alpha",
       "needs": [
@@ -232,11 +247,12 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Tankvorgänge mit Datum, Kilometerstand, Litern, Preis und Volltank eintragen - alles mit dem Drehknopf. Zeigt Verbrauch (zwischen Volltankungen), Kosten je 100 km und Durchschnittspreis. Daten und CSV-Export auf dem Stick. Funktioniert auch ohne Fahrzeugdaten."
+      "summary": "Refuels, consumption and cost per 100 km.",
+      "desc": "Enter date, mileage, litres, price and full tank with the controller. Shows consumption between full refuels, cost per 100 km and average price. CSV export to the USB stick. Works without vehicle data."
     },
     {
       "id": "fahrten",
-      "name": "Fahrtenbuch",
+      "name": "Trip Log",
       "version": "0.1.0",
       "stage": "alpha",
       "needs": [
@@ -248,21 +264,23 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Zeichnet Fahrten auf: Start, Dauer, Strecke, Durchschnitts- und Höchsttempo, Drehzahl, Kühlmittel, Batterie und Position (wenn vorhanden). Liste, Details und CSV-Export auf dem Stick. Im Weg A nur, solange CIC Apps läuft (kein Autostart)."
+      "summary": "Records your trips and exports them.",
+      "desc": "Records each trip: start, duration, distance, average and top speed, RPM, coolant, battery voltage and position if available. List, details and CSV export. Records while CIC Apps is running."
     },
     {
       "id": "bilder",
-      "name": "Bilderrahmen",
+      "name": "Photos",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [],
       "parked": false,
       "external": false,
-      "desc": "Zeigt eigene GIF-Bilder (auch animiert) bildschirmfüllend. Bilder kommen über die Store-Seite („Bilder hinzufügen“) in CICAPPS/bilder auf den Stick. Drehen blättert, Drücken pausiert. Animationen nur im Stand. Idee aus „GIF Home“ (mgu-apps)."
+      "summary": "Your own pictures, full screen – also animated.",
+      "desc": "Shows your own GIF pictures full screen, including animated ones. Add them on this page with “Add pictures” – they are copied to the stick. Turn to browse, press to pause. Animations play only while parked."
     },
     {
       "id": "snake",
-      "name": "Warnschlange",
+      "name": "Snake",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -270,11 +288,12 @@
       ],
       "parked": true,
       "external": false,
-      "desc": "Ein Touring zieht Anhänger: grüne Marken sammeln, Warnleuchten und den Rand meiden, Öl lässt kurz rutschen. Drehen lenkt, Drücken pausiert, Rekord auf dem Stick. Nur im Stand - ohne Geschwindigkeit gesperrt."
+      "summary": "Classic snake with trailers and warning lights.",
+      "desc": "Pull trailers, collect green marks, avoid warning lights and the edge – oil makes you slide. Turn to steer, press to pause. The high score is saved. Parked only."
     },
     {
       "id": "bloecke",
-      "name": "Blöcke",
+      "name": "Blocks",
       "version": "0.1.0",
       "stage": "beta",
       "needs": [
@@ -282,7 +301,8 @@
       ],
       "parked": true,
       "external": false,
-      "desc": "Fallende Steine mit dem Drehknopf: Drehen schiebt, Drücken dreht, Kippen nach unten lässt fallen. Volle Reihen verschwinden, Stufen werden schneller, Rekord wird gespeichert. Nur im Stand. Idee aus „GameSnacks/GameStation“ (mgu-apps)."
+      "summary": "Falling blocks on the controller.",
+      "desc": "Turn to move, press to rotate, tilt down to drop. Full rows disappear and every level gets faster. The high score is saved. Parked only."
     },
     {
       "id": "doom",
@@ -294,7 +314,8 @@
       ],
       "parked": true,
       "external": true,
-      "desc": "Doom mit dem Drehknopf auf der freien Engine doomgeneric (GPL-2.0). Liegt eine eigene DOOM.WAD, DOOM2.WAD oder die freie Shareware DOOM1.WAD auf dem Stick, wird sie benutzt, sonst die freien Freedoom-Daten (BSD). Eigenes Programm, startet nach dem Menü. Nur im Stand. Fürs Auto noch nicht gebaut (siehe docs/INSTALLATION.md)."
+      "summary": "The classic shooter on the controller.",
+      "desc": "Doom on the open-source doomgeneric engine with the free Freedoom game data. Starts after the menu as a separate program. Parked only. Not available for the car yet."
     },
     {
       "id": "xdrive",
@@ -307,7 +328,8 @@
       ],
       "parked": false,
       "external": false,
-      "desc": "Prüft, ob xDrive verbaut ist (DSC kennt die Funktion LMV), und schaltet auf Hinterradantrieb und zurück. Gilt bis Zündung aus, danach automatisch wieder Allrad. Ausschalten nur im Stand mit Vorprüfung und Rückfrage, Einschalten immer. Weg wie bei der G-Reihe: DSC-Funktion LMV_FUNKTION (0xDBE1), belegt in den F-Reihe-Diagnosedateien. Am E91 fielen im Passivzustand ABS/DSC aus – beim F11 ungeprüft. Braucht den Diagnoseweg vom CIC."
+      "summary": "Detects xDrive and switches to rear-wheel drive.",
+      "desc": "Checks whether xDrive is fitted and switches the front axle drive off and back on. It stays off until the ignition is switched off, then all-wheel drive returns automatically. Switching off works only while parked, after a check and a confirmation. For snow and closed areas only – stability control may be limited. Needs a diagnostic connection from the CIC, which is not available yet."
     }
   ]
 }

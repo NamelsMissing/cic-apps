@@ -1,8 +1,8 @@
 # base
 
-Gemeinsame Basis (einfaches C, gcc-3.3.5-tauglich, kein Gleitkomma):
-`gfx` (Formen mit Kantenglättung), `font` (DejaVu gerastert), `ui` (Kopfzeile, Kacheln, Rundinstrumente, Listen,
-Dialoge, Zahleneingabe), `input` (Drehknopf → Ereignisse, Langdruck), `vdata` (Fahrzeugdaten, Simulation),
-`shell` (offene App, Stand-Sperre, Leerlauf-Ende), `fileio`/`log`/`fmt`.
-`pc/` = PC-Vorschau `cicsim`. `cic/` = CIC: `main_cic.c`, `screen_cic.c` (eigene Ebene), `knob_core.c`
-(Drehknopf aus HmiMain nur lesen), `probe.c` (Machbarkeitstest).
+Shared code (plain C, gcc-3.3.5 compatible, no floating point): `gfx` (anti-aliased shapes), `font` (rasterised
+DejaVu), `ui` (header, tiles, gauges, lists, dialogs, number input), `icon` (supersampled, cached icons), `input`
+(controller events, long press), `vdata` (vehicle values, simulation), `vdiag` (diagnostics), `pkg` (install state),
+`gif`, `shell` (open app, parked check, idle exit), `fileio`/`log`/`fmt`.
+`pc/` is the PC preview `cicsim`. `cic/` is the CIC platform: `main_cic.c`, `screen_cic.c` (own display layer),
+`knob_core.c` (controller from HmiMain), `probe.c` (test program).

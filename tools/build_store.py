@@ -34,7 +34,7 @@ def main(argv) -> int:
         shutil.rmtree(SITE / "previews")
     shutil.copytree(prev, SITE / "previews")
     (SITE / "stick").mkdir(exist_ok=True)
-    for f in ("copie_scr.tmpl.sh", "LIESMICH.tmpl.txt"):
+    for f in ("copie_scr.tmpl.sh", "README.tmpl.txt"):
         shutil.copyfile(ROOT / "stick" / f, SITE / "stick" / f)
     bindir = SITE / "bin"
     bindir.mkdir(exist_ok=True)

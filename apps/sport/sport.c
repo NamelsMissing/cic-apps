@@ -1,7 +1,8 @@
-/* sport.c: "Sportanzeigen" - Leistung und Drehmoment als grosse Rundinstrumente, darunter Ladedruck
+/* sport.c: "Gauges" - Leistung und Drehmoment als grosse Rundinstrumente, darunter Ladedruck
  * und Temperaturen. Seite 2: Drehzahl, Gang, Ladedruck gross. Seite 3: Optionen (Skalenenden).
  * Drehen: Seite, Druecken: zurueck (auf der Optionsseite: Zeile waehlen/aendern). Nur lesen. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -140,7 +141,7 @@ static void page_opts(canvas *c) {
 }
 
 static void s_draw(canvas *c) {
-    static const char *const t[3] = {"Sportanzeigen", "Sportanzeigen", "Sportanzeigen: Optionen"};
+    static const char *const t[3] = {"Gauges", "Gauges", "Gauges: Optionen"};
     char pg[8];
     cv_fill(c, COL_BG);
     fmt_s(pg, sizeof pg, "%d/3", g_page + 1);
@@ -150,13 +151,7 @@ static void s_draw(canvas *c) {
     else page_opts(c);
 }
 
-static void s_icon(canvas *c, int x, int y, int s) {
-    cv_arc(c, x + s * 32 / 100, y + s / 2, s * 28 / 100, s * 22 / 100, 2250, 4950, 0x2a3441);
-    cv_arc(c, x + s * 32 / 100, y + s / 2, s * 28 / 100, s * 22 / 100, 2250, 4300, COL_SPORT);
-    cv_arc(c, x + s * 70 / 100, y + s / 2, s * 28 / 100, s * 22 / 100, 2250, 4950, 0x2a3441);
-    cv_arc(c, x + s * 70 / 100, y + s / 2, s * 28 / 100, s * 22 / 100, 2250, 3600, COL_ACCENT2);
-}
 
-const app_def g_app_sport = {"sport", "Sportanzeigen", SP_VERSION,
-                             "Leistung und Drehmoment als Rundinstrumente, Ladedruck, Temperaturen.",
-                             APP_NEEDS_DATA, s_open, s_input, s_tick, s_draw, 0, 0, s_icon};
+const app_def g_app_sport = {"sport", "Gauges", SP_VERSION,
+    "Leistung und Drehmoment als Rundinstrumente, Ladedruck, Temperaturen.",
+    APP_NEEDS_DATA, s_open, s_input, s_tick, s_draw, 0, 0, icon_sport};

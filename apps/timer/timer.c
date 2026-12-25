@@ -1,7 +1,8 @@
-/* timer.c: "Beschleunigung" - 0-50/100/150/200, 80-120, 100-200, 1/8 und 1/4 Meile, Bremsen 100-0.
+/* timer.c: "Drag Timer" - 0-50/100/150/200, 80-120, 100-200, 1/8 und 1/4 Meile, Bremsen 100-0.
  * Alle Laeufe gleichzeitig. Bestzeiten auf dem Stick. Drehen: Seite, Druecken: Ergebnisse leeren,
  * Langdruck: zurueck. Zeiten aus der vom Fahrzeug gemeldeten Geschwindigkeit. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -97,7 +98,7 @@ static void t_draw(canvas *c) {
     int i, v, ok = vget(V_SPEED, &v);
     cv_fill(c, COL_BG);
     fmt_s(pg, sizeof pg, "%d/2", g_page + 1);
-    ui_header(c, "Beschleunigung", pg);
+    ui_header(c, "Drag Timer", pg);
     if (g_page == 0) {
         ui_panel(c, 20, CONTENT_Y, 420, CONTENT_H);
         vfmt(V_SPEED, b, sizeof b);
@@ -141,13 +142,7 @@ static void t_draw(canvas *c) {
     }
 }
 
-static void t_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2;
-    cv_ring(c, x + m, y + m + s / 16, s * 38 / 100, s * 31 / 100, 0xdfe6ee);
-    cv_rrect(c, x + m - s / 14, y + s / 14, s / 7, s / 12, 3, 0xdfe6ee);
-    cv_arc(c, x + m, y + m + s / 16, s * 28 / 100, 0, 0, 1200, COL_OK);
-}
 
-const app_def g_app_timer = {"timer", "Beschleunigung", TM_VERSION,
-                             "0-100, Durchzug, Viertelmeile und Bremsweg - mit Bestzeiten.",
-                             APP_NEEDS_DATA, t_open, t_input, t_tick, t_draw, 0, 0, t_icon};
+const app_def g_app_timer = {"timer", "Drag Timer", TM_VERSION,
+    "0-100, Durchzug, Viertelmeile und Bremsweg - mit Bestzeiten.",
+    APP_NEEDS_DATA, t_open, t_input, t_tick, t_draw, 0, 0, icon_timer};

@@ -3,6 +3,7 @@
  * das Stick-Skript kopiert, prueft (Vergleich, Speicher) und startet die Verwaltung mit dem Ergebnis neu.
  * Installiert wird nur nach /mnt/hbdebug/cicapps (Festplatte): nichts im Flash, keine BMW-Dateien. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -134,18 +135,6 @@ static void m_draw(canvas *c) {
     }
 }
 
-static void m_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2, i;
-    for (i = 0; i < 8; i++) {
-        int x1, y1, x2, y2;
-        ipolar(x + m, y + m, s * 40 / 100, i * 450, &x1, &y1);
-        ipolar(x + m, y + m, s * 28 / 100, i * 450, &x2, &y2);
-        cv_line(c, x1, y1, x2, y2, s / 9, 0x8b97a6);
-    }
-    cv_ring(c, x + m, y + m, s * 32 / 100, s * 14 / 100, 0x8b97a6);
-    cv_tri(c, x + s * 62 / 100, y + s * 60 / 100, x + s * 92 / 100, y + s * 60 / 100, x + s * 77 / 100, y + s * 82 / 100, COL_OK);
-    cv_rect(c, x + s * 74 / 100, y + s * 40 / 100, s * 6 / 100, s * 22 / 100, COL_OK);
-}
 
-const app_def g_manager = {"manager", "Apps verwalten", "0.1.0", "Apps installieren, aktualisieren oder deinstallieren.",
-                           0, m_open, m_input, 0, m_draw, 0, 0, m_icon};
+const app_def g_manager = {"manager", "Verwalten", "0.1.1", "Apps installieren, aktualisieren oder deinstallieren.",
+                           0, m_open, m_input, 0, m_draw, 0, 0, icon_manage};

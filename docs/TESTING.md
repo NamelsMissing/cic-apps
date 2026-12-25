@@ -1,0 +1,37 @@
+# Car test checklist
+
+All tests: car parked (P, handbrake), ignition on or engine running, CIC fully started, glovebox USB port.
+Afterwards keep the folder `CICAPPS/LOG/` from the stick (it contains no VIN, except the analysis stick's flash copy).
+Abort at any time by pulling the stick. If the picture stays: emergency stick; otherwise restart the CIC (at most once
+per test).
+
+## Test 1 – test stick
+Goal: does a self-built program run, does its display layer appear, what does the reversing camera do?
+1. Store page → *More sticks* → **Test stick**; extract the ZIP to a FAT32 stick.
+2. Plug it in and **do not use the controller** (the BMW menu behind would react).
+3. Expected after a few seconds: test image with colour bars, “CIC Apps – Testbild”, German umlauts and a countdown
+   from 15 to 1. Then the BMW menu returns by itself.
+4. During the countdown (foot on the brake) engage **R**: does the reversing camera appear over the test image?
+   Then back to P. Note the result.
+5. If there is no picture and the BMW menu stays: the program did not start – the logs show why.
+6. Keep: `CICAPPS/LOG/START.TXT`, `HALLO.TXT`, `BILD.TXT`, `SYSTEM.TXT`.
+
+## Test 1b – analysis stick (optional)
+Like test 1, plus a read-only copy of the flash memory as `CICAPPS/LOG/fs0.img` (takes a few minutes, keep the
+engine running). The file contains private vehicle data – keep it private.
+
+## Test 2 – app stick (when available)
+1. Store page → select apps → **Build stick**.
+2. Expected: launcher “CIC Apps” with tiles. Turn moves, press opens, press and hold (0.8 s) goes back. The BMW
+   menu behind must **not** react while CIC Apps is open.
+3. Check: Live Data shows “keine” (none), System Info shows REMOTE_HMI and CarPlay, Fuel Log saves an entry, games ask
+   “Steht das Fahrzeug?”, Fault Codes and xDrive show “Kein Diagnosezugang”.
+4. Close with *Schließen* → BMW menu returns and the controller works normally again.
+
+## Test 3 – install
+1. App stick → *Verwalten* (Manage): all apps “nicht installiert”, header “CIC nichts installiert”.
+2. *Alle installieren / aktualisieren* → *Ausführen* → *Ja*. Expected: “n erledigt, 0 Fehler”.
+3. Close, pull the stick, plug in the **start stick**: launcher appears with the installed apps and your data.
+4. Optional: uninstall one app and check that it disappears from the launcher.
+5. Finally the **uninstall stick**: afterwards the start stick starts nothing.
+6. Keep `CICAPPS/LOG/START.TXT` (job, verification, free space).

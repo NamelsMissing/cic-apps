@@ -64,8 +64,11 @@ def load_apps() -> list:
             "needs": [n for n in d.get("needs", "").split(",") if n],
             "parked": d.get("parked", "0") == "1",
             "external": d.get("external", "0") == "1",
+            "summary": d.get("summary", ""),
             "desc": d.get("desc", ""),
         })
+        if not apps[-1]["summary"] or not apps[-1]["desc"]:
+            raise ValueError(f"{ini}: summary/desc fehlt")
     extra = sorted(p.parent.name for p in (ROOT / "apps").glob("*/app.ini") if p.parent.name not in ORDER)
     if extra:
         raise ValueError("Apps ohne Eintrag in ORDER: " + ", ".join(extra))
@@ -77,7 +80,7 @@ def build_catalog() -> dict:
         "schema": 1,
         "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
         "stick_version": stick_version(),
-        "deploy": "usb-stick-weg-a",
+        "deploy": "usb-stick",
         "apps": load_apps(),
     }
 

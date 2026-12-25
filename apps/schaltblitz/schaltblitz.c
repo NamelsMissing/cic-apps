@@ -1,6 +1,7 @@
-/* schaltblitz.c: "Schaltblitz" - Drehzahl als LED-Leiste, blinkt ab der Schaltdrehzahl. Einstellbar.
+/* schaltblitz.c: "Shift Light" - Drehzahl als LED-Leiste, blinkt ab der Schaltdrehzahl. Einstellbar.
  * Drehen: Seite (Anzeige / Einstellungen), Druecken: zurueck bzw. Wert aendern. Nur lesen. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -67,7 +68,7 @@ static void b_draw(canvas *c) {
     int rpm, ok = vget(V_RPM, &rpm), i, on, flash;
     char b[32];
     cv_fill(c, COL_BG);
-    ui_header(c, "Schaltblitz", g_page ? "Einstellungen" : 0);
+    ui_header(c, "Shift Light", g_page ? "Einstellungen" : 0);
     if (g_page == 1) {
         fmt_s(b, sizeof b, "%d 1/min", g_edit && g_row == 0 ? g_num.value : g_shift);
         ui_row(c, 200, CONTENT_Y + 40, 880, 70, "Blitz ab", b, g_row == 0, g_edit && g_row == 0);
@@ -94,12 +95,7 @@ static void b_draw(canvas *c) {
     txt_draw(c, F_BODY, 1100, CONTENT_Y + 230, b, COL_DIM, AL_CENTER);
 }
 
-static void b_icon(canvas *c, int x, int y, int s) {
-    int i;
-    for (i = 0; i < 5; i++) cv_disc(c, x + s * (14 + i * 18) / 100, y + s / 2, s / 13, i < 2 ? COL_OK : i < 4 ? COL_WARN : COL_BAD);
-    cv_rect(c, x + s / 10, y + s * 70 / 100, s * 8 / 10, s / 20 + 1, 0x4a8cff);
-}
 
-const app_def g_app_schaltblitz = {"schaltblitz", "Schaltblitz", SB_VERSION,
-                                   "Drehzahl als Lichtleiste, die ab der Schaltdrehzahl blinkt - Schwelle einstellbar.",
-                                   APP_NEEDS_DATA, b_open, b_input, b_tick, b_draw, 0, 0, b_icon};
+const app_def g_app_schaltblitz = {"schaltblitz", "Shift Light", SB_VERSION,
+    "Drehzahl als Lichtleiste, die ab der Schaltdrehzahl blinkt - Schwelle einstellbar.",
+    APP_NEEDS_DATA, b_open, b_input, b_tick, b_draw, 0, 0, icon_shiftlight};

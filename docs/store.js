@@ -1,13 +1,13 @@
-// CIC App-Store (statische Seite, z. B. GitHub Pages): Katalog + Vorschaubilder anzeigen, Auswahl treffen,
-// Stick-ZIP mit stickbuilder.js direkt im Browser bauen. Kein Server, keine Daten verlassen den Browser.
+// CIC Apps store (static page): shows the catalog and previews, builds the USB stick in the browser with
+// stickbuilder.js. No server, nothing leaves the browser.
 "use strict";
 const $ = (s) => document.querySelector(s);
 const NEEDS = {
-  speed: "Geschwindigkeit", rpm: "Drehzahl", coolant: "Kühlmittel", oil: "Öl", battery: "Batterie", fuel: "Tank",
-  range: "Reichweite", gear: "Gang", lights: "Licht", doors: "Türen", front_pct: "Momentverteilung", power: "Leistung",
-  torque: "Drehmoment", boost: "Ladedruck", intake: "Ansaugluft", load: "Last", egt: "Abgastemperatur", outside: "Außentemperatur",
-  soot: "Ruß", ash: "Asche", regen_km: "km seit Regeneration", regen: "Regeneration", diag: "Diagnosezugang",
-  odo: "Kilometerstand (optional)", position: "Position (optional)", acc: "Beschleunigung (sonst aus Tempo)",
+  speed: "speed", rpm: "RPM", coolant: "coolant temperature", oil: "oil temperature", battery: "battery voltage", fuel: "fuel level",
+  range: "range", gear: "gear", lights: "lights", doors: "doors", front_pct: "torque split", power: "power", torque: "torque",
+  boost: "boost pressure", intake: "intake air", load: "engine load", egt: "exhaust temperature", outside: "outside temperature",
+  soot: "soot load", ash: "ash", regen_km: "distance since regeneration", regen: "regeneration state", diag: "diagnostic connection",
+  odo: "mileage (optional)", position: "position (optional)", acc: "acceleration (otherwise from speed)",
 };
 let catalog = null, previews = { apps: {} }, bins = { files: {} };
 let pics = []; // {name, data}
@@ -17,13 +17,14 @@ function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 function save() { localStorage.setItem("cicstore.sel", JSON.stringify([...selected])); }
 const haveApps = () => !!bins.files.cicapps;
 const haveProbe = () => !!bins.files.probe;
+const usesData = (a) => a.needs.some((n) => n !== "diag" && !/optional/.test(NEEDS[n] || ""));
 
 function badges(a) {
   const b = [`<span class="badge">v${esc(a.version)}</span>`, `<span class="badge ${a.stage}">${a.stage === "alpha" ? "Alpha" : "Beta"}</span>`];
-  if (a.parked) b.push('<span class="badge warn">Nur im Stand</span>');
-  if (a.needs.includes("diag")) b.push('<span class="badge warn">braucht Diagnosezugang</span>');
-  if (a.id === "miniview" || a.external) b.push('<span class="badge warn">Experimentell</span>');
-  if (a.id === "doom") b.push('<span class="badge bad">noch nicht im Stick</span>');
+  if (a.parked) b.push('<span class="badge warn">Parked only</span>');
+  if (a.needs.includes("diag")) b.push('<span class="badge warn">Needs diagnostics</span>');
+  if (a.id === "miniview") b.push('<span class="badge warn">Experimental</span>');
+  if (a.id === "doom") b.push('<span class="badge bad">Coming later</span>');
   return b.join("");
 }
 
@@ -33,10 +34,10 @@ function card(a) {
   el.className = "card" + (selected.has(a.id) ? " sel" : "");
   el.innerHTML = `
     ${shots[0] ? `<img class="shot" loading="lazy" src="previews/${esc(shots[0].thumb)}" alt="">` : ""}
-    <div class="tick">✓</div>
+    <div class="tick" title="Select">✓</div>
     <div class="body">
       <img class="icon" src="previews/${esc(a.id)}/icon.png" alt="">
-      <div><h3>${esc(a.name)}</h3><div class="badges">${badges(a)}</div><p>${esc(a.desc.split(". ")[0])}.</p></div>
+      <div><h3>${esc(a.name)}</h3><div class="badges">${badges(a)}</div><p>${esc(a.summary)}</p></div>
     </div>`;
   el.querySelector(".tick").addEventListener("click", (e) => { e.stopPropagation(); toggle(a.id); });
   el.addEventListener("click", () => openDetail(a));
@@ -47,9 +48,9 @@ function render() {
   const g = $("#grid");
   g.innerHTML = "";
   catalog.apps.forEach((a) => g.appendChild(card(a)));
-  $("#count").textContent = `${selected.size} ${selected.size === 1 ? "App" : "Apps"} gewählt`;
+  $("#count").textContent = `${selected.size} ${selected.size === 1 ? "app" : "apps"} selected`;
   $("#build").disabled = selected.size === 0 || !haveApps();
-  $("#build").title = haveApps() ? "" : "Das App-Programm für das CIC ist noch nicht gebaut – zuerst den Test-Stick nutzen.";
+  $("#build").title = haveApps() ? "" : "The app program for the car is not available yet – start with the Test stick below.";
 }
 
 function toggle(id) { selected.has(id) ? selected.delete(id) : selected.add(id); save(); render(); }
@@ -62,26 +63,27 @@ function openDetail(a) {
   $("#dgallery").innerHTML = (previews.apps[a.id] || []).map((s) =>
     `<figure><img loading="lazy" src="previews/${esc(s.file)}" alt=""><figcaption>${esc(s.caption)}</figcaption></figure>`).join("");
   $("#ddesc").textContent = a.desc;
-  const needs = a.needs.length ? a.needs.map((n) => NEEDS[n] || n).join(", ") : "keine Fahrzeugdaten";
+  const needs = a.needs.length ? a.needs.map((n) => NEEDS[n] || n).join(", ") : "no vehicle data";
   $("#dfacts").innerHTML = `
-    <dt>Braucht</dt><dd>${esc(needs)}</dd>
-    <dt>Im Auto getestet</dt><dd>nein</dd>
-    <dt>Installation</dt><dd>keine – läuft vom Stick</dd>`;
+    <dt>Uses</dt><dd>${esc(needs)}</dd>
+    ${usesData(a) ? "<dt>Vehicle data</dt><dd>not available from the stick yet – values show “--”</dd>" : ""}
+    <dt>Tested in a car</dt><dd>not yet</dd>`;
   const t = $("#dtoggle");
-  t.textContent = selected.has(a.id) ? "Aus Auswahl entfernen" : "Auswählen";
+  t.textContent = selected.has(a.id) ? "Remove from selection" : "Select";
   t.onclick = () => { toggle(a.id); d.close(); };
   d.showModal();
 }
 
 function showStatus() {
   const c = [`<span class="chip">Stick v${esc(catalog.stick_version)}</span>`];
-  c.push(haveApps() ? '<span class="chip ok">App-Stick bereit</span>' : '<span class="chip bad">App-Stick: Programm fehlt noch</span>');
-  if (haveProbe()) c.push('<span class="chip ok">Test-Stick bereit</span>');
-  c.push('<span class="chip warn">Im Auto: noch nicht getestet</span>');
+  c.push(haveApps() ? '<span class="chip ok">App stick ready</span>' : '<span class="chip bad">App stick: coming soon</span>');
+  if (haveProbe()) c.push('<span class="chip ok">Test stick ready</span>');
+  c.push('<span class="chip warn">Not tested in a car yet</span>');
   $("#status").innerHTML = c.join("");
   $("#honest").textContent = haveApps()
-    ? "Stand: Im Auto noch nicht getestet. Fahrzeugdaten und Diagnose gibt es vom Stick aus noch nicht – Daten-Apps zeigen „--“."
-    : "Stand: Alle Apps laufen in der PC-Vorschau (Bilder). Fürs Auto gibt es zuerst den Test-Stick (unten): Er prüft, ob selbst gebaute Programme auf dem CIC laufen. Danach folgt der App-Stick.";
+    ? "Status: not tested in a car yet. Vehicle data and diagnostics are not available from the stick yet – data apps show “--”."
+    : "Status: all apps run in the PC preview – the pictures are real screenshots. The app stick for the car follows once the test stick " +
+      "has confirmed that self-built programs run on the CIC. You can already build the test stick (below).";
 }
 
 async function fetchBytes(url) {
@@ -96,11 +98,19 @@ async function fetchText(url) {
   return r.text();
 }
 
+const TITLES = { apps: "Building stick …", probe: "Test stick", notfall: "Emergency stick", analyse: "Analysis stick", start: "Start stick", uninstall: "Uninstall stick" };
+const CONTENT = {
+  probe: "15-second test image and a system report. Do not use the controller during the test.",
+  notfall: "Gives screen and controller back to the BMW menu and clears the crash lock.",
+  analyse: "Test plus a read-only copy of the CIC flash (private – do not share).",
+  start: "Starts the apps installed on the CIC.",
+  uninstall: "Removes CIC Apps and its data from the CIC.",
+};
+
 async function build(mode) {
   const r = $("#result");
-  const titles = { apps: "Stick wird erstellt …", probe: "Test-Stick", notfall: "Notfall-Stick", analyse: "Analyse-Stick", start: "Start-Stick", uninstall: "Deinstallations-Stick" };
-  $("#rtitle").textContent = titles[mode];
-  $("#rbody").innerHTML = "<p>Bitte warten …</p>";
+  $("#rtitle").textContent = TITLES[mode];
+  $("#rbody").innerHTML = "<p>Please wait …</p>";
   r.showModal();
   try {
     const binaries = {};
@@ -108,39 +118,43 @@ async function build(mode) {
     for (const name of Object.keys(bins.files).filter((n) => need.includes(n))) {
       const b = await fetchBytes(`bin/${name}`);
       const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b))).map((x) => x.toString(16).padStart(2, "0")).join("");
-      if (h !== bins.files[name].sha256) throw new Error(`Prüfsumme von ${name} passt nicht – Seite neu laden.`);
+      if (h !== bins.files[name].sha256) throw new Error(`Checksum of ${name} does not match – please reload the page.`);
       binaries[name] = b;
     }
     const res = await CicStick.build({
       mode, apps: [...selected], catalog,
       template: await fetchText("stick/copie_scr.tmpl.sh"),
-      liesmich: await fetchText("stick/LIESMICH.tmpl.txt"),
+      readme: await fetchText("stick/README.tmpl.txt"),
       binaries,
       extra: pics.map((p) => ({ name: "CICAPPS/bilder/" + p.name, data: p.data })),
     });
     const url = URL.createObjectURL(new Blob([res.zip], { type: "application/zip" }));
-    $("#rtitle").textContent = "Stick fertig";
+    const names = res.apps.map((id) => (catalog.apps.find((a) => a.id === id) || { name: id }).name);
+    $("#rtitle").textContent = "Stick ready";
     $("#rbody").innerHTML = `
       <p><a id="dl" href="${url}" download="${esc(res.name)}"><b>${esc(res.name)}</b></a> (${Math.round(res.zip.length / 1024)} KB)</p>
-      <p>Enthält: ${res.apps.length ? esc(res.apps.join(", ")) + (res.apps.includes("bilder") && pics.length ? ` + ${pics.length} Bilder` : "") : { probe: "Machbarkeitstest (15 s Testbild, Drehknopf nicht benutzen)", notfall: "nur Notfall-Funktion", analyse: "Test + Flash-Kopie (privat, nicht teilen)", start: "Start der installierten Apps", uninstall: "Entfernt CIC Apps vom CIC" }[res.mode]}</p>
+      <p>Contains: ${res.apps.length ? esc(names.join(", ")) + (res.apps.includes("bilder") && pics.length ? ` + ${pics.length} pictures` : "") : esc(CONTENT[res.mode])}</p>
       <p>SHA-256: <span class="mono">${esc(res.sha256)}</span></p>
-      <ol><li>ZIP öffnen und entpacken (iPad/iPhone: App „Dateien“).</li><li>Inhalt in die Wurzel eines FAT32-Sticks kopieren.</li>
-      <li>Auto im Stand, CIC hochgefahren, Stick ins Handschuhfach.</li><li>Ordner <code>CICAPPS/LOG/</code> danach aufheben.</li></ol>`;
+      <ol><li>Extract the ZIP (iPhone/iPad: Files app, tap the ZIP).</li>
+      <li>Copy <code>copie_scr.sh</code> and the folder <code>CICAPPS</code> to the root of a FAT32 stick.</li>
+      <li>Car parked, CIC fully started: plug the stick into the glovebox USB port.</li>
+      <li>Keep the folder <code>CICAPPS/LOG</code> afterwards for troubleshooting.</li></ol>
+      <p class="note">The stick also contains a README.TXT with these steps.</p>`;
     $("#dl").click();
   } catch (e) {
-    $("#rtitle").textContent = "Stick nicht erstellt";
+    $("#rtitle").textContent = "Stick not built";
     $("#rbody").innerHTML = `<p class="err">${esc(e.message)}</p>`;
   }
 }
 
 function showPics() {
   const kb = Math.round(pics.reduce((s, p) => s + p.data.length, 0) / 1024);
-  $("#picinfo").textContent = pics.length ? `${pics.length} Bilder (${kb} KB): ${pics.map((p) => p.name).join(", ")}` : "keine Bilder gewählt";
+  $("#picinfo").textContent = pics.length ? `${pics.length} pictures (${kb} KB): ${pics.map((p) => p.name).join(", ")}` : "no pictures added";
 }
 
 async function init() {
   catalog = await (await fetch("cic-repo.json", { cache: "no-cache" })).json();
-  try { previews = await (await fetch("previews/index.json")).json(); } catch (e) { /* ohne Bilder */ }
+  try { previews = await (await fetch("previews/index.json")).json(); } catch (e) { /* without pictures */ }
   try { bins = await (await fetch("bin/index.json", { cache: "no-cache" })).json(); } catch (e) { bins = { files: {} }; }
   if (!localStorage.getItem("cicstore.sel")) catalog.apps.forEach((a) => { if (a.id !== "doom") selected.add(a.id); });
   showStatus();
@@ -151,12 +165,13 @@ async function init() {
   $("#probe").onclick = () => build("probe");
   $("#sos").onclick = () => build("notfall");
   $("#start").onclick = () => build("start");
-  $("#uninst").onclick = () => { if (confirm("Dieser Stick entfernt CIC Apps samt Daten (Tankbuch, Fahrten …) vom CIC. Erstellen?")) build("uninstall"); };
+  $("#uninst").onclick = () => { if (confirm("This stick removes CIC Apps and all its data (fuel log, trips, settings) from the CIC. Build it?")) build("uninstall"); };
+  $("#analyse").onclick = () => { if (confirm("The flash copy contains private vehicle data such as the VIN. Do not share it. Continue?")) build("analyse"); };
   $("#pics").onchange = async (e) => {
     for (const f of e.target.files) {
-      if (f.size > 8 * 1024 * 1024) { alert(`${f.name}: größer als 8 MB`); continue; }
+      if (f.size > 8 * 1024 * 1024) { alert(`${f.name}: larger than 8 MB`); continue; }
       const data = new Uint8Array(await f.arrayBuffer());
-      if (!(data[0] === 0x47 && data[1] === 0x49 && data[2] === 0x46)) { alert(`${f.name}: kein GIF`); continue; }
+      if (!(data[0] === 0x47 && data[1] === 0x49 && data[2] === 0x46)) { alert(`${f.name}: not a GIF file`); continue; }
       let name = CicStick.safeName(f.name), k = 1;
       while (pics.some((p) => p.name === name)) name = name.replace(/(_\d+)?\.gif$/, `_${++k}.gif`);
       pics.push({ name, data });
@@ -166,7 +181,6 @@ async function init() {
   };
   $("#picclear").onclick = () => { pics = []; showPics(); };
   showPics();
-  $("#analyse").onclick = () => { if (confirm("Die Flash-Kopie enthält private Fahrzeugdaten (z. B. Fahrgestellnummer). Nicht weitergeben. Fortfahren?")) build("analyse"); };
   ["#probe", "#sos", "#analyse"].forEach((id) => { $(id).disabled = !haveProbe() && !haveApps(); });
   $("#dclose").onclick = () => $("#detail").close();
   $("#rclose").onclick = () => $("#result").close();

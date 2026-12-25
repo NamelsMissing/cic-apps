@@ -1,8 +1,9 @@
-/* leistung.c: "Leistungsmessung" - schaetzt Leistung und Drehmoment aus Tempo, Drehzahl und Masse
+/* leistung.c: "Dyno" - schaetzt Leistung und Drehmoment aus Tempo, Drehzahl und Masse
  * (Rollpruefstand-Prinzip: P = m*a*v + Luft- und Rollwiderstand). Ergebnis am Rad, geschaetzt.
  * Ablauf: 3. oder 4. Gang, ab etwa 1500 1/min Vollgas, Messung endet beim Gaswegnehmen.
  * Drehen: Seite (Messung / Masse), Druecken: Messung starten/beenden bzw. Wert aendern. Nur wo erlaubt. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -100,7 +101,7 @@ static void curve(canvas *c, int x, int y, int w, int h) {
 static void l_draw(canvas *c) {
     char b[48];
     cv_fill(c, COL_BG);
-    ui_header(c, "Leistungsmessung", g_page ? "Einstellungen" : "geschätzt, am Rad");
+    ui_header(c, "Dyno", g_page ? "Einstellungen" : "geschätzt, am Rad");
     if (g_page == 1) {
         fmt_s(b, sizeof b, "%d kg", g_edit ? g_num.value : g_mass);
         ui_row(c, 200, CONTENT_Y + 40, 880, 70, "Masse mit Fahrer und Tank", b, 1, g_edit);
@@ -125,16 +126,7 @@ static void l_draw(canvas *c) {
     curve(c, 416, CONTENT_Y, 844, CONTENT_H);
 }
 
-static void l_icon(canvas *c, int x, int y, int s) {
-    int i;
-    cv_rrect(c, x + s / 10, y + s / 10, s * 8 / 10, s * 8 / 10, s / 10, 0x1b232d);
-    for (i = 0; i < 6; i++) {
-        int x0 = x + s / 6 + i * s / 9, x1 = x0 + s / 9;
-        int y0 = y + s * 75 / 100 - (i * (12 - i)) * s / 90, y1 = y + s * 75 / 100 - ((i + 1) * (11 - i)) * s / 90;
-        cv_line(c, x0, y0, x1, y1, s / 22 + 1, COL_SPORT);
-    }
-}
 
-const app_def g_app_leistung = {"leistung", "Leistungsmessung", LM_VERSION,
-                                "Schätzt Leistung und Drehmoment aus Tempo, Drehzahl und Masse - mit Kurve.",
-                                APP_ALPHA | APP_NEEDS_DATA, l_open, l_input, l_tick, l_draw, 0, 0, l_icon};
+const app_def g_app_leistung = {"leistung", "Dyno", LM_VERSION,
+    "Schätzt Leistung und Drehmoment aus Tempo, Drehzahl und Masse - mit Kurve.",
+    APP_ALPHA | APP_NEEDS_DATA, l_open, l_input, l_tick, l_draw, 0, 0, icon_dyno};

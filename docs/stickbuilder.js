@@ -1,6 +1,6 @@
 /* stickbuilder.js: baut ein CIC-Apps-Stick-ZIP komplett im Browser (oder in Node fuer Tests).
  * Gleiches Ergebnis wie tools/stick_build.py: copie_scr.sh (kodiert), CICAPPS/bin/<programm>, MANIFEST.TXT,
- * LIESMICH.TXT, SHA256.TXT, leere Ordner LOG/ und data/. ZIP ohne Kompression (Methode "stored"). */
+ * README.TXT, SHA256.TXT, leere Ordner LOG/ und data/. ZIP ohne Kompression (Methode "stored"). */
 (function (root) {
   "use strict";
 
@@ -74,32 +74,35 @@
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
   var MODES = ["apps", "start", "probe", "analyse", "notfall", "uninstall"];
-  var MODE_TEXT = { start: "keine (Start der installierten Apps)", probe: "keine (Machbarkeitstest: Hallo + Testbild)",
-    analyse: "keine (Analyse: Test + Flash-Kopie)", notfall: "keine (Notfall-Stick)",
-    uninstall: "keine (Deinstallation: entfernt CIC Apps vom CIC)" };
+  var MODE_TEXT = { start: "start stick (starts the apps installed on the CIC)", probe: "test stick (15 s test image)",
+    analyse: "analysis stick (test + read-only copy of the CIC flash)", notfall: "emergency stick",
+    uninstall: "uninstall stick (removes CIC Apps from the CIC)" };
+  var MODE_NAME = { apps: "app stick", start: "start stick", probe: "test stick", analyse: "analysis stick",
+    notfall: "emergency stick", uninstall: "uninstall stick" };
+  var TAG = { probe: "test", analyse: "analysis", notfall: "emergency", start: "start", uninstall: "uninstall" };
 
-  /* opts: {mode, apps: [ids], catalog, template, liesmich, binaries: {cicapps?, probe?, doom?}, wad?: {name, data}}
+  /* opts: {mode, apps: [ids], catalog, template, readme, binaries: {cicapps?, probe?, doom?}, wad?: {name, data}}
    * -> Promise({zip, name, apps, sha256, mode}) - gleiches Ergebnis wie tools/stick_build.py */
   function build(opts) {
     var cat = opts.catalog, byId = {}, order = [], mode = opts.mode, chosen = [], files = [], version = cat.stick_version;
     var bins = opts.binaries || {}, prog = null;
     cat.apps.forEach(function (a) { byId[a.id] = a; order.push(a.id); });
-    if (MODES.indexOf(mode) < 0) return Promise.reject(new Error("Unbekannter Modus"));
+    if (MODES.indexOf(mode) < 0) return Promise.reject(new Error("Unknown stick type."));
     if (mode === "apps") {
       var sel = (opts.apps || []).filter(function (id) { return byId[id]; });
       chosen = sel.filter(function (id) { return id !== "doom"; });
       if (sel.indexOf("doom") >= 0 && bins.doom && opts.wad) chosen.push("doom");
-      if (!chosen.length) return Promise.reject(new Error("Keine App gewählt"));
+      if (!chosen.length) return Promise.reject(new Error("No app selected."));
       prog = "cicapps";
     } else if (mode === "probe" || mode === "analyse") prog = "probe";
     else if (mode === "notfall" || mode === "uninstall") prog = bins.cicapps ? "cicapps" : bins.probe ? "probe" : null;
     if (prog) {
-      if (!bins[prog]) return Promise.reject(new Error("Programm „" + prog + "“ fehlt noch"));
-      if (!isSh4Elf(bins[prog])) return Promise.reject(new Error("„" + prog + "“ ist kein SH4-Programm"));
+      if (!bins[prog]) return Promise.reject(new Error("The program “" + prog + "” is not available yet."));
+      if (!isSh4Elf(bins[prog])) return Promise.reject(new Error("“" + prog + "” is not an SH4 program."));
       files.push({ name: "CICAPPS/bin/" + prog, data: bins[prog] });
-    } else if (mode === "notfall") return Promise.reject(new Error("Notfall-Stick braucht ein Programm"));
+    } else if (mode === "notfall") return Promise.reject(new Error("The emergency stick needs a program."));
     if (chosen.indexOf("doom") >= 0) {
-      if (!isSh4Elf(bins.doom)) return Promise.reject(new Error("„doom“ ist kein SH4-Programm"));
+      if (!isSh4Elf(bins.doom)) return Promise.reject(new Error("“doom” is not an SH4 program."));
       files.push({ name: "CICAPPS/bin/doom", data: bins.doom }, { name: "CICAPPS/doom/" + opts.wad.name, data: opts.wad.data });
     }
     var script = opts.template.split("@VERSION@").join(version).split("@MODE@").join(mode);
@@ -112,20 +115,20 @@
       chosen.forEach(function (id) { manifest.push("app=" + id + "|" + byId[id].version); });
     }
     var names = chosen.length ? chosen.map(function (id) { return byId[id].name; }).join(", ") : MODE_TEXT[mode];
-    var readme = opts.liesmich.split("{version}").join(version).split("{mode}").join(mode).split("{apps}").join(names);
+    var readme = opts.readme.split("{version}").join(version).split("{mode}").join(MODE_NAME[mode]).split("{apps}").join(names);
     (opts.extra || []).forEach(function (f) {
       if (mode === "apps" && chosen.indexOf("bilder") >= 0 && /^CICAPPS\/bilder\/[A-Za-z0-9_.-]+\.gif$/.test(f.name)) files.push(f);
     });
     files.push({ name: "copie_scr.sh", data: encode(utf8(script)) });
     files.push({ name: "CICAPPS/MANIFEST.TXT", data: utf8(manifest.join("\n") + "\n") });
-    files.push({ name: "CICAPPS/LIESMICH.TXT", data: utf8(readme) });
+    files.push({ name: "CICAPPS/README.TXT", data: utf8(readme) });
     files.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
     return Promise.all(files.map(function (f) { return sha256(f.data); })).then(function (sums) {
       var lines = files.map(function (f, i) { return sums[i] + "  " + f.name + "\n"; }).join("");
       var all = files.concat([{ name: "CICAPPS/SHA256.TXT", data: utf8(lines) }]);
       all.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
       all.push({ name: "CICAPPS/LOG/", data: null }, { name: "CICAPPS/data/", data: null });
-      var z = zip(all), tag = mode === "apps" ? chosen.length + "apps" : mode === "probe" ? "test-machbarkeit" : mode;
+      var z = zip(all), tag = mode === "apps" ? chosen.length + "apps" : TAG[mode];
       return sha256(z).then(function (h) {
         return { zip: z, name: "cicapps-" + version + "-" + tag + ".zip", apps: chosen, sha256: h, mode: mode };
       });
@@ -135,7 +138,7 @@
   // Dateiname fuer FAT32 und das Startskript: nur A-Z a-z 0-9 _ . -
   function safeName(n) {
     var base = String(n).replace(/\.[^.]*$/, "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
-    return (base || "bild").slice(0, 40) + ".gif";
+    return (base || "picture").slice(0, 40) + ".gif";
   }
 
   var api = { encode: encode, crc32: crc32, zip: zip, build: build, isSh4Elf: isSh4Elf, safeName: safeName };

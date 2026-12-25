@@ -4,363 +4,363 @@
    {
     "file": "launcher/01.png",
     "thumb": "launcher/01_s.jpg",
-    "caption": "Startmenü"
+    "caption": "Launcher"
    },
    {
     "file": "launcher/02.png",
     "thumb": "launcher/02_s.jpg",
-    "caption": "Startmenü, weiter rechts"
+    "caption": "Launcher, scrolled right"
    }
   ],
   "manager": [
    {
     "file": "manager/01.png",
     "thumb": "manager/01_s.jpg",
-    "caption": "Apps verwalten: Versionen auf Stick und CIC"
+    "caption": "Manage apps: versions on stick and CIC"
    },
    {
     "file": "manager/02.png",
     "thumb": "manager/02_s.jpg",
-    "caption": "Auswahl: alle installieren / aktualisieren"
+    "caption": "Install / update all selected"
    },
    {
     "file": "manager/03.png",
     "thumb": "manager/03_s.jpg",
-    "caption": "Rückfrage vor dem Ausführen"
+    "caption": "Confirmation before running"
    },
    {
     "file": "manager/04.png",
     "thumb": "manager/04_s.jpg",
-    "caption": "Ergebnis nach der Installation"
+    "caption": "Result after installing"
    }
   ],
   "schaltblitz": [
    {
     "file": "schaltblitz/01.png",
     "thumb": "schaltblitz/01_s.jpg",
-    "caption": "Vorwarnung (Simulation)"
+    "caption": "Approaching the shift point"
    },
    {
     "file": "schaltblitz/03.png",
     "thumb": "schaltblitz/03_s.jpg",
-    "caption": "Schaltblitz"
+    "caption": "Flashing at the shift point"
    },
    {
     "file": "schaltblitz/02.png",
     "thumb": "schaltblitz/02_s.jpg",
-    "caption": "Einstellungen"
+    "caption": "Settings"
    }
   ],
   "gkraft": [
    {
     "file": "gkraft/01.png",
     "thumb": "gkraft/01_s.jpg",
-    "caption": "Kurvenfahrt (Simulation)"
+    "caption": "Cornering (simulated data)"
    }
   ],
   "leistung": [
    {
     "file": "leistung/01.png",
     "thumb": "leistung/01_s.jpg",
-    "caption": "Messung mit Kurve (Simulation)"
+    "caption": "Power and torque curve (simulated data)"
    },
    {
     "file": "leistung/02.png",
     "thumb": "leistung/02_s.jpg",
-    "caption": "Masse einstellen"
+    "caption": "Vehicle mass"
    }
   ],
   "warmlauf": [
    {
     "file": "warmlauf/01.png",
     "thumb": "warmlauf/01_s.jpg",
-    "caption": "Kaltstart (Simulation)"
+    "caption": "Cold start (simulated data)"
    }
   ],
   "service": [
    {
     "file": "service/01.png",
     "thumb": "service/01_s.jpg",
-    "caption": "Übersicht (Beispieldaten)"
+    "caption": "Overview (sample data)"
    },
    {
     "file": "service/02.png",
     "thumb": "service/02_s.jpg",
-    "caption": "Eintrag bearbeiten"
+    "caption": "Edit an item"
    }
   ],
   "eco": [
    {
     "file": "eco/01.png",
     "thumb": "eco/01_s.jpg",
-    "caption": "Wertung (Simulation)"
+    "caption": "Scores (simulated data)"
    }
   ],
   "bilder": [
    {
     "file": "bilder/01.png",
     "thumb": "bilder/01_s.jpg",
-    "caption": "Animiertes GIF (eigenes Beispiel)"
+    "caption": "Animated GIF"
    },
    {
     "file": "bilder/02.png",
     "thumb": "bilder/02_s.jpg",
-    "caption": "Nächstes Bild"
+    "caption": "Next picture"
    }
   ],
   "bloecke": [
    {
     "file": "bloecke/01.png",
     "thumb": "bloecke/01_s.jpg",
-    "caption": "Im Spiel"
+    "caption": "Playing"
    },
    {
     "file": "bloecke/02.png",
     "thumb": "bloecke/02_s.jpg",
-    "caption": "Tempo unbekannt: Stand bestätigen"
+    "caption": "Speed unknown: confirm the car is parked"
    }
   ],
   "cockpit": [
    {
     "file": "cockpit/01.png",
     "thumb": "cockpit/01_s.jpg",
-    "caption": "Standard, Stadtfahrt (Simulation)"
+    "caption": "Standard page (simulated data)"
    },
    {
     "file": "cockpit/02.png",
     "thumb": "cockpit/02_s.jpg",
-    "caption": "Sport"
+    "caption": "Sport page"
    },
    {
     "file": "cockpit/03.png",
     "thumb": "cockpit/03_s.jpg",
-    "caption": "Fahrt"
+    "caption": "Trip page"
    },
    {
     "file": "cockpit/04.png",
     "thumb": "cockpit/04_s.jpg",
-    "caption": "xDrive"
+    "caption": "xDrive page"
    },
    {
     "file": "cockpit/05.png",
     "thumb": "cockpit/05_s.jpg",
-    "caption": "Ohne Datenquelle (heute im Auto)"
+    "caption": "Without vehicle data"
    }
   ],
   "sport": [
    {
     "file": "sport/01.png",
     "thumb": "sport/01_s.jpg",
-    "caption": "Leistung und Drehmoment (Simulation)"
+    "caption": "Power and torque (simulated data)"
    },
    {
     "file": "sport/02.png",
     "thumb": "sport/02_s.jpg",
-    "caption": "Große Werte"
+    "caption": "Large digits"
    },
    {
     "file": "sport/03.png",
     "thumb": "sport/03_s.jpg",
-    "caption": "Optionen"
+    "caption": "Options"
    }
   ],
   "timer": [
    {
     "file": "timer/01.png",
     "thumb": "timer/01_s.jpg",
-    "caption": "Messung mit Ergebnissen (Simulation)"
+    "caption": "Results (simulated data)"
    },
    {
     "file": "timer/02.png",
     "thumb": "timer/02_s.jpg",
-    "caption": "Verlauf"
+    "caption": "History"
    }
   ],
   "ambient": [
    {
     "file": "ambient/01.png",
     "thumb": "ambient/01_s.jpg",
-    "caption": "Uhr"
+    "caption": "Clock"
    },
    {
     "file": "ambient/02.png",
     "thumb": "ambient/02_s.jpg",
-    "caption": "Leiste"
+    "caption": "Top bar"
    }
   ],
   "miniview": [
    {
     "file": "miniview/01.png",
     "thumb": "miniview/01_s.jpg",
-    "caption": "Einstellungen mit Vorschau"
+    "caption": "Settings with preview"
    },
    {
     "file": "miniview/02.png",
     "thumb": "miniview/02_s.jpg",
-    "caption": "Vollbild"
+    "caption": "Full screen"
    }
   ],
   "dpf": [
    {
     "file": "dpf/01.png",
     "thumb": "dpf/01_s.jpg",
-    "caption": "Regeneration läuft (Simulation)"
+    "caption": "Regeneration running (simulated data)"
    },
    {
     "file": "dpf/02.png",
     "thumb": "dpf/02_s.jpg",
-    "caption": "Normalbetrieb"
+    "caption": "Normal operation"
    },
    {
     "file": "dpf/03.png",
     "thumb": "dpf/03_s.jpg",
-    "caption": "Grenzwerte"
+    "caption": "Limits"
    }
   ],
   "fehler": [
    {
     "file": "fehler/01.png",
     "thumb": "fehler/01_s.jpg",
-    "caption": "Steuergeräte mit Fehlern (Simulation)"
+    "caption": "Modules with faults (simulated data)"
    },
    {
     "file": "fehler/02.png",
     "thumb": "fehler/02_s.jpg",
-    "caption": "Fehler eines Steuergeräts"
+    "caption": "Faults of one module"
    },
    {
     "file": "fehler/03.png",
     "thumb": "fehler/03_s.jpg",
-    "caption": "Rückfrage vor dem Löschen"
+    "caption": "Confirmation before clearing"
    },
    {
     "file": "fehler/04.png",
     "thumb": "fehler/04_s.jpg",
-    "caption": "Nach dem Löschen"
+    "caption": "After clearing"
    },
    {
     "file": "fehler/05.png",
     "thumb": "fehler/05_s.jpg",
-    "caption": "Ohne Diagnosezugang (heute im Auto)"
+    "caption": "Without diagnostic connection"
    }
   ],
   "sysinfo": [
    {
     "file": "sysinfo/01.png",
     "thumb": "sysinfo/01_s.jpg",
-    "caption": "CIC"
+    "caption": "CIC software"
    },
    {
     "file": "sysinfo/02.png",
     "thumb": "sysinfo/02_s.jpg",
-    "caption": "Codierung (nur gelesen)"
+    "caption": "Coding (read-only)"
    },
    {
     "file": "sysinfo/03.png",
     "thumb": "sysinfo/03_s.jpg",
-    "caption": "Stick"
+    "caption": "USB stick"
    }
   ],
   "daten": [
    {
     "file": "daten/01.png",
     "thumb": "daten/01_s.jpg",
-    "caption": "Simulation"
+    "caption": "Simulated data"
    },
    {
     "file": "daten/02.png",
     "thumb": "daten/02_s.jpg",
-    "caption": "Heute im Auto: keine Quelle"
+    "caption": "Without vehicle data"
    }
   ],
   "tanken": [
    {
     "file": "tanken/01.png",
     "thumb": "tanken/01_s.jpg",
-    "caption": "Übersicht (Beispieldaten)"
+    "caption": "Overview (sample data)"
    },
    {
     "file": "tanken/02.png",
     "thumb": "tanken/02_s.jpg",
-    "caption": "Neuer Eintrag"
+    "caption": "New refuel"
    },
    {
     "file": "tanken/03.png",
     "thumb": "tanken/03_s.jpg",
-    "caption": "Einträge"
+    "caption": "Refuel history"
    }
   ],
   "fahrten": [
    {
     "file": "fahrten/01.png",
     "thumb": "fahrten/01_s.jpg",
-    "caption": "Aufzeichnung läuft (Simulation)"
+    "caption": "Recording a trip (simulated data)"
    },
    {
     "file": "fahrten/02.png",
     "thumb": "fahrten/02_s.jpg",
-    "caption": "Fahrten (Beispieldaten)"
+    "caption": "Trip list (sample data)"
    },
    {
     "file": "fahrten/03.png",
     "thumb": "fahrten/03_s.jpg",
-    "caption": "Details"
+    "caption": "Trip details"
    }
   ],
   "snake": [
    {
     "file": "snake/01.png",
     "thumb": "snake/01_s.jpg",
-    "caption": "Start"
+    "caption": "Start screen"
    },
    {
     "file": "snake/02.png",
     "thumb": "snake/02_s.jpg",
-    "caption": "Im Spiel"
+    "caption": "Playing"
    },
    {
     "file": "snake/03.png",
     "thumb": "snake/03_s.jpg",
-    "caption": "Gesperrt während der Fahrt"
+    "caption": "Locked while driving"
    }
   ],
   "doom": [
    {
     "file": "doom/03.png",
     "thumb": "doom/03_s.jpg",
-    "caption": "Demo-Spielszene - echte Engine, PC-Vorschau"
+    "caption": "Demo gameplay (real engine, PC preview)"
    },
    {
     "file": "doom/02.png",
     "thumb": "doom/02_s.jpg",
-    "caption": "Titel - echte Engine, PC-Vorschau"
+    "caption": "Title screen (real engine, PC preview)"
    },
    {
     "file": "doom/01.png",
     "thumb": "doom/01_s.jpg",
-    "caption": "Bedienung"
+    "caption": "Controls"
    }
   ],
   "xdrive": [
    {
     "file": "xdrive/01.png",
     "thumb": "xdrive/01_s.jpg",
-    "caption": "xDrive erkannt (Simulation)"
+    "caption": "xDrive detected (simulated data)"
    },
    {
     "file": "xdrive/02.png",
     "thumb": "xdrive/02_s.jpg",
-    "caption": "Vorprüfung vor dem Ausschalten"
+    "caption": "Check before switching off"
    },
    {
     "file": "xdrive/03.png",
     "thumb": "xdrive/03_s.jpg",
-    "caption": "xDrive aus - Hinterradantrieb"
+    "caption": "xDrive off – rear-wheel drive"
    },
    {
     "file": "xdrive/04.png",
     "thumb": "xdrive/04_s.jpg",
-    "caption": "Fahrzeug ohne xDrive"
+    "caption": "Car without xDrive"
    }
   ]
  }

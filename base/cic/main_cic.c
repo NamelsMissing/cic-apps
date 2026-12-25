@@ -12,7 +12,7 @@
  * Externe App (Freedoom): Name nach /tmp/cicapps/next, das Stick-Skript startet sie.
  *
  * Belege fuer die Schnittstellen: WISSEN_CIC.md Abschn. 3 und 4. Vieles hier ist VERMUTUNG bis zum
- * ersten Auto-Test (siehe docs/AUTO_CHECKLISTE.md). */
+ * ersten Auto-Test (siehe docs/TESTING.md). */
 #include "../app.h"
 #include "../fileio.h"
 #include "../fmt.h"

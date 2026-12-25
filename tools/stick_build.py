@@ -24,12 +24,14 @@ import cic_lib  # noqa: E402
 import cicenc  # noqa: E402
 import stick_check  # noqa: E402
 
-LIESMICH = (cic_lib.ROOT / "stick" / "LIESMICH.tmpl.txt").read_text(encoding="utf-8")
+README = (cic_lib.ROOT / "stick" / "README.tmpl.txt").read_text(encoding="utf-8")
 MODES = ("apps", "start", "probe", "analyse", "notfall", "uninstall")
+MODE_NAME = {"apps": "app stick", "start": "start stick", "probe": "test stick", "analyse": "analysis stick",
+             "notfall": "emergency stick", "uninstall": "uninstall stick"}
 WADS = ("DOOM2.WAD", "DOOM.WAD", "DOOM1.WAD", "doom2.wad", "doom.wad", "doom1.wad", "freedoom1.wad")
-MODE_TEXT = {"start": "keine (Start der installierten Apps)", "probe": "keine (Machbarkeitstest: Hallo + Testbild)",
-             "analyse": "keine (Analyse: Test + Flash-Kopie)", "notfall": "keine (Notfall-Stick)",
-             "uninstall": "keine (Deinstallation: entfernt CIC Apps vom CIC)"}
+MODE_TEXT = {"start": "start stick (starts the apps installed on the CIC)", "probe": "test stick (15 s test image)",
+             "analyse": "analysis stick (test + read-only copy of the CIC flash)", "notfall": "emergency stick",
+             "uninstall": "uninstall stick (removes CIC Apps from the CIC)"}
 
 
 def _elf(path: Path) -> bytes:
@@ -56,7 +58,7 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
     chosen = []
     if mode == "apps":
         if not (bin_dir / "cicapps").is_file():
-            raise SystemExit(f"CIC-Programm fehlt: {bin_dir / 'cicapps'} (siehe docs/BAUEN.md)")
+            raise SystemExit(f"CIC-Programm fehlt: {bin_dir / 'cicapps'} (siehe docs/BUILD.md)")
         files["CICAPPS/bin/cicapps"] = _elf(bin_dir / "cicapps")
         chosen = [a for a in app_ids if a != "doom"]
         if "doom" in app_ids:
@@ -95,7 +97,7 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
         manifest += [f"app={a}|{by_id[a]['version']}" for a in [x["id"] for x in catalog["apps"]] if a in chosen]
     files["CICAPPS/MANIFEST.TXT"] = ("\n".join(manifest) + "\n").encode("ascii")
     names = ", ".join(by_id[a]["name"] for a in [x["id"] for x in catalog["apps"]] if a in chosen) if chosen else MODE_TEXT[mode]
-    files["CICAPPS/LIESMICH.TXT"] = LIESMICH.format(version=version, mode=mode, apps=names).encode("utf-8")
+    files["CICAPPS/README.TXT"] = README.format(version=version, mode=MODE_NAME[mode], apps=names).encode("utf-8")
     sums = "".join(f"{cic_lib.sha256(d)}  {n}\n" for n, d in sorted(files.items()))
     files["CICAPPS/SHA256.TXT"] = sums.encode("ascii")
     buf = io.BytesIO()

@@ -14,7 +14,7 @@ sb.build({
   apps: (apps || "").split(",").filter(Boolean),
   catalog: JSON.parse(fs.readFileSync(path.join(root, "cic-repo.json"), "utf8")),
   template: fs.readFileSync(path.join(root, "stick", "copie_scr.tmpl.sh"), "utf8"),
-  liesmich: fs.readFileSync(path.join(root, "stick", "LIESMICH.tmpl.txt"), "utf8"),
+  readme: fs.readFileSync(path.join(root, "stick", "README.tmpl.txt"), "utf8"),
   binaries: { cicapps: rd(path.join(bin, "cicapps")), probe: rd(path.join(bin, "probe")), doom: rd(path.join(bin, "doom")) },
   wad: rd(path.join(bin, "freedoom1.wad")) ? { name: "freedoom1.wad", data: rd(path.join(bin, "freedoom1.wad")) } : undefined,
 }).then((r) => {

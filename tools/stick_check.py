@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cic_lib  # noqa: E402
 import cicenc  # noqa: E402
 
-REQUIRED = ["copie_scr.sh", "CICAPPS/MANIFEST.TXT", "CICAPPS/SHA256.TXT", "CICAPPS/LIESMICH.TXT"]
+REQUIRED = ["copie_scr.sh", "CICAPPS/MANIFEST.TXT", "CICAPPS/SHA256.TXT", "CICAPPS/README.TXT"]
 
 
 def check_zip_bytes(data: bytes) -> list:
@@ -41,7 +41,7 @@ def check_zip_bytes(data: bytes) -> list:
             p.append(f"unbekannter Modus {mode}")
         elif progs and not any(x in names for x in progs):
             p.append("fehlt: " + " oder ".join(progs))
-    allowed = ("copie_scr.sh", "CICAPPS/MANIFEST.TXT", "CICAPPS/SHA256.TXT", "CICAPPS/LIESMICH.TXT", "CICAPPS/bin/cicapps",
+    allowed = ("copie_scr.sh", "CICAPPS/MANIFEST.TXT", "CICAPPS/SHA256.TXT", "CICAPPS/README.TXT", "CICAPPS/bin/cicapps",
                "CICAPPS/bin/probe", "CICAPPS/bin/doom")
     for n in names:
         why = cic_lib.check_filename(n)

@@ -1,17 +1,16 @@
-# Prompt für ChatGPT Codex (CIC-Build)
+# Build prompt for ChatGPT Codex (only with a licensed QNX 6.3 SDK)
 
-**Noch nicht nutzbar**: Es gibt noch kein GitHub-Repo, und Codex braucht ein QNX-6.3.0-SP3-SDK, das es nicht
-selbst beschaffen darf. Sobald beides geklärt ist, diesen Text verwenden (Platzhalter ersetzen):
+Use only if a properly licensed QNX Momentics 6.3.0 SP3 installation is available. Replace the placeholders.
 
 ```
-Repository: NamelsMissing/<REPO>, Branch main. Nicht auf andere Branches pushen, keine Workflows auslösen.
-Ziel: CIC-Programme bauen und ein Stick-ZIP als Release hochladen.
-1. QNX Momentics 6.3.0 SP3 liegt unter <PFAD_ZUM_SDK> (nicht ins Repo kopieren). Setze QNX_HOST/QNX_TARGET.
+Repository: NamelsMissing/cic-apps, branch main. Do not push to other branches and do not trigger workflows.
+Goal: build the CIC programs and attach stick ZIPs to a release.
+1. QNX Momentics 6.3.0 SP3 is installed at <SDK_PATH> (never copy it into the repository). Set QNX_HOST/QNX_TARGET.
 2. python3 tools/build_cic.py --out build/cic
 3. python3 tools/stick_build.py --bin build/cic --out build/cicapps-$(cat stick/VERSION).zip --apps all
-   python3 tools/stick_build.py --bin build/cic --out build/cicapps-$(cat stick/VERSION)-test-machbarkeit.zip --probe
-4. python3 tools/stick_check.py für beide ZIPs. Bei Fehler: abbrechen.
-5. Release "stick-$(cat stick/VERSION)" anlegen, beide ZIPs und build/cic/build-info.json anhängen.
-6. Antwort: Release-Link, SHA-256 der ZIPs, Größe, oder bei Fehler den vollständigen Fehlerlog.
-Keine BMW-/QNX-Dateien, Schlüssel oder Logs committen.
+   python3 tools/stick_build.py --bin build/cic --out build/cicapps-$(cat stick/VERSION)-test.zip --mode probe
+4. Run python3 tools/stick_check.py on both ZIPs. Stop on errors.
+5. Create release "stick-$(cat stick/VERSION)" with both ZIPs and build/cic/build-info.json.
+6. Reply with the release link, SHA-256 and size of the ZIPs, or the complete error log.
+Never commit BMW or QNX files, keys or logs.
 ```

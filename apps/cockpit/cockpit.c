@@ -1,6 +1,7 @@
 /* cockpit.c: "Cockpit" - Fahrdaten auf dem ganzen Bildschirm. Seiten: Standard, Sport, Fahrt, xDrive.
  * Drehen: Seite, Druecken/Langdruck: zurueck. Nur lesen. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "imath.h"
@@ -153,18 +154,7 @@ static void c_draw(canvas *c) {
     else page_xdrive(c);
 }
 
-static void c_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2;
-    cv_arc(c, x + m, y + m + s / 12, s * 44 / 100, s * 36 / 100, 2250, 4950, 0x2a3441);
-    cv_arc(c, x + m, y + m + s / 12, s * 44 / 100, s * 36 / 100, 2250, 3900, COL_ACCENT2);
-    {
-        int x1, y1;
-        ipolar(x + m, y + m + s / 12, s * 32 / 100, 3900, &x1, &y1);
-        cv_line(c, x + m, y + m + s / 12, x1, y1, s / 24 + 1, COL_SPORT);
-    }
-    cv_disc(c, x + m, y + m + s / 12, s / 14, 0xdfe6ee);
-}
 
 const app_def g_app_cockpit = {"cockpit", "Cockpit", CP_VERSION,
-                               "Tempo, Drehzahl, Temperaturen, Tank und Fahrt auf dem ganzen Bildschirm.",
-                               APP_NEEDS_DATA, c_open, c_input, c_tick, c_draw, 0, 0, c_icon};
+    "Tempo, Drehzahl, Temperaturen, Tank und Fahrt auf dem ganzen Bildschirm.",
+    APP_NEEDS_DATA, c_open, c_input, c_tick, c_draw, 0, 0, icon_cockpit};

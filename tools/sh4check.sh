@@ -1,14 +1,14 @@
 #!/bin/sh
 # sh4check.sh: uebersetzt jede CIC-Quelldatei mit dem freien SH4-GCC (Debian gcc-sh4-linux-gnu, lokal entpackt)
 # und prueft den Maschinencode auf Gleitkomma-Befehle. Das ist NUR eine Pruefung von Syntax und Code-Erzeugung
-# fuer SH4 - es entsteht kein lauffaehiges QNX-Programm (dafuer: docs/BAUEN.md).
+# fuer SH4 - es entsteht kein lauffaehiges QNX-Programm (dafuer: docs/BUILD.md).
 #   TC=<entpackter Debian-Baum>  (Standard: /mnt/bmw-data/Projekte/CIC-Arbeit/toolchain/root)
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TC=${TC:-/mnt/bmw-data/Projekte/CIC-Arbeit/toolchain/root}
 GCC=$TC/usr/bin/sh4-linux-gnu-gcc-14
 OBJDUMP=$TC/usr/bin/sh4-linux-gnu-objdump
-if [ ! -x "$GCC" ]; then echo "SH4-GCC fehlt unter $TC (siehe docs/BAUEN.md)"; exit 2; fi
+if [ ! -x "$GCC" ]; then echo "SH4-GCC fehlt unter $TC (siehe docs/BUILD.md)"; exit 2; fi
 export LD_LIBRARY_PATH=$TC/usr/lib/aarch64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 OUT=$ROOT/out/sh4
 mkdir -p "$OUT"

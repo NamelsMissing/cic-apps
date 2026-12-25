@@ -1,6 +1,7 @@
-/* eco.c: "Eco-Trainer" - bewertet die Fahrweise seit dem Start: Beschleunigen, Bremsen, Schaltdrehzahl.
+/* eco.c: "Eco Coach" - bewertet die Fahrweise seit dem Start: Beschleunigen, Bremsen, Schaltdrehzahl.
  * Tipps zum schwaechsten Bereich. Druecken: neu beginnen, Langdruck: zurueck. Nur lesen. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "imath.h"
@@ -47,7 +48,7 @@ static void e_draw(canvas *c) {
     eco_scores(&g_e, &a, &b, &r, &t);
     cv_fill(c, COL_BG);
     fmt_s(hdr, sizeof hdr, "%u min gewertet", g_e.drive_ms / 60000);
-    ui_header(c, "Eco-Trainer", hdr);
+    ui_header(c, "Eco Coach", hdr);
     ring_score(c, 230, CONTENT_Y + 170, 140, t, "Gesamt");
     ring_score(c, 560, CONTENT_Y + 110, 70, a, "Beschleunigen");
     ring_score(c, 760, CONTENT_Y + 110, 70, b, "Bremsen");
@@ -62,12 +63,7 @@ static void e_draw(canvas *c) {
     txt_draw(c, F_SMALL, 230, CIC_H - 30, "Drücken: neu beginnen", COL_FAINT, AL_CENTER);
 }
 
-static void e_icon(canvas *c, int x, int y, int s) {
-    cv_disc(c, x + s / 2, y + s / 2, s * 38 / 100, 0x1d4d2b);
-    cv_tri(c, x + s * 30 / 100, y + s * 70 / 100, x + s * 72 / 100, y + s * 26 / 100, x + s * 60 / 100, y + s * 66 / 100, COL_OK);
-    cv_line(c, x + s * 32 / 100, y + s * 70 / 100, x + s * 50 / 100, y + s * 50 / 100, s / 26 + 1, 0x0b2a14);
-}
 
-const app_def g_app_eco = {"eco", "Eco-Trainer", EC_VERSION,
-                           "Bewertet Beschleunigen, Bremsen und Schaltdrehzahl seit dem Start - mit Tipp.",
-                           APP_NEEDS_DATA, e_open, e_input, e_tick, e_draw, 0, 0, e_icon};
+const app_def g_app_eco = {"eco", "Eco Coach", EC_VERSION,
+    "Bewertet Beschleunigen, Bremsen und Schaltdrehzahl seit dem Start - mit Tipp.",
+    APP_NEEDS_DATA, e_open, e_input, e_tick, e_draw, 0, 0, icon_eco};

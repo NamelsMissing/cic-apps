@@ -2,6 +2,7 @@
  * Zeigt, was bald faellig ist. "Heute erledigt" traegt Datum und km ein (km vom Fahrzeug oder per Hand).
  * Daten in service.ini (Stick bzw. CIC). Geht ohne Fahrzeugdaten. */
 #include "app.h"
+#include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
 #include "host.h"
@@ -156,13 +157,7 @@ static void s_draw(canvas *c) {
     }
 }
 
-static void s_icon(canvas *c, int x, int y, int s) {
-    cv_line(c, x + s * 25 / 100, y + s * 75 / 100, x + s * 65 / 100, y + s * 35 / 100, s / 8, 0xdfe6ee);
-    cv_ring(c, x + s * 70 / 100, y + s * 30 / 100, s * 18 / 100, s * 9 / 100, 0xdfe6ee);
-    cv_rect(c, x + s * 68 / 100, y + s * 8 / 100, s * 10 / 100, s * 14 / 100, 0x131920);
-    cv_disc(c, x + s * 28 / 100, y + s * 30 / 100, s / 9, COL_WARN);
-}
 
-const app_def g_app_service = {"service", "Service", SV_VERSION,
-                               "Eigenes Serviceheft: Öl, Bremsen, Filter, HU/AU - zeigt, was bald fällig ist.",
-                               0, s_open, s_input, 0, s_draw, 0, 0, s_icon};
+const app_def g_app_service = {"service", "Service Log", SV_VERSION,
+    "Eigenes Serviceheft: Öl, Bremsen, Filter, HU/AU - zeigt, was bald fällig ist.",
+    0, s_open, s_input, 0, s_draw, 0, 0, icon_service};

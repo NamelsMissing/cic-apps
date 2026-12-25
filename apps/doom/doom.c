@@ -2,6 +2,7 @@
  * Engine doomgeneric GPL-2.0, Spieldaten Freedoom BSD-3) und wird vom Stick-Skript gestartet, nachdem das
  * Menue den Bildschirm freigegeben hat. NUR IM STAND. In der PC-Vorschau zeigt dieser Eintrag die Bedienung. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "ui.h"
@@ -36,15 +37,7 @@ static void d_draw(canvas *c) {
     }
 }
 
-static void d_icon(canvas *c, int x, int y, int s) {
-    cv_rrect(c, x + s / 10, y + s / 10, s * 8 / 10, s * 8 / 10, s / 8, 0x3a0d08);
-    cv_disc(c, x + s / 2, y + s * 45 / 100, s * 22 / 100, 0xff5a2a);
-    cv_disc(c, x + s * 42 / 100, y + s * 40 / 100, s / 16, 0x1a0503);
-    cv_disc(c, x + s * 58 / 100, y + s * 40 / 100, s / 16, 0x1a0503);
-    cv_rect(c, x + s * 40 / 100, y + s * 56 / 100, s * 20 / 100, s / 20 + 1, 0x1a0503);
-    cv_rect(c, x + s * 30 / 100, y + s * 74 / 100, s * 40 / 100, s / 14, 0xff5a2a);
-}
 
 const app_def g_app_doom = {"doom", "Doom", FD_VERSION,
-                                "Der Klassiker mit dem Drehknopf - eigene DOOM.WAD oder freie Freedoom-Daten, nur im Stand.",
-                                APP_PARKED | APP_EXTERNAL | APP_EXPERIMENTAL, d_open, d_input, 0, d_draw, 0, 0, d_icon};
+    "Der Klassiker mit dem Drehknopf - eigene DOOM.WAD oder freie Freedoom-Daten, nur im Stand.",
+    APP_PARKED | APP_EXTERNAL | APP_EXPERIMENTAL, d_open, d_input, 0, d_draw, 0, 0, icon_doom};

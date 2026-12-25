@@ -13,6 +13,7 @@
 #include "../fileio.h"
 #include "../fmt.h"
 #include "../host.h"
+#include "../icon.h"
 #include "../log.h"
 #include "../vdata.h"
 #include "../vdiag.h"
@@ -157,13 +158,12 @@ static int run_script(const char *script, const char *out) {
 }
 
 static int do_icon(const char *id, int size, const char *file) {
-    static u32 buf[512 * 512];
-    canvas c;
+    static u32 buf[512 * 512], argb[512 * 512];
     const app_def *a = app_find(id);
+    int i;
     if (!a || !a->icon || size <= 0 || size > 512) { fprintf(stderr, "cicsim: kein Symbol fuer %s\n", id); return 2; }
-    cv_init(&c, buf, size, size);
-    cv_fill(&c, 0x131920);
-    a->icon(&c, 0, 0, size);
+    if (icon_render(a->icon, size, argb) != 0) return 2;
+    for (i = 0; i < size * size; i++) buf[i] = rgb_mix(0x131920, argb[i] & 0xffffff, (int)(argb[i] >> 24) + (int)(argb[i] >> 31));
     return write_ppm(file, buf, size, size) ? 2 : 0;
 }
 

@@ -1,77 +1,136 @@
 # CIC Apps
 
-Eigene Apps für das BMW **CIC HIGH** (CIC Professional, 1280×480, Bedienung per iDrive) – mit öffentlichem
-App-Store, der den USB-Stick direkt im Browser baut, und Installation auf das CIC.
+Custom apps for the BMW **CIC Professional** head unit (CIC HIGH, 1280×480, iDrive controller) – with a web app
+store that builds the USB stick in your browser and installs the apps on the CIC.
 
-**👉 App-Store / Stick-Ersteller: https://namelsmissing.github.io/cic-apps/**
+**👉 App store and stick builder: https://namelsmissing.github.io/cic-apps/**
 
-> Unabhängiges Hobbyprojekt, keine Verbindung zu BMW. **Beta – im Auto noch nicht getestet.** Nutzung auf eigene
-> Gefahr. Nicht für CCC, NBT, NBT EVO oder das kleine CIC. [English](README.en.md)
+> Independent hobby project, not affiliated with BMW. **Beta – not yet tested in a car.** Use at your own risk.
+> Not for CCC, NBT, NBT EVO or the small-screen CIC.
 
-## Stand (Stick 0.3.0)
-- 22 Apps + Startmenü + „Apps verwalten“ laufen in der PC-Vorschau (alle Bilder im Store sind echte Vorschau-Bilder).
-- Installieren, Aktualisieren, Deinstallieren auf die Festplatte des CIC – Ablauf auf dem Pi getestet.
-- Test-Stick fertig: prüft im Auto, ob selbst gebaute Programme laufen. Der App-Stick fürs Auto folgt danach.
-- Fahrzeugdaten und Diagnose brauchen noch einen belegten Zugang vom CIC. Bis dahin: Tests ohne Tempo mit
-  Stand-Bestätigung.
+## Status
+- 22 apps, a launcher and an app manager run in the PC preview; the store pictures are real screenshots of it.
+- Install, update and uninstall on the CIC are implemented and tested on a PC.
+- The **test stick** is available: it checks whether your CIC runs self-built programs. The app stick for the car
+  follows once this is confirmed.
+- Vehicle data (speed, temperatures …) and diagnostics are not available from the stick yet; data apps show “--”.
+- The in-car interface is in German. The labels you need are translated in the guide below.
 
 ## Apps
-| App | Inhalt |
+| App | What it does |
 |---|---|
-| Cockpit | Tempo, Drehzahl, Temperaturen, Tank, Fahrt, xDrive-Seite |
-| Sportanzeigen | Leistung/Drehmoment-Rundinstrumente, Ladedruck |
-| Beschleunigung | 0-100, Durchzug, 1/8 und 1/4 Meile, Bremsweg, Bestzeiten |
-| Schaltblitz | Drehzahl-Lichtleiste, blinkt ab Schaltdrehzahl |
-| G-Kraft | Längs-/Querbeschleunigung im Kreis, Höchstwerte |
-| Leistungsmessung | Leistung und Drehmoment geschätzt, mit Kurve |
-| Ambiente | große Uhr, ruhige Werte |
-| Mini-Anzeige | 1–2 Werte groß; neben der BMW-Uhr experimentell |
-| Warmlauf | Öl/Kühlmittel nach dem Start, Prognose, Drehzahltipp |
-| DPF | Ruß, Asche, Abgas, Regeneration (Diesel) |
-| Fehlerspeicher | Fehler lesen und löschen: einzeln, je Steuergerät oder alle |
-| Service | eigenes Serviceheft mit Fälligkeiten |
-| Eco-Trainer | Wertung der Fahrweise mit Tipp |
-| Systeminfo | Software, Codierung (nur gelesen), CarPlay installiert? |
-| Datenquelle | zeigt, welche Fahrzeugwerte ankommen |
-| Tankbuch | Tankvorgänge, Verbrauch, Kosten, CSV |
-| Fahrtenbuch | Fahrten aufzeichnen, CSV |
-| Bilderrahmen | eigene GIF-Bilder (auch animiert) |
-| Warnschlange | Spiel, nur im Stand |
-| Blöcke | fallende Steine, nur im Stand |
-| Doom | Doom mit eigener WAD oder Freedoom (doomgeneric), nur im Stand – CIC-Programm folgt |
-| xDrive | erkennt xDrive, Hinterradantrieb bis Zündung aus |
+| Cockpit | Speed, RPM, temperatures, fuel, trip and torque split on one screen |
+| Gauges | Power and torque dials with boost and temperatures |
+| Drag Timer | 0–100 km/h, roll-on, 1/8 and 1/4 mile, braking distance, best times |
+| Shift Light | RPM light bar that flashes at your shift point |
+| G-Meter | Longitudinal and lateral g-forces with peak values |
+| Dyno | Estimated power and torque with curve |
+| Ambient | Calm dark screen with a large clock |
+| Mini View | One or two values of your choice, shown large |
+| Warm-Up | Oil and coolant temperature after a cold start, estimate and RPM tip |
+| DPF Monitor | Diesel particulate filter: soot, ash, regeneration |
+| Fault Codes | Read and clear fault codes: one, per module or all (parked only) |
+| Service Log | Your own service book with due dates |
+| Eco Coach | Scores your driving style and gives a tip |
+| System Info | CIC software, coding (read-only), CarPlay status |
+| Live Data | Shows which vehicle values are coming in |
+| Fuel Log | Refuels, consumption, cost per 100 km, CSV export |
+| Trip Log | Records trips, CSV export |
+| Photos | Your own GIF pictures, also animated |
+| Snake | Classic snake game (parked only) |
+| Blocks | Falling blocks game (parked only) |
+| Doom | The classic shooter (parked only) – coming later |
+| xDrive | Detects xDrive and switches to rear-wheel drive until ignition off (parked only) |
 
-Ideen teils aus MGU-Projekten (mgu-apps, idrive7-apps); der Code ist eigenständig.
+Fault Codes and xDrive need a diagnostic connection from the CIC to the other control modules, which is not
+available yet.
 
-## So funktioniert es
-1. Store öffnen, Apps wählen, **Stick erstellen** – das ZIP entsteht im Browser.
-2. Inhalt in die Wurzel eines FAT32-Sticks, Auto im Stand, Stick ins Handschuhfach-USB.
-3. Das CIC startet `copie_scr.sh`: Startmenü auf eigener Bildschirmebene. Drehen = Auswahl, Drücken = Start,
-   lang Drücken = zurück. **Apps verwalten** installiert/aktualisiert/deinstalliert nach `/mnt/hbdebug/cicapps`.
-4. Danach genügt der kleine **Start-Stick**. Der **Deinstallations-Stick** entfernt alles wieder.
+## Installation guide
 
-Mehr: [Store](docs/STORE.md) · [Installation](docs/INSTALLATION.md) · [Bauen / wozu QNX](docs/BAUEN.md) ·
-[Auto-Test](docs/AUTO_CHECKLISTE.md) · [Daten & Diagnose](docs/DATENQUELLEN.md)
+### 1. What you need
+- A BMW with **CIC Professional** (8.8″ screen, 1280×480).
+- A USB stick, 4–32 GB, formatted as **FAT32** with an **MBR** partition table.
+- The USB port in the **glovebox** (the armrest port does not start scripts).
 
-## Sicherheit
-- Nichts wird in den Flash geschrieben, HmiMain wird nie beendet, keine BMW-Dateien werden geändert. Installiert
-  wird nur in den eigenen Ordner `/mnt/hbdebug/cicapps` (Festplatte), mit Vergleich nach jeder Kopie.
-- Vom HmiMain-Speicher wird gelesen; geschrieben wird nur ein Wert, damit das BMW-Menü den Drehknopf ignoriert,
-  solange CIC Apps offen ist – auf jedem Weg zurückgesetzt (Notfall-Stick, spätestens CIC-Neustart).
-- Fehler löschen und xDrive aus nur im Stand, mit Rückfrage; Fehlerliste wird vorher gesichert.
-- Spiele nur im Stand. Ist das Tempo unbekannt, fragt die App „Steht das Fahrzeug?“ – nur bestätigen, wenn es steht.
+### 2. Build and prepare the stick
+1. Open the [store](https://namelsmissing.github.io/cic-apps/), select apps and tap **Build stick**.
+   For the Photos app you can add your own GIF pictures on the same page.
+2. Extract the ZIP (iPhone/iPad: Files app → tap the ZIP; Windows: right-click → Extract All).
+3. Copy the content to the **root** of the stick: `copie_scr.sh` and the folder `CICAPPS` must be at the top level.
+4. Eject the stick safely.
 
-## Entwicklung
+### 3. Start it in the car
+1. Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.
+2. Plug the stick into the glovebox USB port. After a few seconds the CIC Apps menu appears.
+3. **Turn** the controller to select, **press** to open, **press and hold** to go back. The tile *Schließen*
+   (Close) returns to the BMW menu; the menu also closes after 2 minutes without input.
+
+### 4. Install, update, uninstall
+1. Open the tile *Verwalten* (Manage). Every app shows its state: *nicht installiert* (not installed),
+   *installiert* (installed), *Update 0.1.0 → 0.2.0* or *neuer als Stick* (newer than the stick).
+2. Press an app to choose *Installieren* (install), *Aktualisieren* (update) or *Deinstallieren* (uninstall), or use
+   *Alle installieren / aktualisieren* (install / update all).
+3. Select *Ausführen* (Run) and confirm with *Ja*. The BMW menu is visible for a moment while files are copied,
+   then the result is shown, e.g. “4 erledigt, 0 Fehler” (4 done, 0 errors).
+4. From now on the small **start stick** is enough. To update later, build a new app stick and repeat – your data
+   is kept. *Alles deinstallieren* (uninstall all) or the **uninstall stick** removes everything.
+
+**Where are apps installed?** Only in `/mnt/hbdebug/cicapps` on the CIC hard disk:
+
 ```
-make test      # Logik-, Werkzeug-, Installer- und Webseiten-Tests, Regelprüfung
-make sh4check  # alle CIC-Quellen für SH4 übersetzen (ohne Gleitkomma)
-make site      # Vorschaubilder + Store-Seite in docs/
+/mnt/hbdebug/cicapps/
+  bin/cicapps      the program (launcher and all apps)
+  INSTALLED.TXT    which apps are installed, with versions
+  data/            your data and settings (fuel log, trips, service log, high scores …)
 ```
-Aufbau: `base/` (Grafik, Schrift, UI, Eingabe, Daten, Diagnose, Installation, GIF, CIC-/PC-Unterbau) ·
-`launcher/` (Startmenü, Apps verwalten) · `apps/<id>/` (Code + `app.ini`) · `docs/` (Store-Seite + Doku) ·
-`stick/` · `tools/` · `tests/`. Katalog: `cic-repo.json`.
 
-## Lizenz
-Noch nicht festgelegt (alle Rechte vorbehalten, bis eine Lizenz ergänzt ist). `apps/doom/port/` ist
-GPL-2.0-or-later. Drittanbieter: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Kein Code aus bmw-cic-mmi
-oder den MGU-Projekten übernommen, nur Erkenntnisse und Ideen.
+Nothing is written to the flash memory and no BMW file is changed. Every copy is verified and free space is
+checked first. All apps can be installed side by side and next to CarPlay/Android Auto (bmw-cic-mmi): they share
+one program and one folder, only one app runs at a time and each app has its own data files. Starting without a
+stick (an entry in the BMW menu) is planned.
+
+### 5. Parked-only functions
+Games, clearing fault codes and switching xDrive off work only while parked. If the speed is unknown, the app asks
+*Steht das Fahrzeug?* (Is the car parked?). Choose *Steht – starten* only if the car really stands still. The
+confirmation ends when CIC Apps closes or as soon as a speed above zero is received.
+
+### 6. The sticks
+| Stick | Use it to |
+|---|---|
+| App stick | open the menu and install, update or uninstall apps |
+| Start stick | start the apps installed on the CIC (contains no program) |
+| Uninstall stick | remove CIC Apps and its data from the CIC |
+| Emergency stick | give screen and controller back to the BMW menu and clear the crash lock |
+| Test stick | check with a 15-second test image that your CIC runs self-built programs |
+| Analysis stick | test plus a read-only copy of the CIC flash for development (private – do not share) |
+
+### 7. Troubleshooting
+- **Nothing happens:** the stick was plugged in before the CIC had started, wrong USB port, not FAT32/MBR, or the
+  files are not in the root folder.
+- **Screen stuck on CIC Apps:** pull the stick and plug in the emergency stick. As a last resort restart the CIC by
+  holding the radio on/off button for about 30 seconds.
+- **No menu after a crash:** a crash lock prevents restart loops until the CIC restarts; the emergency stick clears it.
+- **Logs** are written to `CICAPPS/LOG` on the stick.
+
+## Safety
+- Never writes to the flash memory, never stops HmiMain (the BMW interface), never changes BMW files.
+- Reads HmiMain's memory to get the controller. The only value written there makes the BMW menu ignore the
+  controller while CIC Apps is open; it is restored on every exit (at the latest by restarting the CIC).
+- Clearing faults and switching xDrive off only while parked, after a confirmation; the fault list is saved first.
+- Reversing camera, parking sensors, warnings and phone calls have priority over the apps.
+
+## Development
+```
+make test      # logic, tool, installer and web tests, rule check
+make sh4check  # compile all CIC sources for SH4 (no floating point)
+make site      # preview pictures and store page in docs/
+```
+Folders: `base/` (graphics, fonts, UI, input, vehicle data, diagnostics, installation, CIC and PC platform) ·
+`launcher/` (launcher, app manager) · `apps/<id>/` (code and `app.ini`) · `docs/` (store page and documents) ·
+`stick/` (stick script) · `tools/` · `tests/`. Catalog: `cic-repo.json`.
+More: [installation details](docs/INSTALLATION.md) · [building](docs/BUILD.md) · [vehicle data](docs/DATA.md) ·
+[car test checklist](docs/TESTING.md)
+
+## License
+Not decided yet (all rights reserved until a license is added). `apps/doom/port/` is GPL-2.0-or-later.
+Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,6 +1,7 @@
-/* gkraft.c: "G-Kraft" - Laengs- und Querbeschleunigung als Punkt im Kreis, Spur, Hoechstwerte.
+/* gkraft.c: "G-Meter" - Laengs- und Querbeschleunigung als Punkt im Kreis, Spur, Hoechstwerte.
  * Laengs aus dem Fahrzeugwert oder aus der Tempo-Aenderung. Druecken: Hoechstwerte loeschen, Langdruck: zurueck. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "imath.h"
@@ -63,7 +64,7 @@ static void g_draw(canvas *c) {
     int cx = 330, cy = CONTENT_Y + CONTENT_H / 2 + 4, i;
     char b[32];
     cv_fill(c, COL_BG);
-    ui_header(c, "G-Kraft", 0);
+    ui_header(c, "G-Meter", 0);
     cv_disc(c, cx, cy, R + 8, COL_PANEL);
     cv_ring(c, cx, cy, R, R - 2, COL_LINE);
     cv_ring(c, cx, cy, R * 500 / FULL, R * 500 / FULL - 2, COL_LINE);
@@ -92,15 +93,7 @@ static void g_draw(canvas *c) {
     txt_draw(c, F_SMALL, 920, CONTENT_Y + 366, "Drücken: Höchstwerte löschen", COL_FAINT, AL_CENTER);
 }
 
-static void g_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2;
-    cv_ring(c, x + m, y + m, s * 40 / 100, s * 37 / 100, 0x8b97a6);
-    cv_ring(c, x + m, y + m, s * 20 / 100, s * 18 / 100, 0x5b6673);
-    cv_rect(c, x + s / 10, y + m, s * 8 / 10, 2, 0x5b6673);
-    cv_rect(c, x + m, y + s / 10, 2, s * 8 / 10, 0x5b6673);
-    cv_disc(c, x + m + s / 6, y + m - s / 9, s / 12, COL_SPORT);
-}
 
-const app_def g_app_gkraft = {"gkraft", "G-Kraft", GK_VERSION,
-                              "Längs- und Querbeschleunigung im Kreis mit Spur und Höchstwerten.",
-                              APP_NEEDS_DATA, g_open, g_input, g_tick, g_draw, 0, 0, g_icon};
+const app_def g_app_gkraft = {"gkraft", "G-Meter", GK_VERSION,
+    "Längs- und Querbeschleunigung im Kreis mit Spur und Höchstwerten.",
+    APP_NEEDS_DATA, g_open, g_input, g_tick, g_draw, 0, 0, icon_gmeter};

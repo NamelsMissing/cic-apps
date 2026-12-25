@@ -1,6 +1,7 @@
 /* launcher.c: Startmenue auf dem Stick. Zeigt die Apps aus dem Stick-Manifest als Kacheln.
  * Drehen: Auswahl, Druecken: Start, Langdruck oder Kachel "Schliessen": Bildschirm zurueck an HmiMain. */
 #include "app.h"
+#include "icons.h"
 #include "fmt.h"
 #include "host.h"
 #include "ui.h"
@@ -16,12 +17,6 @@
 static const app_def *g_items[MAX_ITEMS]; /* 0 = Schliessen */
 static int g_n, g_sel, g_first, g_ask, g_ask_sel;
 
-static void close_icon(canvas *c, int x, int y, int s) {
-    int m = s / 2, r = s * 34 / 100;
-    cv_ring(c, x + m, y + m, r, r - s / 14, COL_DIM);
-    cv_rect(c, x + m - s / 28, y + m - r - s / 14, s / 14, r, COL_PANEL);
-    cv_rect(c, x + m - s / 40, y + m - r - s / 20, s / 20, r * 7 / 8, COL_DIM);
-}
 
 static void l_open(void) {
     int i;
@@ -82,8 +77,8 @@ static void l_draw(canvas *c) {
         const app_def *a = g_items[k];
         cv_rrect(c, x, STRIP_Y, TILE_W, TILE_H, 18, sel ? COL_PANEL2 : COL_PANEL);
         if (sel) cv_rframe(c, x, STRIP_Y, TILE_W, TILE_H, 18, 3, COL_ACCENT2);
-        if (a && a->icon) a->icon(c, x + (TILE_W - s) / 2, STRIP_Y + 18, s);
-        else if (!a) close_icon(c, x + (TILE_W - s) / 2, STRIP_Y + 18, s);
+        if (a && a->icon) icon_draw(c, a->icon, x + (TILE_W - s) / 2, STRIP_Y + 18, s);
+        else if (!a) icon_draw(c, icon_close, x + (TILE_W - s) / 2, STRIP_Y + 18, s);
         txt_draw_max(c, F_BODYB, x + TILE_W / 2, STRIP_Y + TILE_H - 50, TILE_W - 16, a ? a->name : "Schließen",
                      sel ? COL_TEXT : COL_DIM, AL_CENTER);
     }
