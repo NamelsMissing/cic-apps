@@ -16,7 +16,7 @@
 #define ROW_H 58
 
 static pkg_state g_s;
-static int g_sel, g_top, g_ask, g_ask_sel, g_res_shown, g_ask_all; /* g_ask_all: 1 alles deinstallieren, 2 Backup */
+static int g_sel, g_top, g_ask, g_ask_sel, g_res_shown, g_ask_all; /* g_ask_all: 1 alles deinstallieren, 2 Backup, 3 eine App */
 static char g_bk_core[24];
 static int g_bk_slot;
 static pkg_result g_res;
@@ -55,10 +55,13 @@ static int m_input(const ev *e) {
     if (g_res_shown) { if (e->type == EV_PRESS || e->type == EV_BACK) g_res_shown = 0; return 1; }
     if (g_err[0]) { if (e->type == EV_PRESS || e->type == EV_BACK) g_err[0] = 0; return 1; }
     if (g_ask) {
-        if (e->type == EV_TURN) g_ask_sel = CLAMP(g_ask_sel + (e->v > 0 ? 1 : -1), 0, 1);
+        if (e->type == EV_TURN) g_ask_sel = CLAMP(g_ask_sel + (e->v > 0 ? 1 : -1), 0, g_ask_all == 3 ? 2 : 1);
         else if (e->type == EV_PRESS) {
             g_ask = 0;
-            if (g_ask_sel == 0) {
+            if (g_ask_all == 3) {
+                if (g_ask_sel < 2) g_s.it[g_sel].action = PA_UNINSTALL; /* 0 sofort, 1 nur vormerken */
+                if (g_ask_sel == 0) run();
+            } else if (g_ask_sel == 0) {
                 if (g_ask_all) {
                     int i;
                     for (i = 0; i < g_s.n; i++) g_s.it[i].action = PA_NONE;
@@ -76,7 +79,11 @@ static int m_input(const ev *e) {
         if (g_sel < g_top) g_top = g_sel;
         if (g_sel >= g_top + ROWS) g_top = g_sel - ROWS + 1;
     } else if (e->type == EV_PRESS) {
-        if (g_sel < g_s.n) pkg_cycle(&g_s.it[g_sel]);
+        if (g_sel < g_s.n) {
+            /* installierte App: gleich fragen; sind schon Aenderungen vorgemerkt, nur umschalten */
+            if (g_s.it[g_sel].inst_ver[0] && g_s.it[g_sel].status != PK_UPDATE && !pkg_pending(&g_s)) { g_ask = 1; g_ask_sel = 2; g_ask_all = 3; }
+            else pkg_cycle(&g_s.it[g_sel]);
+        }
         else if (g_sel == g_s.n + R_ALL) pkg_select_all(&g_s);
         else if (g_sel == g_s.n + R_RUN) {
             if (!pkg_pending(&g_s)) str_cpy(g_err, TR("Nichts ausgewählt", "Nothing selected"), sizeof g_err);
@@ -135,7 +142,11 @@ static void m_draw(canvas *c) {
     txt_draw(c, F_SMALL, 640, CIC_H - 26, pkg_summary(&g_s, b, sizeof b), COL_DIM, AL_CENTER);
     if (g_ask) {
         const char *const bt[2] = {TR("Ja", "Yes"), TR("Abbrechen", "Cancel")};
-        if (g_ask_all == 2) {
+        if (g_ask_all == 3) {
+            const char *const b3[3] = {TR("Deinstallieren", "Uninstall"), TR("Vormerken", "Mark"), TR("Abbrechen", "Cancel")};
+            fmt_s(b, sizeof b, TR("%s deinstallieren?", "Uninstall %s?"), app_name(g_s.it[g_sel].id));
+            ui_dialog(c, b, TR("Deine Daten zu dieser App bleiben auf dem CIC.", "Your data for this app stays on the CIC."), b3, 3, g_ask_sel);
+        } else if (g_ask_all == 2) {
             fmt_s(b, sizeof b, TR("Ersetzt Apps und Daten auf dem CIC durch das Backup (Stand %s).", "Replaces apps and data on the CIC with the backup (version %s)."), g_bk_core);
             ui_dialog(c, TR("Backup zurückspielen?", "Restore the backup?"), b, bt, 2, g_ask_sel);
         } else if (g_ask_all) ui_dialog(c, TR("Alles deinstallieren?", "Uninstall everything?"), TR("Entfernt alle Apps, Daten und Einstellungen vom CIC.", "Removes all apps, data and settings from the CIC."), bt, 2, g_ask_sel);
@@ -156,5 +167,5 @@ static void m_draw(canvas *c) {
 }
 
 
-const app_def g_manager = {"manager", "Verwalten", "0.3.0", "Apps installieren, aktualisieren oder deinstallieren.",
+const app_def g_manager = {"manager", "Verwalten", "0.4.0", "Apps installieren, aktualisieren oder deinstallieren.",
                            0, m_open, m_input, 0, m_draw, 0, 0, icon_manage, 0, "Install, update or uninstall apps."};

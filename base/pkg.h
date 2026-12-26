@@ -23,6 +23,7 @@ typedef struct {
     int n;
     char stick_core[16], inst_core[16]; /* leer = keiner */
     int uninstall_all;
+    int core_only; /* Programm aktualisieren, auch wenn keine App-Version neuer ist */
     int restore; /* Backup-Platz 1/2 zurueckspielen, 0 = nein */
 } pkg_state;
 
@@ -37,6 +38,9 @@ pkg_item *pkg_find(pkg_state *s, const char *id);
 void pkg_cycle(pkg_item *it);
 /* alle installierbaren/aktualisierbaren markieren */
 void pkg_select_all(pkg_state *s);
+/* nur installierte Apps mit neuerer Stick-Version markieren (nie neue installieren, nie zurueckstufen).
+ * Rueckgabe Anzahl Apps; ist nur das Programm neuer, 0 mit core_only = 1 */
+int pkg_select_updates(pkg_state *s);
 int pkg_pending(const pkg_state *s);
 /* Auftrag erzeugen (mit "core", wenn noetig). Rueckgabe Laenge, 0 = nichts zu tun, -1 = Puffer zu klein */
 int pkg_request(const pkg_state *s, char *buf, int n);

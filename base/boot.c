@@ -108,6 +108,15 @@ int boot_run(const boot_ops *o, st_view *v) {
     if (o->quick) return show(0) ? BOOT_OK : BOOT_STOP;
     if (!show(700)) return BOOT_STOP;
     if ((rc = backup()) != BOOT_OK) return rc;
+    if (o->updates) {
+        b[0] = 0;
+        rc = o->updates(b, sizeof b);
+        if (rc != 0) st_set(v, "update", rc > 0 ? SS_RUN : SS_WARN, b);
+        if (rc > 0) {
+            st_end(v, SE_OK, "update", b);
+            return show(1500) ? BOOT_UPDATE : BOOT_STOP;
+        }
+    }
     st_end(v, SE_OK, "ready", "");
     return show(1200) ? BOOT_OK : BOOT_STOP;
 }

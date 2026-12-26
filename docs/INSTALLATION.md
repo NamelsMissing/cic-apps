@@ -32,6 +32,10 @@ installation job; if it fails, nothing is changed (on the start stick it is only
 returns the state before the current one, or the last backup when nothing is installed. Doom's program and game data are
 not part of it. BMW files and the flash memory are never changed; the analysis stick can copy the flash (read-only).
 
+**Automatic updates** (app stick only): after check and backup, installed apps with a newer version on the stick are updated
+before the menu opens, including the program itself. New apps are not installed and nothing is downgraded. This runs
+once per plug-in; if an update fails, the app manager opens with the error.
+
 While the stick script works on a job, `cicapps --status` shows its progress file `/tmp/cicapps/progress`.
 
 Test and analysis sticks show the same screen, check with `probe check`, and leave the result on the screen until the

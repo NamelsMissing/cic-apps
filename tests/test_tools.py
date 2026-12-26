@@ -232,6 +232,28 @@ class WebBuilder(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
 
 
+class Manager(unittest.TestCase):
+    """Verwalten in der PC-Vorschau: installierte App druecken -> direkt deinstallieren, vormerken oder abbrechen."""
+    def run_sim(self, script):
+        d = Path(tempfile.mkdtemp(prefix="cicman-"))
+        try:
+            (d / "MANIFEST.TXT").write_text("stick=0.7.0\napp=cockpit|0.1.1\napp=sport|0.1.1\n")
+            (d / "INSTALLED.TXT").write_text("core=0.7.0\napp=cockpit|0.1.1\n")
+            subprocess.run([str(ROOT / "out/pc/cicsim"), "--lang", "de", "--app", "manager", "--data", str(d / "data"), "--stickman", str(d / "MANIFEST.TXT"),
+                            "--inst", str(d / "INSTALLED.TXT"), "--out", str(d), "--script", script], check=True, capture_output=True)
+            req = d / "data/install.req"
+            return req.read_text() if req.exists() else None
+        finally:
+            shutil.rmtree(d)
+
+    def test_uninstall_from_app_stick(self):
+        self.assertEqual(self.run_sim("press; turn -1; turn -1; press"), "uninstall cockpit\n")
+        self.assertIsNone(self.run_sim("press; press"))                       # Vorauswahl ist Abbrechen
+        self.assertIsNone(self.run_sim("press; turn -1; press"))              # nur vorgemerkt
+        # vorgemerkt + andere App zum Installieren: zusammen ausfuehren (2 Apps, Alle, Ausfuehren)
+        self.assertEqual(self.run_sim("press; turn -1; press; turn 1; press; turn 2; press; turn -1; press"),
+                         "uninstall cockpit\ninstall sport 0.1.1\n")
+
 class StoreLock(unittest.TestCase):
     def test_apps_locked(self):
         """Solange im Auto nichts getestet ist: App-Programm nicht veroeffentlicht, Seite gesperrt."""

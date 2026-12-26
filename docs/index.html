@@ -88,7 +88,8 @@
     <ol>
       <li>Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.</li>
       <li>Plug the stick into the glovebox USB port. A <b>status screen</b> shows every step: compatibility check (read-only), installed apps
-        and available updates, and a <b>backup</b> of the installed CIC Apps and your data to the stick. Then the menu opens.</li>
+        and available updates, and a <b>backup</b> of the installed CIC Apps and your data to the stick. Installed apps with a newer
+        version on the stick are then <b>updated automatically</b>. After that the menu opens.</li>
       <li>If something does not match, a message with <b>Exit</b> (<i>Beenden</i>) stays on the screen and nothing is installed. If the controller cannot
         be read, pull the stick to exit; the message also closes after 60 seconds.</li>
       <li><b>Turn</b> the controller to select, <b>press</b> to open, <b>press and hold</b> to go back.
@@ -100,13 +101,13 @@
     <summary>4. Install, update and uninstall apps</summary>
     <ol>
       <li>Open the tile <b>Manage</b> (<i>Verwalten</i>). Each app shows its state: <b>not installed</b>, <b>installed</b>, <b>Update 0.1.0 → 0.2.0</b> or <b>newer than stick</b>.</li>
-      <li>Press an app to choose <b>Install</b>, <b>Update</b> or <b>Uninstall</b> (<i>Installieren, Aktualisieren, Deinstallieren</i>),
-        or use <b>Install / update all</b> (<i>Alle installieren / aktualisieren</i>).</li>
+      <li>Press an app that is not installed to mark it for <b>Install</b> (<i>Installieren</i>). Press an installed app to <b>Uninstall</b>
+        (<i>Deinstallieren</i>) it right away or mark it. Or use <b>Install / update all</b> (<i>Alle installieren / aktualisieren</i>).</li>
       <li>Select <b>Run</b> (<i>Ausführen</i>) and confirm with <b>Yes</b>. The status screen shows the progress of every app,
         then the result is shown, e.g. “4 done, 0 errors”.</li>
       <li><b>Backup:</b> the current state is saved to the stick and verified before every change; without a backup nothing is changed.
         <b>Restore backup from the stick</b> (<i>Backup vom Stick zurückspielen</i>) brings the earlier state back.</li>
-      <li>From now on the small <b>Start stick</b> is enough. To update, build a new App stick and use <b>Manage</b> again – your data is kept.</li>
+      <li>From now on the small <b>Start stick</b> is enough. To update, plug in a new App stick: installed apps are updated automatically, your data is kept.</li>
     </ol>
     <p class="note">Apps are installed to <code>/mnt/hbdebug/cicapps</code> on the CIC hard disk only – nothing is written to the flash memory and no BMW
       file is changed. All apps can be installed side by side and next to CarPlay/Android Auto: they share one program and one folder, only one app runs at a time,

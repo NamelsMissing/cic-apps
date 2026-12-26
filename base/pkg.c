@@ -86,7 +86,7 @@ void pkg_load(pkg_state *s, const char *stick_manifest, const char *installed, c
     int i;
     s->n = 0;
     s->stick_core[0] = s->inst_core[0] = 0;
-    s->uninstall_all = s->restore = 0;
+    s->uninstall_all = s->restore = s->core_only = 0;
     tmp.n = 0;
     tmp.stick_core[0] = tmp.inst_core[0] = 0;
     /* erst alles einsammeln, dann in Anzeige-Reihenfolge uebernehmen */
@@ -119,14 +119,25 @@ void pkg_select_all(pkg_state *s) {
     }
 }
 
+int pkg_select_updates(pkg_state *s) {
+    int i, n = 0;
+    s->uninstall_all = s->restore = 0;
+    for (i = 0; i < s->n; i++) {
+        s->it[i].action = s->it[i].status == PK_UPDATE ? PA_UPDATE : PA_NONE;
+        n += s->it[i].action != PA_NONE;
+    }
+    s->core_only = s->inst_core[0] && s->stick_core[0] && ver_cmp(s->stick_core, s->inst_core) > 0;
+    return n;
+}
+
 int pkg_pending(const pkg_state *s) {
-    int i, n = s->uninstall_all + (s->restore != 0);
+    int i, n = s->uninstall_all + (s->restore != 0) + s->core_only;
     for (i = 0; i < s->n; i++) n += s->it[i].action != PA_NONE;
     return n;
 }
 
 int pkg_request(const pkg_state *s, char *buf, int n) {
-    int pos = 0, i, need_core = 0;
+    int pos = 0, i, need_core = s->core_only;
     if (n <= 0) return -1;
     buf[0] = 0;
     if (s->uninstall_all) return fmt_s(buf, n, "uninstall-all\n") < n ? str_len(buf) : -1;

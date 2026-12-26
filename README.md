@@ -82,6 +82,9 @@ available yet.
    - **Installed apps:** how many are installed, have an update or are new on the stick.
    - **Backup** of the installed CIC Apps and your data to the stick, if something is installed.
 
+   - **Automatic updates** (app stick): installed apps with a newer version on the stick are updated right away. New apps
+     are never installed on their own, and a newer version on the CIC is never replaced by an older one.
+
    Then the CIC Apps menu opens. If something does not match, a message with **Exit** stays on the screen and nothing is
    installed. If the controller cannot be read, pull the stick to exit; the message also closes after 60 seconds.
 3. **Turn** the controller to select, **press** to open, **press and hold** to go back. The tile **Close**
@@ -91,15 +94,16 @@ available yet.
 ### 4. Install, update, uninstall
 1. Open the tile **Manage** (*Verwalten*). Every app shows its state: **not installed**, **installed**,
    **Update 0.1.0 → 0.2.0** or **newer than stick**.
-2. Press an app to choose **Install**, **Update** or **Uninstall**, or use **Install / update all**
+2. Press an app that is not installed to mark it for **Install**. Press an installed app to **Uninstall** it right away or
+   mark it. Or use **Install / update all**
    (*Alle installieren / aktualisieren*).
 3. Select **Run** (*Ausführen*) and confirm with **Yes**. The status screen shows the progress of every app,
    then the result is shown, e.g. “4 done, 0 errors”.
 4. **Backup:** before every change the current state is saved to `CICAPPS/BACKUP` on the stick and verified; without a
    backup nothing is changed. The last two states are kept. **Restore backup from the stick** in *Manage* brings the
    earlier state back. The flash memory and BMW files are never changed, so they need no backup.
-5. From now on the small **start stick** is enough. To update later, build a new app stick and repeat – your data
-   is kept. **Uninstall all** or the **uninstall stick** removes everything.
+5. From now on the small **start stick** is enough. To update later, plug in a new app stick:
+   installed apps are updated automatically, your data is kept. **Uninstall all** or the **uninstall stick** removes everything.
 6. The menus use the language of the stick you plug in; the installation remembers it as well. To switch,
    build a new start or app stick in the other language.
 

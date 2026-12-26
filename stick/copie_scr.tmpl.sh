@@ -38,7 +38,7 @@ copy_ok() {
 }
 
 cleanup() {
-    rm -f "$T/cicapps" "$T/doom" "$T/probe" "$T/next" "$T/sysinfo.txt" "$T/install.req" "$T/install.res" "$T/progress" "$T/progress.end" "$T/compat" 2>/dev/null
+    rm -f "$T/cicapps" "$T/doom" "$T/probe" "$T/next" "$T/sysinfo.txt" "$T/install.req" "$T/install.res" "$T/progress" "$T/progress.end" "$T/compat" "$T/auto" 2>/dev/null
     [ "$KEEPLOCK" = "1" ] || rm -f "$T/lock" 2>/dev/null
     [ "$KEEPLOCK" = "1" ] || rm -f "$T/knob.state" 2>/dev/null
     rmdir "$T" 2>/dev/null
@@ -558,6 +558,11 @@ while :; do
         install_show
         select_prog || break
         ARGS="--app manager"
+        # automatische Updates ohne Fehler: direkt ins Menue; sonst zeigt "Verwalten" das Ergebnis
+        if [ -f "$T/auto" ]; then
+            rm -f "$T/auto"
+            if ! grep "^ERR" "$T/install.res" >/dev/null 2>&1; then rm -f "$T/install.res"; ARGS="--app launcher"; fi
+        fi
         ;;
     *)
         restore

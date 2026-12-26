@@ -77,6 +77,7 @@ const char *st_label(const st_view *v, const char *id, char *buf, int n) {
         {"disk", "Festplatte", "Hard disk"},
         {"apps", "Installierte Apps", "Installed apps"},
         {"backup", "Backup auf den Stick", "Backup to the stick"},
+        {"update", "Updates", "Updates"},
         {"core", "Programm kopieren und vergleichen", "Copy and verify program"},
         {"restore", "Backup zurückspielen", "Restore backup"},
         {"remove", "Alles deinstallieren", "Uninstall everything"},
@@ -102,6 +103,7 @@ const char *st_label(const st_view *v, const char *id, char *buf, int n) {
 void st_msg(const char *code, const char **title, const char **text) {
     static const struct { const char *c, *t_de, *t_en, *x_de, *x_en; } m[] = {
         {"ready", "Alles bereit", "Ready", "Das Menü wird geöffnet.", "Opening the menu."},
+        {"update", "Updates gefunden", "Updates found", "Installierte Apps werden jetzt aktualisiert.", "Installed apps are being updated now."},
         {"picture", "Testbild folgt", "Test image follows", "15 Sekunden Farbbalken, danach das Ergebnis.", "15 seconds of colour bars, then the result."},
         {"done", "Fertig", "Done", "Ergebnis folgt im Menü.", "The menu shows the result."},
         {"hmi", "CIC nicht kompatibel", "CIC not compatible", "BMW-Oberfläche nicht gefunden. Es wurde nichts geändert.", "BMW interface not found. Nothing was changed."},

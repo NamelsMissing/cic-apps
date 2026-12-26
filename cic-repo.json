@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "platform": "BMW CIC HIGH (QNX 6.3.2, SH4, 1280x480)",
-  "stick_version": "0.6.0",
+  "stick_version": "0.7.0",
   "deploy": "usb-stick",
   "apps": [
     {

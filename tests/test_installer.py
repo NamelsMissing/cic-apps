@@ -30,6 +30,7 @@ if [ "${CA_TEST_CHECK:-0}" != 0 ]; then echo no >"$CA_TMP/compat"; exit "$CA_TES
 step=$(head -n 1 "$CA_TEST_PLAN")
 tail -n +2 "$CA_TEST_PLAN" >"$CA_TEST_PLAN.x"; mv "$CA_TEST_PLAN.x" "$CA_TEST_PLAN"
 case "$step" in
+auto:*) printf '%b' "${step#auto:}" >"$CA_TMP/install.req"; echo 1 >"$CA_TMP/auto"; exit 20 ;;
 req:*) printf '%b' "${step#req:}" >"$CA_TMP/install.req"; exit 20 ;;
 res) echo "RES-BEGIN" >>"$CA_TEST_LOG"; cat "$CA_TMP/install.res" >>"$CA_TEST_LOG" 2>/dev/null; echo "RES-END" >>"$CA_TEST_LOG"; exit 0 ;;
 rc:*) exit "${step#rc:}" ;;
@@ -120,6 +121,16 @@ class Installer(unittest.TestCase):
         out = self.run_script(sh, ["req:core 0.6.1\\n", "res"], CA_TEST_STATUS_RC="139")
         self.assertIn("RESTORE", out)
         self.assertIn("OK core 0.6.1", out)
+        # automatische Updates: ohne Fehler ins Menue, mit Fehler in die Verwaltung mit Ergebnis
+        self.stick("0.6.2", apps=[("cockpit", "0.1.1")], has=[("cockpit", "0.1.1")])
+        out = self.run_script(sh, ["auto:core 0.6.2\\nupdate cockpit 0.1.1\\n", "end"])
+        self.assertEqual(self.installed(), ["app=cockpit|0.1.1", "core=0.6.2"])
+        self.assertIn("PROGRESS step=update:cockpit|ok|", out)
+        self.assertIn("--app launcher", out)
+        self.assertNotIn("--app manager", out)
+        out = self.run_script(sh, ["auto:update cockpit 9.9\\n", "res"])
+        self.assertIn("--app manager", out)
+        self.assertIn("ERR update cockpit", out)
         # Start-Stick: laeuft als Kopie aus /tmp; Deinstallation geht immer
         self.stick("0.6.1", mode="start", binary=None)
         out = self.run_script(sh, ["req:uninstall-all\\n", "end"])

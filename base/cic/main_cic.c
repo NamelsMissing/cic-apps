@@ -369,6 +369,27 @@ static int ck_apps(char *note, int n) {
     return 1;
 }
 
+/* App-Stick: Auftrag fuer Updates installierter Apps schreiben; das Skript fuehrt ihn sofort aus */
+static int ck_updates(char *note, int n) {
+    static pkg_state ps;
+    static char sm[4096], inst[4096], req[2048];
+    int cnt, len;
+    if (file_read_all(g_stickman, sm, sizeof sm) < 0 || file_read_all(g_instfile, inst, sizeof inst) < 0) return 0;
+    pkg_load(&ps, sm, inst, 0, 0);
+    cnt = pkg_select_updates(&ps);
+    if (!ps.inst_core[0] || !pkg_pending(&ps)) return 0;
+    if (cnt) fmt_s(note, n, "%d Apps", cnt);
+    else fmt_s(note, n, "%s -> %s", ps.inst_core, ps.stick_core);
+    len = pkg_request(&ps, req, sizeof req);
+    if (len <= 0 || file_write_all(TMPDIR "/install.req", req, len) != 0 || file_write_all(TMPDIR "/auto", "1\n", 2) != 0) {
+        unlink(TMPDIR "/install.req");
+        str_cpy(note, TR("Auftrag nicht schreibbar", "Cannot write the job"), n);
+        return -1;
+    }
+    log_line("Automatische Updates: %s", note);
+    return 1;
+}
+
 /* Ergebnis: LOG/COMPAT.TXT fuer den Nutzer, TMPDIR/compat als Freigabe fuer das Stick-Skript */
 static void checked(int ok, const char *code, const char *why) {
     char p[220], b[200];
@@ -477,6 +498,7 @@ int main(int argc, char **argv) {
     write_next(0);
     memset(&bo, 0, sizeof bo);
     bo.hmi = ck_hmi; bo.layout = ck_layout; bo.knob = ck_knob; bo.apps = ck_apps;
+    if (str_eq(kv_get(&g_info, "mode", ""), "apps")) bo.updates = ck_updates;
     bo.checked = checked; bo.present = present; bo.event = evq_get;
     bo.stick = stick_there; bo.quit = want_quit; bo.wait = wait_ms; bo.ms = host_ms;
     bo.ca = g_ca; bo.backup_dir = g_bkdir;
@@ -484,7 +506,7 @@ int main(int argc, char **argv) {
     bo.need_kb = kv_geti(&g_info, "hb_need", 0);
     bo.must_backup = !str_eq(kv_get(&g_info, "mode", "apps"), "start");
     bo.quick = again;
-    if ((rc = boot_run(&bo, &g_sv)) != BOOT_OK) return finish(rc);
+    if ((rc = boot_run(&bo, &g_sv)) != BOOT_OK) return finish(rc); /* auch BOOT_UPDATE = 20: Auftrag ausfuehren */
 
     vdata_init(VSRC_NONE, 0);
     vdiag_init(VDT_NONE); /* Diagnoseweg vom CIC aus noch nicht belegt */

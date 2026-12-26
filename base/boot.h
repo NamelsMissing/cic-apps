@@ -1,5 +1,6 @@
 /* boot.h: Ablauf beim Einstecken - alles sichtbar auf dem Status-Bildschirm:
  *   pruefen (Oberflaeche, Software, Drehknopf, Festplatte) -> Backup -> "Alles bereit" -> Menue
+ *   App-Stick mit neueren Versionen installierter Apps: nach dem Backup erst die Updates (BOOT_UPDATE), dann Menue
  *   passt etwas nicht: Meldung mit "Beenden". Ist der Drehknopf nicht lesbar, schliesst Stick abziehen oder die Zeit.
  * Die Plattform liefert die Pruefungen und den Bildschirm; so laeuft derselbe Ablauf in den Tests. */
 #ifndef BOOT_H
@@ -8,7 +9,7 @@
 #include "input.h"
 #include "status.h"
 
-enum { BOOT_OK = 0, BOOT_HMI = 3, BOOT_LAYOUT = 4, BOOT_BACKUP = 6, BOOT_STOP = 7 }; /* = Rueckgabe des Programms */
+enum { BOOT_OK = 0, BOOT_HMI = 3, BOOT_LAYOUT = 4, BOOT_BACKUP = 6, BOOT_STOP = 7, BOOT_UPDATE = 20 }; /* = Rueckgabe des Programms */
 #define BOOT_CLOSE_S 60 /* Meldung schliesst spaetestens nach so vielen Sekunden */
 
 typedef struct {
@@ -17,6 +18,7 @@ typedef struct {
     int (*layout)(char *note, int n);
     int (*knob)(char *note, int n);      /* danach liefert event() Eingaben */
     int (*apps)(char *note, int n);      /* Ueberblick installiert/Updates/neu; != 0 = Hinweis, kein Abbruch */
+    int (*updates)(char *note, int n);   /* 1 = Update-Auftrag geschrieben, 0 = nichts zu tun, -1 = Fehler; darf 0 sein */
     void (*checked)(int ok, const char *code, const char *why); /* Ergebnis merken: COMPAT.TXT und Freigabe */
     void (*present)(const st_view *v);
     int (*event)(ev *e);                 /* 1 = Ereignis geliefert */

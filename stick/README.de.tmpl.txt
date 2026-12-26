@@ -13,7 +13,8 @@ Im Auto
    vollstaendig gestartet ist und die Navigationskarte zeigt.
 2. Stick in den USB-Anschluss im Handschuhfach stecken (nicht Mittelarmlehne).
 3. Ein Status-Bildschirm zeigt jeden Schritt: Pruefung (nur lesend),
-   installierte Apps und Updates, Backup auf den Stick. Dann kommt das Menue.
+   Backup auf den Stick, automatische Updates installierter Apps. Dann kommt
+   das Menue.
    Passt etwas nicht, erscheint eine Meldung mit "Beenden" und es wird nichts
    geaendert. Drehknopf nicht lesbar? Stick abziehen zum Beenden.
    Drehen = Auswahl, Druecken = oeffnen, lang Druecken = zurueck.

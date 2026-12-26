@@ -11,7 +11,7 @@
 
 static char g_d[200], g_ca[220], g_bk[220];
 static u32 g_ms, g_buf[CIC_W * CIC_H];
-static int r_hmi, r_layout, r_knob, r_apps, g_ok, g_nchecked, g_frames, g_press_at, g_unplug_at, g_presses;
+static int r_hmi, r_layout, r_knob, r_apps, r_upd, g_ok, g_nchecked, g_frames, g_press_at, g_unplug_at, g_presses;
 static char g_seen[4000];
 
 static void put(const char *rel, const char *txt) {
@@ -36,6 +36,7 @@ static int f_hmi(char *n, int m) { str_cpy(n, r_hmi ? "HmiMain fehlt" : "", m); 
 static int f_layout(char *n, int m) { str_cpy(n, r_layout ? "x" : "", m); return r_layout; }
 static int f_knob(char *n, int m) { str_cpy(n, "", m); return r_knob; }
 static int f_apps(char *n, int m) { str_cpy(n, "Apps", m); return r_apps; }
+static int f_updates(char *n, int m) { str_cpy(n, "2 Apps", m); return r_upd; }
 static void f_checked(int ok, const char *code, const char *why) { (void)code; (void)why; g_ok = ok; g_nchecked++; }
 static void f_present(const st_view *v) {
     canvas c;
@@ -112,7 +113,10 @@ static void t_boot(void) {
     char p[300];
     /* Backup schlaegt (noch) fehl: Meldung mit Knopf, Druecken beendet, Freigabe fuer Aenderungen gab es, aber kein Menue */
     g_press_at = 9000;
+    o.updates = f_updates;
+    r_upd = 1;
     CHECK_EQ(boot_run(&o, &v), BOOT_BACKUP);
+    r_upd = 0;
     CHECK_EQ(v.button, 1);
     CHECK_EQ(v.end, SE_FAIL);
     CHECK_EQ(g_presses, 1);
@@ -134,6 +138,20 @@ static void t_boot(void) {
     CHECK_EQ(boot_run(&o, &v), BOOT_OK);
     CHECK_EQ(g_ms, 1000);
     CHECK(!strstr(g_seen, "backup"));
+    /* Updates: erst nach dem Backup; bei Fehler, Rueckkehr oder fehlendem Backup keine */
+    o = ops();
+    o.updates = f_updates;
+    r_upd = 1;
+    CHECK_EQ(boot_run(&o, &v), BOOT_UPDATE);
+    CHECK(strstr(g_seen, "backup ") != 0);
+    CHECK_STR(v.code, "update");
+    r_upd = 0;
+    CHECK_EQ(boot_run(&o, &v), BOOT_OK);
+    r_upd = -1;
+    CHECK_EQ(boot_run(&o, &v), BOOT_OK);
+    r_upd = 1;
+    o.quick = 1;
+    CHECK_EQ(boot_run(&o, &v), BOOT_OK);
     /* nicht kompatibel: Meldung bleibt stehen, schliesst nach 60 s von selbst (Knopf nicht lesbar) */
     o = ops();
     r_hmi = -1;
@@ -174,6 +192,16 @@ static void t_summary(void) {
     char b[100];
     pkg_load(&s, "stick=0.6.0\napp=a|0.2.0\napp=b|0.1.0\napp=c|0.1.0\n", "core=0.5.0\napp=a|0.1.0\napp=b|0.1.0\n", 0, 0);
     CHECK_STR(pkg_summary(&s, b, sizeof b), "2 installiert  ·  1 Updates  ·  1 neu auf dem Stick");
+    CHECK_EQ(pkg_select_updates(&s), 1);                        /* nur a: b gleich, c nicht installiert */
+    CHECK(pkg_request(&s, b, sizeof b) > 0);
+    CHECK_STR(b, "core 0.6.0\nupdate a 0.2.0\n");
+    pkg_load(&s, "stick=0.6.0\napp=a|0.1.0\n", "core=0.5.0\napp=a|0.1.0\n", 0, 0);
+    CHECK_EQ(pkg_select_updates(&s), 0);
+    CHECK(pkg_request(&s, b, sizeof b) > 0);
+    CHECK_STR(b, "core 0.6.0\n");                               /* nur das Programm ist neuer */
+    pkg_load(&s, "stick=0.6.0\napp=a|0.1.0\napp=c|0.1.0\n", "core=0.7.0\napp=a|0.2.0\n", 0, 0);
+    CHECK_EQ(pkg_select_updates(&s), 0);
+    CHECK_EQ(pkg_request(&s, b, sizeof b), 0);                  /* CIC neuer als Stick: nie zurueckstufen */
     s.restore = 2;
     CHECK_EQ(pkg_request(&s, b, sizeof b), 10);
     CHECK_STR(b, "restore 2\n");

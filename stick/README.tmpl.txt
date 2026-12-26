@@ -13,7 +13,8 @@ In the car
    started and the navigation map is shown.
 2. Plug the stick into the USB port in the glovebox (not the armrest).
 3. A status screen shows every step: compatibility check (read-only),
-   installed apps and updates, backup to the stick. Then the menu opens.
+   backup to the stick, automatic updates of installed apps. Then the menu
+   opens.
    If something does not match, a message with "Exit" is shown and nothing is
    changed. Controller not readable? Pull the stick to exit.
    Turn the controller to select, press to open, press and hold to go back.
