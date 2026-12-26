@@ -115,7 +115,9 @@ static void m_draw(canvas *c) {
         }
     }
     if (!g_s.n) ui_center_msg(c, TR("Keine Apps gefunden", "No apps found"), TR("Weder auf dem Stick noch auf dem CIC.", "Neither on the stick nor on the CIC."), 0, COL_DIM);
-    txt_draw(c, F_SMALL, 640, CIC_H - 26, TR("Drücken: Aktion wählen  ·  Ziel: Festplatte des CIC (/mnt/hbdebug/cicapps)", "Press: choose action  ·  Target: CIC hard disk (/mnt/hbdebug/cicapps)"), COL_FAINT, AL_CENTER);
+    txt_draw(c, F_SMALL, 640, CIC_H - 26, str_eq(host_info("compat") ? host_info("compat") : "", "ok")
+        ? TR("CIC geprüft: kompatibel  ·  Drücken: Aktion wählen  ·  Ziel: /mnt/hbdebug/cicapps", "CIC checked: compatible  ·  Press: choose action  ·  Target: /mnt/hbdebug/cicapps")
+        : TR("Drücken: Aktion wählen  ·  Ziel: Festplatte des CIC (/mnt/hbdebug/cicapps)", "Press: choose action  ·  Target: CIC hard disk (/mnt/hbdebug/cicapps)"), COL_FAINT, AL_CENTER);
     if (g_ask) {
         const char *const bt[2] = {TR("Ja", "Yes"), TR("Abbrechen", "Cancel")};
         if (g_ask_all) ui_dialog(c, TR("Alles deinstallieren?", "Uninstall everything?"), TR("Entfernt alle Apps, Daten und Einstellungen vom CIC.", "Removes all apps, data and settings from the CIC."), bt, 2, g_ask_sel);
@@ -136,5 +138,5 @@ static void m_draw(canvas *c) {
 }
 
 
-const app_def g_manager = {"manager", "Verwalten", "0.2.0", "Apps installieren, aktualisieren oder deinstallieren.",
+const app_def g_manager = {"manager", "Verwalten", "0.2.1", "Apps installieren, aktualisieren oder deinstallieren.",
                            0, m_open, m_input, 0, m_draw, 0, 0, icon_manage, 0, "Install, update or uninstall apps."};

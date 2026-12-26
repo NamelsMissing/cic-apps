@@ -24,6 +24,9 @@ done
 # CIC-Hauptprogramm mit Ersatz-Headern (nur Syntax)
 $GCC $FLAGS -I"$ROOT/base" -I"$ROOT/tests/qnx_shim" -include "$ROOT/tests/qnx_shim/devctl.h" -c "$ROOT/base/cic/main_cic.c" -o "$OUT/main_cic.o"
 $GCC $FLAGS -I"$ROOT/base" -I"$ROOT/tests/qnx_shim" -include "$ROOT/tests/qnx_shim/devctl.h" -S "$ROOT/base/cic/main_cic.c" -o "$OUT/main_cic.s"
+$GCC $FLAGS -I"$ROOT/base" -I"$ROOT/tests/qnx_shim" -include "$ROOT/tests/qnx_shim/devctl.h" -c "$ROOT/base/cic/hmi_read.c" -o "$OUT/hmi_read.o"
+$GCC $FLAGS -I"$ROOT/base" -I"$ROOT/tests/qnx_shim" -include "$ROOT/tests/qnx_shim/devctl.h" -S "$ROOT/base/cic/hmi_read.c" -o "$OUT/hmi_read.s"
+n=$((n + 1))
 n=$((n + 1))
 # Assembler-Text: Befehle stehen nach einem Tabulator, Daten als .long/.short (Literal-Pools zaehlen nicht)
 # Erlaubt: nur das Sichern der Argumentregister fr4..fr11 in Funktionen mit variabler Argumentliste (SH4-ABI).

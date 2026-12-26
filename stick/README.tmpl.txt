@@ -12,7 +12,9 @@ In the car
 1. Park, ignition on (engine running is best). Wait until the CIC has fully
    started and the navigation map is shown.
 2. Plug the stick into the USB port in the glovebox (not the armrest).
-3. After a few seconds the CIC Apps menu appears on its own layer.
+3. The stick first checks if the CIC is compatible (read-only). Only then
+   the apps are unlocked and the CIC Apps menu appears on its own layer.
+   No menu? See CICAPPS/LOG/COMPAT.TXT for the reason. Nothing was changed.
    Turn the controller to select, press to open, press and hold to go back.
    The tile "Close" returns to the BMW menu.
 

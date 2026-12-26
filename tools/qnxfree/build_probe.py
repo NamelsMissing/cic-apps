@@ -23,7 +23,7 @@ import build_cic  # noqa: E402
 import cic_lib  # noqa: E402
 
 DEF_TC = Path("/mnt/bmw-data/Projekte/CIC-Arbeit/toolchain/root")
-SRC = ["base/cic/probe.c", "base/cic/screen_cic.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/imath.c"]
+SRC = ["base/cic/probe.c", "base/cic/hmi_read.c", "base/cic/knob_core.c", "base/cic/screen_cic.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/imath.c"]
 
 
 def run(cmd, env):
@@ -147,7 +147,7 @@ def main(argv) -> int:
     progs = {"probe": SRC}
     if a.cicapps:
         apps = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "apps").glob("*/*.c"))
-        progs["cicapps"] = build_cic.CORE + apps + ["base/cic/main_cic.c", "base/cic/knob_core.c", "base/cic/screen_cic.c", "base/cic/net_cic.c"]
+        progs["cicapps"] = build_cic.CORE + apps + ["base/cic/main_cic.c", "base/cic/knob_core.c", "base/cic/hmi_read.c", "base/cic/stdout_cic.c", "base/cic/screen_cic.c", "base/cic/net_cic.c"]
     rc = 0
     for name, srcs in progs.items():
         objs = [start]

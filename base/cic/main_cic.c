@@ -4,6 +4,9 @@
  *   (--data: App-Daten, auf dem CIC installiert /mnt/hbdebug/cicapps/data; --inst: installiertes Manifest)
  *   Rueckgabe 20: Installationsauftrag in /tmp/cicapps/install.req (pkg.h), das Stick-Skript fuehrt ihn aus.
  *
+ *   cicapps --check: nur die Kompatibilitaetspruefung (hmi_read.h); das Stick-Skript startet Menue und
+ *   Installation erst nach Rueckgabe 0.
+ *
  * Ablauf: Protokoll auf dem Stick -> Systeminfo aus /tmp/cicapps/sysinfo.txt -> HmiMain finden und den
  * Drehknopf-Aufbau LESEN (knob_core) -> eigene Bildschirmebene (Layer-Manager, libgf) -> Hauptschleife
  * -> Bildschirm IMMER an HmiMain zurueck (Ebene 256) -> Ende.
@@ -20,6 +23,7 @@
 #include "../log.h"
 #include "../vdata.h"
 #include "../vdiag.h"
+#include "hmi_read.h"
 #include "knob_core.h"
 #include "screen_cic.h"
 #include <devctl.h>
@@ -92,10 +96,8 @@ static pthread_mutex_t g_as_lock = PTHREAD_MUTEX_INITIALIZER;
 static int as_read(void *ctx, kc_u32 addr, void *buf, kc_u32 n) {
     as_ctx *a = (as_ctx *)ctx;
     int r;
-    if (addr >= 0x7fff0000u || n > 0x7fff0000u - addr) return -1;
     pthread_mutex_lock(&g_as_lock);
-    if (lseek(a->fd, (off_t)addr, SEEK_SET) == (off_t)-1) r = -1;
-    else r = (int)read(a->fd, buf, n);
+    r = hmi_read(a->fd, addr, buf, n);
     pthread_mutex_unlock(&g_as_lock);
     return r;
 }
@@ -127,57 +129,6 @@ static int as_write(void *ctx, kc_u32 addr, const void *buf, kc_u32 n) {
 static int g_hmi_pid;
 
 static void state_write(void);
-
-/* Prozess mit ausfuehrbarer Datei "HmiMain"; 0 keiner, -1 mehrere */
-static int find_hmi(kc_u32 *base) {
-    DIR *d = opendir("/proc");
-    struct dirent *de;
-    int pid = 0, seen = 0;
-    if (!d) return 0;
-    while ((de = readdir(d)) != 0) {
-        int p = atoi(de->d_name), fd;
-        char path[40];
-        union { procfs_debuginfo i; char room[1100]; } u;
-        if (p <= 1) continue;
-        fmt_s(path, sizeof path, "/proc/%d/as", p);
-        if ((fd = open(path, O_RDONLY)) < 0) continue;
-        memset(&u, 0, sizeof u);
-        if (devctl(fd, DCMD_PROC_MAPDEBUG_BASE, &u, sizeof u, 0) == EOK) {
-            const char *s;
-            u.room[sizeof u.room - 1] = 0;
-            s = strrchr(u.i.path, '/');
-            if (str_eq(s ? s + 1 : u.i.path, "HmiMain")) { seen++; pid = p; *base = (kc_u32)u.i.vaddr; }
-        }
-        close(fd);
-    }
-    closedir(d);
-    return seen > 1 ? -1 : pid;
-}
-
-#define MAX_MAPS 2048
-static procfs_mapinfo g_maps[MAX_MAPS];
-static unsigned char g_scanbuf[65536];
-
-static int scan_controllers(int fd, const kc_mem *m, const kc_layout *l, kc_ctrl *out, int *n) {
-    int nm = 0, i, bad = 0, more = 0;
-    *n = 0;
-    if (devctl(fd, DCMD_PROC_MAPINFO, g_maps, sizeof g_maps, &nm) != EOK) { log_line("MAPINFO errno %d", errno); return KC_E_READ; }
-    if (nm > MAX_MAPS) nm = MAX_MAPS;
-    for (i = 0; i < nm; i++) {
-        kc_u32 a = (kc_u32)g_maps[i].vaddr, s = (kc_u32)g_maps[i].size, off = 0;
-        unsigned f = g_maps[i].flags;
-        if (!(f & PROT_WRITE) || (f & (PROT_NOCACHE | MAP_PHYS)) || g_maps[i].vaddr >= 0x7fff0000ULL || !s) continue;
-        if (s > 0x7fff0000u - a) s = 0x7fff0000u - a;
-        while (off < s) {
-            kc_u32 len = s - off < sizeof g_scanbuf ? s - off : (kc_u32)sizeof g_scanbuf;
-            if (as_read((void *)m->ctx, a + off, g_scanbuf, len) != (int)len) { bad++; break; }
-            more += kc_scan(m, l, a + off, g_scanbuf, len, out, n, KC_MAX);
-            off += len;
-        }
-    }
-    log_line("Suche: %d Bereiche, %d nicht lesbar, %d Regler, %d ueberzaehlig", nm, bad, *n, more);
-    return *n ? KC_OK : KC_E_NONE;
-}
 
 /* ---- Drehknopf-Thread: liest alle POLL_US, wandelt in Ereignisse, Ringpuffer zum Hauptthread ---- */
 #define EVQ 128
@@ -305,7 +256,7 @@ static int restore_knob(void) {
     if (file_read_all(KNOB_STATE, buf, sizeof buf) <= 0) return 0;
     line = line_next(&cur);
     pid = line ? str_atoi(line) : 0;
-    if (pid <= 0 || find_hmi(&base) != pid) { unlink(KNOB_STATE); return 0; } /* HmiMain neu gestartet: nichts zu tun */
+    if (pid <= 0 || hmi_find(&base) != pid) { unlink(KNOB_STATE); return 0; } /* HmiMain neu gestartet: nichts zu tun */
     fmt_s(path, sizeof path, "/proc/%d/as", pid);
     if ((fd = open(path, O_RDWR)) < 0) return 1;
     as.fd = fd;
@@ -340,6 +291,7 @@ int main(int argc, char **argv) {
     canvas c;
     u32 last_frame = 0, last_stick = 0;
     const char *what = "";
+    hmi_scan_info si;
 
     clock_gettime(CLOCK_MONOTONIC, &g_t0);
     for (i = 1; i < argc; i++) {
@@ -347,6 +299,7 @@ int main(int argc, char **argv) {
         else if (str_eq(argv[i], "--app") && i + 1 < argc) start = argv[++i];
         else if (str_eq(argv[i], "--data") && i + 1 < argc) str_cpy(g_datadir, argv[++i], sizeof g_datadir);
         else if (str_eq(argv[i], "--inst") && i + 1 < argc) str_cpy(g_instfile, argv[++i], sizeof g_instfile);
+        else if (str_eq(argv[i], "--check")) return compat_check(say_stdout); /* nur pruefen: nichts anzeigen, nichts aendern */
         else if (str_eq(argv[i], "--restore")) {
             /* nach einem Absturz: HmiMains Ebene wieder zeigen (nur vom Stick-Skript bei unnormalem Ende) */
             int rk = restore_knob(), rs = scr_restore_hmi();
@@ -381,7 +334,7 @@ int main(int argc, char **argv) {
     vdiag_init(VDT_NONE); /* Diagnoseweg vom CIC aus noch nicht belegt */
 
     /* Drehknopf: HmiMain finden und Aufbau lesen (nur lesen) */
-    pid = find_hmi(&base);
+    pid = hmi_find(&base);
     if (pid <= 0) { log_line("HmiMain: %s - Ende", pid < 0 ? "mehrere" : "nicht gefunden"); kv_set(&g_info, "knob", TR("HmiMain nicht gefunden", "HmiMain not found")); return 3; }
     log_line("HmiMain pid %d, Basis 0x%08x", pid, base);
     fmt_s(p, sizeof p, "/proc/%d/as", pid);
@@ -400,7 +353,8 @@ int main(int argc, char **argv) {
     }
     log_line("CCS ok=%d proxy 0x%x gate 0x%x turn 0x%x push 0x%x | EC ok=%d gate 0x%x", g_layout.k[0].ok, g_layout.k[0].off_proxy,
              g_layout.k[0].off_gate, g_layout.k[0].off_turn, g_layout.k[0].off_push, g_layout.k[1].ok, g_layout.k[1].off_gate);
-    if ((rc = scan_controllers(fd, &g_mem, &g_layout, g_ctrl, &g_nctrl)) != KC_OK) {
+    if ((rc = hmi_scan(fd, &g_mem, &g_layout, g_ctrl, &g_nctrl, &si)) != KC_OK) {
+        log_line("Suche: %d Bereiche, %d nicht lesbar, errno %d", si.maps, si.bad, errno);
         log_line("Regler: %s - Ende", kc_err(rc));
         close(fd);
         return 4;

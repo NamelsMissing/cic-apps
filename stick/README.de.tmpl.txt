@@ -12,7 +12,9 @@ Im Auto
 1. Parken, Zuendung an (am besten Motor laufen lassen). Warten, bis das CIC
    vollstaendig gestartet ist und die Navigationskarte zeigt.
 2. Stick in den USB-Anschluss im Handschuhfach stecken (nicht Mittelarmlehne).
-3. Nach einigen Sekunden erscheint das Menue von CIC Apps.
+3. Der Stick prueft zuerst, ob das CIC passt (nur lesend). Erst dann werden
+   die Apps freigegeben und das Menue von CIC Apps erscheint.
+   Kein Menue? Der Grund steht in CICAPPS/LOG/COMPAT.TXT. Geaendert wurde nichts.
    Drehen = Auswahl, Druecken = oeffnen, lang Druecken = zurueck.
    Die Kachel "Schliessen" fuehrt zurueck ins BMW-Menue.
 

@@ -13,6 +13,18 @@ root. The file must be encoded; the store does this automatically. The script co
 verifies the copy and starts it. The program draws on its own display layer next to the BMW interface (HmiMain)
 and gives the screen back when it closes.
 
+## Compatibility check
+App and start sticks run `cicapps --check` before anything else, test and analysis sticks run `probe check`. It opens
+HmiMain's memory read-only, shows nothing and changes nothing. All of these must match:
+
+1. the system is QNX and the SH4 program starts,
+2. the screen is 1280×480,
+3. HmiMain is running and readable,
+4. its controller code has the known structure and the controller object is found.
+
+The result is written to `CICAPPS/LOG/COMPAT.TXT` (`result=ok` or `result=no` with `reason=`). Without `result=ok` the
+script starts no menu and refuses every installation job. Emergency and uninstall sticks always run.
+
 ## What the app manager does
 The tile *Verwalten* (Manage) compares `CICAPPS/MANIFEST.TXT` on the stick with `/mnt/hbdebug/cicapps/INSTALLED.TXT`
 on the CIC and lets you choose an action per app. *Ausführen* (Run) writes a job file and closes the program; the

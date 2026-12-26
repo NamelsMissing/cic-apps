@@ -173,6 +173,7 @@ inst_doom() { # Programm und Spieldaten (WAD) auf die Festplatte
 
 install_run() {
     rm -f "$T/install.res"
+    if [ "$COMPAT" != ok ]; then rm -f "$T/install.req"; res "ERR - - CIC nicht als kompatibel geprueft"; return; fi
     [ -f "$T/install.req" ] || { res "ERR - - kein Auftrag"; return; }
     say "Auftrag: $(cat "$T/install.req" 2>/dev/null | tr '\n' ';' 2>/dev/null)"
     mkdir -p "$CA" 2>>"$LOG"
@@ -247,6 +248,34 @@ run_doom() {
     return $R
 }
 
+# ---------- Kompatibilitaetspruefung ----------
+# Laeuft beim Einstecken vor Menue und Installation. Das Programm liest nur (Bildschirm, HmiMain, Drehknopf) und
+# aendert nichts. COMPAT=ok gibt die Apps auf dem Stick frei; Ergebnis in LOG/COMPAT.TXT.
+COMPAT=no
+compat_run() { # compat_run <programm> <argument>
+    COMPAT=no
+    C=$LOGD/COMPAT.TXT
+    OS=${CA_OS:-$(uname -s 2>/dev/null)}
+    echo "stick=$VERSION" >"$C" 2>/dev/null
+    echo "system=$(uname -a 2>/dev/null)" >>"$C" 2>/dev/null
+    case "$OS" in
+    QNX | '') # leer: uname fehlt - dann entscheidet das Programm, das nur auf QNX/SH4 startet
+        run "$1" "$2" </dev/null >>"$C" 2>&1
+        CR=$?
+        ;;
+    *)
+        echo "reason=not QNX ($OS)" >>"$C" 2>/dev/null
+        CR=90
+        ;;
+    esac
+    [ $CR -eq 0 ] && COMPAT=ok
+    case $CR in 0 | 3 | 4 | 5 | 90) ;; *) echo "reason=check program did not run (rc $CR)" >>"$C" 2>/dev/null ;; esac
+    echo "result=$COMPAT" >>"$C" 2>/dev/null
+    say "Kompatibilitaet: $COMPAT (rc $CR, siehe COMPAT.TXT)"
+    flush
+    [ "$COMPAT" = ok ]
+}
+
 say "=== CIC Apps $VERSION ($MODE)"
 
 # ---------- Notfall / Deinstallation ----------
@@ -289,9 +318,14 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
     } >"$LOGD/SYSTEM.TXT" 2>&1
     if [ "$MODE" = "analyse" ]; then
         # Kopie des Flash-Inhalts NUR LESEN, fuer die Auswertung am PC (enthaelt private Daten: nicht teilen)
-        say "Flash lesen nach $LOGD/fs0.img ..."
+        say "Flash lesen nach $LOGD/fs0.img, frei auf dem Stick: $(free_kb "$USB") KB"
         cat /dev/fs0 >"$LOGD/fs0.img" 2>>"$LOG"
-        say "Flash-Kopie Ende rc=$? Groesse $(size "$LOGD/fs0.img")"
+        RC=$?
+        say "Flash-Kopie Ende rc=$RC Groesse $(size "$LOGD/fs0.img")"
+        if [ $RC -ne 0 ]; then # z. B. Stick voll: Teilkopie weg, damit die Protokolle noch Platz haben
+            rm -f "$LOGD/fs0.img" 2>/dev/null
+            say "FEHLER Flash-Kopie unvollstaendig (Stick voll?) - geloescht, Test geht weiter"
+        fi
         flush
     fi
     for L in libc.so.2 libgf.so.1 libproject_qnxapp_collect_srvlayermanager_client.so; do
@@ -301,6 +335,7 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
         run "$T/probe" hallo >"$LOGD/HALLO.TXT" 2>&1
         RC=$?
         say "probe hallo rc=$RC"
+        [ $RC -eq 0 ] && compat_run "$T/probe" check
         if [ $RC -eq 0 ]; then
             run "$T/probe" bild 15 >"$LOGD/BILD.TXT" 2>&1
             RC=$?
@@ -359,6 +394,14 @@ if ! select_prog; then
     cleanup
     exit 81
 fi
+
+# Erst pruefen, dann freigeben: ohne Freigabe weder Menue noch Installation
+if ! compat_run "$PROG" --check; then
+    say "CIC nicht kompatibel - Apps bleiben gesperrt, nichts installiert, nichts geaendert"
+    cleanup
+    exit 0
+fi
+echo "compat=ok" >>"$T/sysinfo.txt" 2>/dev/null
 
 ARGS=""
 RUNS=0

@@ -16,7 +16,8 @@ SHELLS = [s for s in (["dash"], ["bash", "--posix"]) if shutil.which(s[0])]
 
 FAKE = r"""#!/bin/sh
 echo "ARGS $*" >>"$CA_TEST_LOG"
-case "$1" in --restore) echo "RESTORE" >>"$CA_TEST_LOG"; exit 0 ;; esac
+case "$1" in --restore) echo "RESTORE" >>"$CA_TEST_LOG"; exit 0 ;;
+--check) echo "display=1280x480"; exit "${CA_TEST_CHECK:-0}" ;; esac
 step=$(head -n 1 "$CA_TEST_PLAN")
 tail -n +2 "$CA_TEST_PLAN" >"$CA_TEST_PLAN.x"; mv "$CA_TEST_PLAN.x" "$CA_TEST_PLAN"
 case "$step" in
@@ -59,12 +60,13 @@ class Installer(unittest.TestCase):
         script = TEMPLATE.replace("@VERSION@", version).replace("@MODE@", mode)
         (self.d / "copie_scr.sh").write_text(script)
 
-    def run_script(self, shell, plan):
+    def run_script(self, shell, plan, check=0, system="QNX"):
         self.plan.write_text("".join(p + "\n" for p in plan))
         if self.log.exists():
             self.log.unlink()
         env = dict(os.environ, CA_USB=str(self.usb), CA_HB=str(self.hb), CA_TMP=str(self.tmp),
-                   CA_TEST_LOG=str(self.log), CA_TEST_PLAN=str(self.plan))
+                   CA_TEST_LOG=str(self.log), CA_TEST_PLAN=str(self.plan),
+                   CA_TEST_CHECK=str(check), CA_OS=system)
         r = subprocess.run(shell + [str(self.d / "copie_scr.sh")], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return self.log.read_text() if self.log.exists() else ""
@@ -76,6 +78,49 @@ class Installer(unittest.TestCase):
     def check_untouched(self):
         self.assertEqual((self.hb / "cpl" / "CPPlugin.so").read_text(), "carplay")
         self.assertFalse((self.tmp / "lock").exists() and not (self.tmp / "keep").exists())
+
+    def compat(self):
+        return (self.usb / "CICAPPS" / "LOG" / "COMPAT.TXT").read_text().splitlines()
+
+    def compat_scenario(self, sh):
+        """Pruefung beim Einstecken: nur bei Rueckgabe 0 gibt es Menue und Installation, sonst bleibt alles unberuehrt."""
+        has = [("cockpit", "0.1.0")]
+        job = ["req:core 0.5.0\\ninstall cockpit 0.1.0\\n", "res"]
+        self.stick("0.5.0", apps=has, has=has)
+        for check, system in ((3, "QNX"), (4, "QNX"), (5, "QNX"), (127, "QNX"), (139, "QNX"), (0, "Linux")):
+            out = self.run_script(sh, job, check, system)
+            self.assertNotIn("ARGS --stick", out, (check, system))    # kein Menue
+            self.assertFalse((self.hb / "cicapps").exists())          # nichts installiert
+            self.assertFalse(self.tmp.exists())                       # aufgeraeumt, keine Sperre
+            self.assertEqual(self.compat()[-1], "result=no")
+            self.check_untouched()
+        self.assertIn("reason=not QNX (Linux)", self.compat())
+        out = self.run_script(sh, job)
+        self.assertLess(out.index("ARGS --check"), out.index("ARGS --stick"))
+        self.assertEqual(self.compat()[-1], "result=ok")
+        self.assertEqual(self.installed(), ["app=cockpit|0.1.0", "core=0.5.0"])
+        # Start-Stick: installiertes Programm wird ebenso geprueft (z. B. nach einem Update der CIC-Software)
+        self.stick("0.5.0", mode="start", binary=None)
+        self.assertNotIn("ARGS --stick", self.run_script(sh, ["end"], 4))
+        self.assertIn("ARGS --stick", self.run_script(sh, ["end"]))
+        # Deinstallation geht immer, auch wenn die Pruefung scheitern wuerde
+        self.stick("0.5.0", mode="uninstall", binary="v1")
+        self.run_script(sh, [], 4, "Linux")
+        self.assertFalse((self.hb / "cicapps").exists())
+        self.check_untouched()
+
+    def probe_scenario(self, sh):
+        """Test-Stick: hallo, dann nur lesende Pruefung mit COMPAT.TXT, dann Testbild; installiert nichts."""
+        self.stick("0.5.0", mode="probe", binary=None)
+        (self.usb / "CICAPPS" / "bin" / "probe").write_text(
+            '#!/bin/sh\necho "PROBE $*" >>"$CA_TEST_LOG"\n[ "$1" = check ] && exit "${CA_TEST_CHECK:-0}"\nexit 0\n')
+        for check, result in ((0, "result=ok"), (4, "result=no")):
+            out = self.run_script(sh, [], check)
+            self.assertEqual(out.split("\n")[:3], ["PROBE hallo", "PROBE check", "PROBE bild 15"])
+            self.assertEqual(self.compat()[-1], result)
+            self.assertFalse((self.hb / "cicapps").exists())
+            self.assertFalse(self.tmp.exists())
+        (self.usb / "CICAPPS" / "bin" / "probe").unlink()
 
     def scenario(self, sh):
         has = [("cockpit", "0.1.0"), ("tanken", "0.1.0"), ("fehler", "0.2.0")]
@@ -140,11 +185,15 @@ class Installer(unittest.TestCase):
     def test_dash(self):
         if not any(s[0] == "dash" for s in SHELLS):
             self.skipTest("dash fehlt")
+        self.probe_scenario(["dash"])
+        self.compat_scenario(["dash"])
         self.scenario(["dash"])
 
     def test_bash_posix(self):
         if not any(s[0] == "bash" for s in SHELLS):
             self.skipTest("bash fehlt")
+        self.probe_scenario(["bash", "--posix"])
+        self.compat_scenario(["bash", "--posix"])
         self.scenario(["bash", "--posix"])
 
 

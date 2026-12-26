@@ -3,12 +3,14 @@
  *   probe hallo        schreibt ein paar Zeilen auf stdout (das Stick-Skript leitet in eine Datei um)
  *   probe bild [SEK]   zeigt SEK Sekunden (Standard 15, hoechstens 60) ein Testbild auf eigener Ebene,
  *                      dann Bildschirm zurueck an HmiMain
+ *   probe check        Kompatibilitaetspruefung (hmi_read.h): nur lesen, nichts anzeigen
  *   probe restore      nur HmiMains Ebene wieder zeigen (nach einem Absturz)
  *
- * Der Drehknopf wird hier NICHT gelesen; das Testbild endet von selbst. Nichts wird geschrieben ausser stdout. */
+ * Der Drehknopf wird nur bei "check" gesucht, nie bedient; das Testbild endet von selbst. Nichts wird geschrieben ausser stdout. */
 #include "../fmt.h"
 #include "../font.h"
 #include "../gfx.h"
+#include "hmi_read.h"
 #include "screen_cic.h"
 
 extern int write(int fd, const void *buf, unsigned n);
@@ -56,6 +58,7 @@ int main(int argc, char **argv) {
         out(b);
         return 0;
     }
+    if (str_eq(argv[1], "check")) return compat_check(out);
     if (str_eq(argv[1], "restore")) {
         int r = scr_restore_hmi();
         fmt_s(b, sizeof b, "restore %d", r);
@@ -82,6 +85,6 @@ int main(int argc, char **argv) {
         out("bild ok");
         return 0;
     }
-    out("probe: hallo | bild [sek] | restore");
+    out("probe: hallo | check | bild [sek] | restore");
     return 2;
 }

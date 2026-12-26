@@ -55,7 +55,7 @@
     <div><button id="sos" class="ghost">Emergency stick</button>
       <p>Gives the screen and the controller back to the BMW menu and clears the crash lock. Keep one ready.</p></div>
     <div><button id="probe" class="ghost">Test stick</button>
-      <p>Shows a 15-second test image to check that your CIC runs self-built programs, and writes a system report to the stick. Start here.</p></div>
+      <p>Checks whether your CIC is compatible, shows a 15-second test image and writes the result (<code>COMPAT.TXT</code>) and a system report to the stick. Start here.</p></div>
     <div><button id="analyse" class="ghost">Analysis stick</button>
       <p>Like the test stick, plus a read-only copy of the CIC flash for development. The copy contains private vehicle data – do not share it.</p></div>
   </div>
@@ -87,7 +87,8 @@
     <summary>3. Start it in the car</summary>
     <ol>
       <li>Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.</li>
-      <li>Plug the stick into the glovebox USB port. After a few seconds the CIC Apps menu appears.</li>
+      <li>Plug the stick into the glovebox USB port. It first <b>checks whether your CIC is compatible</b> (read-only: screen, BMW software,
+        controller). Only if everything matches are the apps on the stick unlocked and the CIC Apps menu appears.</li>
       <li><b>Turn</b> the controller to select, <b>press</b> to open, <b>press and hold</b> to go back.
         The tile <b>Close</b> (<i>Schließen</i>) returns to the BMW menu. The menu also closes after 2 minutes without input.</li>
       <li>The menus use the car language chosen when building the stick. Below, the German labels are given in italics for the German version.</li>
@@ -117,6 +118,8 @@
     <summary>6. If something goes wrong</summary>
     <ul>
       <li><b>Nothing happens:</b> the stick was plugged in before the CIC had started, wrong USB port, not FAT32/MBR, or the files are not in the root folder.</li>
+      <li><b>No menu:</b> open <code>CICAPPS/LOG/COMPAT.TXT</code> on the stick. <code>result=no</code> means this CIC is not supported (yet), the line
+        <code>reason=</code> says why. Nothing was installed or changed.</li>
       <li><b>Screen stuck on CIC Apps:</b> pull the stick, then plug in the <b>Emergency stick</b>. As a last resort restart the CIC by holding the radio
         on/off button for about 30 seconds.</li>
       <li><b>No menu after a crash:</b> a crash lock prevents restart loops until the CIC restarts – the Emergency stick clears it.</li>

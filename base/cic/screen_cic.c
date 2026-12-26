@@ -73,6 +73,21 @@ static void add_surface(int sid) {
     g_nbuf++;
 }
 
+int scr_size(int *w, int *h) {
+    gf_dev_t dev;
+    gf_display_t disp;
+    gf_dev_info_t di;
+    gf_display_info_t dpi;
+    int i;
+    for (i = 0; i < (int)sizeof di; i++) ((unsigned char *)&di)[i] = 0;
+    for (i = 0; i < (int)sizeof dpi; i++) ((unsigned char *)&dpi)[i] = 0;
+    if (gf_dev_attach(&dev, (const char *)0, &di) != 0) return -1;
+    if (gf_display_attach(&disp, dev, 0, &dpi) != 0) return -1;
+    *w = dpi.xres;
+    *h = dpi.yres;
+    return 0;
+}
+
 int scr_open(scr_log_fn log, int cid, int *w, int *h) {
     gf_display_t disp;
     gf_dev_info_t di;

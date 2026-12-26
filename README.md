@@ -77,7 +77,9 @@ available yet.
 
 ### 3. Start it in the car
 1. Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.
-2. Plug the stick into the glovebox USB port. After a few seconds the CIC Apps menu appears.
+2. Plug the stick into the glovebox USB port. It first **checks whether the CIC is compatible** (read-only: screen,
+   BMW software, controller). Only if everything matches are the apps on the stick unlocked and the CIC Apps menu
+   appears. Otherwise nothing is shown, installed or changed, and the reason is in `CICAPPS/LOG/COMPAT.TXT`.
 3. **Turn** the controller to select, **press** to open, **press and hold** to go back. The tile **Close**
    returns to the BMW menu; the menu also closes after 2 minutes without input.
    (German labels are shown in italics below.)
@@ -126,12 +128,15 @@ confirmation ends when CIC Apps closes or as soon as a speed above zero is recei
 ### 7. Troubleshooting
 - **Nothing happens:** the stick was plugged in before the CIC had started, wrong USB port, not FAT32/MBR, or the
   files are not in the root folder.
+- **No menu, `COMPAT.TXT` says `result=no`:** this CIC is not supported (yet); the line `reason=` says why.
 - **Screen stuck on CIC Apps:** pull the stick and plug in the emergency stick. As a last resort restart the CIC by
   holding the radio on/off button for about 30 seconds.
 - **No menu after a crash:** a crash lock prevents restart loops until the CIC restarts; the emergency stick clears it.
 - **Logs** are written to `CICAPPS/LOG` on the stick.
 
 ## Safety
+- Every app, start, test and analysis stick checks compatibility when plugged in; menu and installation stay locked
+  unless the check passes.
 - Never writes to the flash memory, never stops HmiMain (the BMW interface), never changes BMW files.
 - Reads HmiMain's memory to get the controller. The only value written there makes the BMW menu ignore the
   controller while CIC Apps is open; it is restored on every exit (at the latest by restarting the CIC).

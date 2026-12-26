@@ -14,7 +14,7 @@ Goal: does a self-built program run, does its display layer appear, what does th
 4. During the countdown (foot on the brake) engage **R**: does the reversing camera appear over the test image?
    Then back to P. Note the result.
 5. If there is no picture and the BMW menu stays: the program did not start – the logs show why.
-6. Keep: `CICAPPS/LOG/START.TXT`, `HALLO.TXT`, `BILD.TXT`, `SYSTEM.TXT`.
+6. Keep: `CICAPPS/LOG/COMPAT.TXT` (compatibility result), `START.TXT`, `HALLO.TXT`, `BILD.TXT`, `SYSTEM.TXT`.
 
 ## Test 1b – analysis stick (optional)
 Like test 1, plus a read-only copy of the flash memory as `CICAPPS/LOG/fs0.img` (takes a few minutes, keep the
