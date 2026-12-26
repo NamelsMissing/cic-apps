@@ -151,7 +151,11 @@ class Stick(unittest.TestCase):
         self.assertEqual(cic_lib.check_script(text), [])
 
     def test_rules_catch_bad_lines(self):
-        self.assertEqual(cic_lib.check_script('cat /dev/fs0 >"$LOGD/fs0.img" 2>>"$LOG"'), [])
+        self.assertEqual(cic_lib.check_script('        cp /dev/fs0 "$LOGD/fs0.img"'), [])   # einziger erlaubter Zugriff: lesen
+        # Eigenheiten des CIC (Auto-Test 1)
+        for bad in ['cat /dev/fs0 >"$LOGD/fs0.img"', "cp /dev/fs0 /mnt/x", "cp x /dev/fs0", 'cp /dev/fs0 "$LOGD/fs0.img" /dev/fs0', "ls | head -3",
+                    "X=$(cat /tmp/x)", 'mkdir -p "$CA/x"', 'mkdir "$T"', 'echo a >>"${T}_x"', 'mv -f a "${T}_x"', "v=${l#*|}", "a=${b#c}; rm -rf /x"]:
+            self.assertTrue(cic_lib.check_script(bad), bad)
         for bad in ["cat /dev/fs0 > /tmp/x", "echo x > /dev/fs0", "dd if=x of=/dev/fs0", "slay HmiMain", "codingtool set gHMI fX vAKTIV", "cp x /mnt/EFS_RO/bin/y", "dd if=a of=b", "mount -uw /mnt/EFS_RO"]:
             self.assertTrue(cic_lib.check_script(bad), bad)
         self.assertEqual(cic_lib.check_script("# slay HmiMain im Kommentar"), [])

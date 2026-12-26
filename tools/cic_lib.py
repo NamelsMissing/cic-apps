@@ -14,7 +14,13 @@ ORDER = ["cockpit", "sport", "timer", "schaltblitz", "gkraft", "leistung", "ambi
 # Woerter, die im (dekodierten) Stick-Skript nie vorkommen duerfen: Flash, HmiMain anhalten, Codieren,
 # Schreiben in BMW-Bereiche. Die Pruefung ist bewusst grob: lieber ein Fehlalarm als ein CIC zu viel.
 FORBIDDEN_SCRIPT = [
-    (r"/dev/fs0(?!\S*\s*>\s*\"\$LOGD/fs0\.img\")", "Zugriff auf den Flash (erlaubt nur: cat /dev/fs0 > \"$LOGD/fs0.img\")"),
+    (r"(?<!cp )/dev/fs0|/dev/fs0(?! \"\$LOGD/fs0\.img\"\s*$)", "Zugriff auf den Flash (erlaubt nur: cp /dev/fs0 \"$LOGD/fs0.img\")"),
+    # Eigenheiten des CIC (Auto-Test 1): diese Befehle fehlen, sind nicht belegt oder scheitern dort
+    (r"(^|[|;&({]|\bthen|\bdo|\belse)\s*(head|tail|sed|grep|tr|cmp|cut|awk|expr|cat|date|rmdir|wc|dirname|basename|printf|command)\b", "Befehl auf dem CIC nicht belegt"),
+    (r"\$\(\s*(head|tail|sed|grep|tr|cmp|cut|awk|expr|cat|date|wc|dirname|basename|printf|command)\b", "Befehl auf dem CIC nicht belegt"),
+    (r"\$\{\w+[#%]+[^}\"]*\|", "ksh: | im Muster in Anfuehrungszeichen setzen"),
+    (r"\bmkdir\s+-", "mkdir nur eine Ebene (kein -p)"),
+    (r"\bmkdir\s+[^|;]*\$\{?T\b|\bmv\s[^|;]*\$\{?T\}?_|>>\s*\"?\$\{?T\b|\$T/", "/tmp ist RAM: keine Ordner, kein Umbenennen, kein Anhaengen"),
     (r">\s*/dev/fs0|of=/dev/fs0|(cp|mv|dd)\s+\S+\s+/dev/fs0", "Schreiben auf den Flash"),
     (r"\bslay\b", "Prozesse beenden"),
     (r"\bkill\s+-?\d*\s*\$?\(?\s*pidin", "Prozesse beenden"),
@@ -108,7 +114,7 @@ def sha256(data: bytes) -> str:
 def check_script(text: str) -> list:
     problems = []
     for line_no, line in enumerate(text.splitlines(), 1):
-        code = line.split("#", 1)[0] if not line.lstrip().startswith("#!") else ""
+        code = re.sub(r"(^|\s)#.*$", "", line) # Kommentar nur am Wortanfang, nicht in ${x#muster}
         for pat, why in FORBIDDEN_SCRIPT:
             if re.search(pat, code):
                 problems.append(f"Zeile {line_no}: {why}: {line.strip()}")

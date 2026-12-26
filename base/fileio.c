@@ -43,6 +43,24 @@ int file_append(const char *path, const char *data, int len) {
     return write_fd(path, data, len, O_WRONLY | O_CREAT | O_APPEND);
 }
 
+int file_same(const char *a, const char *b) {
+    static char x[8192], y[8192];
+    int fa = open(a, O_RDONLY), fb = open(b, O_RDONLY), same = -1;
+    while (fa >= 0 && fb >= 0) {
+        int n = 0, m = 0, r = 1, i;
+        while (n < (int)sizeof x && (r = (int)read(fa, x + n, sizeof x - (unsigned)n)) > 0) n += r;
+        if (r < 0) break;
+        while (m < (int)sizeof y && (r = (int)read(fb, y + m, sizeof y - (unsigned)m)) > 0) m += r;
+        if (r < 0) break;
+        for (i = 0; i < n && i < m && x[i] == y[i]; i++) {}
+        if (n != m || i != n) { same = 0; break; }
+        if (n < (int)sizeof x) { same = 1; break; }
+    }
+    if (fa >= 0) close(fa);
+    if (fb >= 0) close(fb);
+    return same;
+}
+
 int file_exists(const char *path) { return access(path, F_OK) == 0; }
 
 void path_join(char *out, int n, const char *dir, const char *name) { fmt_s(out, n, "%s/%s", dir, name); }

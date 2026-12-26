@@ -1,5 +1,10 @@
 # Car test checklist
 
+**Results so far**
+| Date | Stick | Result |
+|---|---|---|
+| 2026-12-26 | analysis stick 0.7.0 | The CIC ran the stick script. It stopped at the first step because `/tmp` on the CIC cannot hold folders; the test program was not started yet. Fixed in 0.7.1. |
+
 All tests: car parked (P, handbrake), ignition on or engine running, CIC fully started, glovebox USB port.
 Afterwards keep the folder `CICAPPS/LOG/` from the stick (it contains no VIN, except the analysis stick's flash copy).
 Abort at any time by pulling the stick. If the picture stays: emergency stick; otherwise restart the CIC (at most once

@@ -66,6 +66,14 @@ void st_parse(st_view *v, const char *text) {
     }
 }
 
+void st_follow(st_view *v, const char *text) {
+    static st_view t;
+    t.app_name = v->app_name;
+    st_parse(&t, text);
+    if (t.n == 0 || (t.n < v->n && str_eq(t.title, v->title))) return;
+    *v = t;
+}
+
 typedef struct { const char *id, *de, *en; } st_text;
 
 const char *st_label(const st_view *v, const char *id, char *buf, int n) {

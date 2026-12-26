@@ -28,6 +28,8 @@ void st_end(st_view *v, int end, const char *code, const char *detail);
 /* Verlaufsdatei des Stick-Skripts lesen, je Zeile:
  *   title=<t> | step=<id>|<wait|run|ok|warn|fail>|<notiz> | end=<ok|fail>|<code>|<text>   (letzter Stand gilt) */
 void st_parse(st_view *v, const char *text);
+/* wie st_parse, aber ein halb geschriebener Verlauf (weniger Schritte als zuvor) wird uebergangen */
+void st_follow(st_view *v, const char *text);
 const char *st_label(const st_view *v, const char *id, char *buf, int n);
 void st_msg(const char *code, const char **title, const char **text);
 void st_draw(canvas *c, const st_view *v, u32 now);

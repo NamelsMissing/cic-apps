@@ -173,6 +173,21 @@ static void t_boot(void) {
     CHECK_EQ(boot_run(&o, &v), BOOT_STOP);
 }
 
+static void t_same(void) {
+    static char big[20001];
+    char a[300], b[300];
+    fmt_s(a, sizeof a, "%s/a", g_d);
+    fmt_s(b, sizeof b, "%s/b", g_d);
+    memset(big, 'x', 20000);
+    file_write_all(a, big, 20000); file_write_all(b, big, 20000);
+    CHECK_EQ(file_same(a, b), 1);
+    big[19999] = 'y'; file_write_all(b, big, 20000);
+    CHECK_EQ(file_same(a, b), 0);
+    file_write_all(b, big, 16384); CHECK_EQ(file_same(a, b), 0);
+    file_write_all(a, "", 0); file_write_all(b, "", 0); CHECK_EQ(file_same(a, b), 1);
+    unlink(b); CHECK_EQ(file_same(a, b), -1);
+}
+
 static void t_parse(void) {
     static st_view v;
     char b[120];
@@ -184,6 +199,10 @@ static void t_parse(void) {
     CHECK_EQ(v.s[1].state, SS_WAIT);
     CHECK_EQ(v.end, SE_FAIL);
     CHECK_STR(v.detail, "weil");
+    st_follow(&v, "title=install\nstep=core|ok|\n"); /* halb geschrieben: alter Stand bleibt */
+    CHECK_EQ(v.n, 2);
+    st_follow(&v, "title=install\nstep=core|ok|\nstep=install:cockpit|run|\n");
+    CHECK_EQ(v.s[1].state, SS_RUN);
     CHECK_STR(st_label(&v, "install:cockpit", b, sizeof b), "cockpit installieren");
 }
 
@@ -217,6 +236,7 @@ int main(void) {
     t_backup();
     t_boot();
     t_parse();
+    t_same();
     t_summary();
     fmt_s(cmd, sizeof cmd, "rm -r '%s'", g_d);
     if (system(cmd) != 0) printf("Aufraeumen: %s\n", g_d);

@@ -7,6 +7,7 @@
  *   probe status VERLAUF de|en [DATEI|-] [SEK] [MARKE]
  *                      Status-Bildschirm aus der Verlaufsdatei des Skripts (status.h), bis dort "end=" steht, dann noch
  *                      SEK Sekunden oder bis der Stick (Datei MARKE) fehlt; DATEI: Groesse waehrend des Kopierens
+ *   probe --verify A B Dateien vergleichen (0 = gleich); das CIC hat kein cmp
  *   probe restore      nur HmiMains Ebene wieder zeigen (nach einem Absturz)
  *
  * Der Drehknopf wird nur bei "check" gesucht, nie bedient; das Testbild endet von selbst. Nichts wird geschrieben ausser stdout. */
@@ -66,6 +67,25 @@ static int read_text(const char *path, char *b, int max) {
     return got;
 }
 
+/* 0 = gleich */
+static int verify(const char *a, const char *b) {
+    static char x[8192], y[8192];
+    int fa = open(a, 0), fb = open(b, 0), rc = 1;
+    while (fa >= 0 && fb >= 0) {
+        int n = 0, m = 0, r = 1, i;
+        while (n < (int)sizeof x && (r = read(fa, x + n, sizeof x - (unsigned)n)) > 0) n += r;
+        if (r < 0) break;
+        while (m < (int)sizeof y && (r = read(fb, y + m, sizeof y - (unsigned)m)) > 0) m += r;
+        if (r < 0) break;
+        for (i = 0; i < n && i < m && x[i] == y[i]; i++) {}
+        if (n != m || i != n) break;
+        if (n < (int)sizeof x) { rc = 0; break; }
+    }
+    if (fa >= 0) close(fa);
+    if (fb >= 0) close(fb);
+    return rc;
+}
+
 /* laufende Notiz "123 MB kopiert" am Schritt "flash" */
 static void show_size(st_view *v, const char *path) {
     char b[40];
@@ -96,7 +116,7 @@ static int status_mode(const char *path, const char *size_of, int hold, const ch
     if (scr_open(out, 303, 0, 0) != 0) { scr_close(); return 5; }
     for (; tick < 36000; tick++) { /* 100-ms-Takt, spaetestens nach einer Stunde Ende */
         if (read_text(path, buf, sizeof buf) < 0) { if (++missing > 20) break; }
-        else { missing = 0; st_parse(&v, buf); }
+        else { missing = 0; st_follow(&v, buf); }
         if (size_of) show_size(&v, size_of);
         if (v.end) {
             if (!ended) ended = tick + 1;
@@ -120,6 +140,7 @@ int main(int argc, char **argv) {
         out(b);
         return 0;
     }
+    if (str_eq(argv[1], "--verify") && argc > 3) return verify(argv[2], argv[3]);
     if (str_eq(argv[1], "status") && argc > 3) {
         g_lang = str_eq(argv[3], "en") ? LANG_EN : LANG_DE;
         return status_mode(argv[2], argc > 4 && argv[4][0] == '/' ? argv[4] : 0, argc > 5 ? num(argv[5]) : 1, argc > 6 ? argv[6] : 0);

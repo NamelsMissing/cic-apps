@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Ablauftest des Stick-Skripts (Installieren, Aktualisieren, Deinstallieren, Start-, Notfall- und
-Deinstallations-Stick) mit dash und bash --posix. Stick, Festplatte (/mnt/hbdebug) und /tmp sind Testordner;
+Deinstallations-Stick) mit dash, bash --posix und mksh (Verwandte der CIC-ksh). Der Test ahmt das CIC nach: nur belegte
+Befehle, mkdir ohne -p, /tmp ohne Ordner und ohne Umbenennen (daran scheiterte Auto-Test 1). Stick, Festplatte (/mnt/hbdebug) und /tmp sind Testordner;
 ein Ersatzprogramm fuer cicapps schreibt die Auftraege, wie es das Menue "Apps verwalten" tut."""
 import os
 import shutil
@@ -12,27 +13,40 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = (ROOT / "stick" / "copie_scr.tmpl.sh").read_text(encoding="utf-8")
-SHELLS = [s for s in (["dash"], ["bash", "--posix"]) if shutil.which(s[0])]
+MKSH = Path("/mnt/bmw-data/Projekte/CIC-Arbeit/toolchain/ksh/mksh")
+KSH = shutil.which("mksh") or (str(MKSH) if MKSH.exists() else None)
+# Befehle, die auf dem CIC belegt sind (Referenz bmw-cic-mmi); alles andere fehlt im Test
+TOOLS = ("cp", "rm", "chmod", "ls", "sleep", "sync", "df")
+WRAP_MKDIR = """#!/bin/sh
+case "$1" in -*) echo "mkdir: $*: CIC kann kein mkdir $1" >&2; exit 1 ;; "$CA_TMP"*) echo "mkdir: $1: /tmp ist shmem" >&2; exit 1 ;; esac
+exec /bin/mkdir "$@"
+"""
+WRAP_MV = """#!/bin/sh
+for a in "$@"; do case "$a" in "$CA_TMP"*) echo "mv: $a: Cross-device link" >&2; exit 1 ;; esac; done
+exec /bin/mv "$@"
+"""
 
 FAKE = r"""#!/bin/sh
+PATH=/usr/bin:/bin
+[ "$1" = --verify ] && exec cmp -s "$2" "$3"
 echo "ARGS $*" >>"$CA_TEST_LOG"
 case "$1" in
 --restore) echo "RESTORE" >>"$CA_TEST_LOG"; exit 0 ;;
 --status) # Status-Bildschirm: laeuft neben der Installation, bis das Skript "end=" schreibt
     [ -n "$CA_TEST_STATUS_RC" ] && exit "$CA_TEST_STATUS_RC"
     n=0
-    while ! grep -q "^end=" "$CA_TMP/progress" 2>/dev/null && [ $n -lt 200 ]; do sleep 0.05; n=$((n + 1)); done
-    sed "s/^/PROGRESS /" "$CA_TMP/progress" >>"$CA_TEST_LOG"
+    while ! grep -q "^end=" "${CA_TMP}_progress" 2>/dev/null && [ $n -lt 200 ]; do sleep 0.05; n=$((n + 1)); done
+    sed -n "/./s/^/PROGRESS /p" "${CA_TMP}_progress" >>"$CA_TEST_LOG"
     exit 0 ;;
 esac
-if [ "${CA_TEST_CHECK:-0}" != 0 ]; then echo no >"$CA_TMP/compat"; exit "$CA_TEST_CHECK"; fi
-[ -n "$CA_TEST_NOCOMPAT" ] || echo ok >"$CA_TMP/compat"
+if [ "${CA_TEST_CHECK:-0}" != 0 ]; then echo no >"${CA_TMP}_compat"; exit "$CA_TEST_CHECK"; fi
+[ -n "$CA_TEST_NOCOMPAT" ] || echo ok >"${CA_TMP}_compat"
 step=$(head -n 1 "$CA_TEST_PLAN")
 tail -n +2 "$CA_TEST_PLAN" >"$CA_TEST_PLAN.x"; mv "$CA_TEST_PLAN.x" "$CA_TEST_PLAN"
 case "$step" in
-auto:*) printf '%b' "${step#auto:}" >"$CA_TMP/install.req"; echo 1 >"$CA_TMP/auto"; exit 20 ;;
-req:*) printf '%b' "${step#req:}" >"$CA_TMP/install.req"; exit 20 ;;
-res) echo "RES-BEGIN" >>"$CA_TEST_LOG"; cat "$CA_TMP/install.res" >>"$CA_TEST_LOG" 2>/dev/null; echo "RES-END" >>"$CA_TEST_LOG"; exit 0 ;;
+auto:*) printf '%b' "${step#auto:}" >"${CA_TMP}_install.req"; echo 1 >"${CA_TMP}_auto"; exit 20 ;;
+req:*) printf '%b' "${step#req:}" >"${CA_TMP}_install.req"; exit 20 ;;
+res) echo "RES-BEGIN" >>"$CA_TEST_LOG"; cat "${CA_TMP}_install.res" >>"$CA_TEST_LOG" 2>/dev/null; echo "RES-END" >>"$CA_TEST_LOG"; exit 0 ;;
 rc:*) exit "${step#rc:}" ;;
 *) exit 0 ;;
 esac
@@ -48,6 +62,14 @@ class Installer(unittest.TestCase):
         self.hb.mkdir()
         (self.hb / "cpl").mkdir()                        # fremder Ordner (CarPlay) - darf nie angefasst werden
         (self.hb / "cpl" / "CPPlugin.so").write_text("carplay")
+        (self.d / "tmp").mkdir()
+        self.bin = self.d / "cicbin"
+        self.bin.mkdir()
+        for t in TOOLS:
+            (self.bin / t).symlink_to(shutil.which(t))
+        for name, text in (("mkdir", WRAP_MKDIR), ("mv", WRAP_MV)):
+            (self.bin / name).write_text(text)
+            (self.bin / name).chmod(0o755)
         self.log = self.d / "fake.log"
         self.plan = self.d / "plan"
 
@@ -74,12 +96,16 @@ class Installer(unittest.TestCase):
         self.plan.write_text("".join(p + "\n" for p in plan))
         if self.log.exists():
             self.log.unlink()
-        env = dict(os.environ, CA_USB=str(self.usb), CA_HB=str(self.hb), CA_TMP=str(self.tmp),
+        env = dict(os.environ, CA_USB=str(self.usb), CA_HB=str(self.hb), CA_TMP=str(self.tmp), CA_PATH=str(self.bin),
                    CA_TEST_LOG=str(self.log), CA_TEST_PLAN=str(self.plan),
                    CA_TEST_CHECK=str(check), CA_OS=system, **extra)
         r = subprocess.run(shell + [str(self.d / "copie_scr.sh")], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return self.log.read_text() if self.log.exists() else ""
+
+    def left(self):
+        """Dateien von uns in /tmp"""
+        return sorted(p.name for p in self.tmp.parent.iterdir())
 
     def installed(self):
         f = self.hb / "cicapps" / "INSTALLED.TXT"
@@ -87,7 +113,7 @@ class Installer(unittest.TestCase):
 
     def check_untouched(self):
         self.assertEqual((self.hb / "cpl" / "CPPlugin.so").read_text(), "carplay")
-        self.assertFalse((self.tmp / "lock").exists() and not (self.tmp / "keep").exists())
+        self.assertEqual(self.left(), [])
 
     def compat(self):
         return (self.usb / "CICAPPS" / "LOG" / "COMPAT.TXT").read_text().splitlines()
@@ -100,7 +126,7 @@ class Installer(unittest.TestCase):
         for check in (3, 4, 5, 6, 7):                                # sauber beendet: keine Sperre, nichts installiert
             self.run_script(sh, job, check)
             self.assertFalse((self.hb / "cicapps").exists())
-            self.assertFalse(self.tmp.exists())
+            self.assertEqual(self.left(), [])
             self.check_untouched()
         out = self.run_script(sh, job, 0, "Linux")                   # falsches System: Programm startet gar nicht
         self.assertEqual(out, "")
@@ -168,13 +194,23 @@ class Installer(unittest.TestCase):
         """Test-Stick: jeder Schritt sichtbar, Pruefung nur lesend, Testbild, Ergebnis bleibt stehen; installiert nichts."""
         self.stick("0.6.0", mode="probe", binary=None)
         (self.usb / "CICAPPS" / "bin" / "probe").write_text("""#!/bin/sh
+PATH=/usr/bin:/bin
+[ "$1" = --verify ] && exec cmp -s "$2" "$3"
 echo "PROBE $1" >>"$CA_TEST_LOG"
 [ "$1" = check ] && { [ "${CA_TEST_CHECK:-0}" = 0 ] || echo "reason=HmiMain not found"; exit "${CA_TEST_CHECK:-0}"; }
 [ "$1" = status ] || exit 0
 n=0
 while ! grep -q "^end=" "$2" && [ $n -lt 200 ]; do sleep 0.05; n=$((n + 1)); done
-sed "s/^/PROGRESS /" "$2" >>"$CA_TEST_LOG"
+sed -n "/./s/^/PROGRESS /p" "$2" >>"$CA_TEST_LOG"
 """)
+        # Programm startet nicht (z. B. rc 126): kein Absturz, Protokolle da, keine Sperre
+        good = (self.usb / "CICAPPS" / "bin" / "probe").read_text()
+        (self.usb / "CICAPPS" / "bin" / "probe").write_text("#!/bin/sh\nexit 126\n")
+        self.run_script(sh, [])
+        self.assertIn("Programm startet nicht (rc 126)", (self.usb / "CICAPPS" / "LOG" / "START.TXT").read_text())
+        self.assertTrue((self.usb / "CICAPPS" / "LOG" / "SYSTEM.TXT").exists())
+        self.assertEqual(self.left(), [])
+        (self.usb / "CICAPPS" / "bin" / "probe").write_text(good)
         for check, end in ((0, "end=ok|test_ok|"), (3, "end=fail|test_no|HmiMain not found")):
             out = self.run_script(sh, [], check).splitlines()
             self.assertEqual(sorted(l for l in out if l.startswith("PROBE ")),
@@ -183,7 +219,14 @@ sed "s/^/PROGRESS /" "$2" >>"$CA_TEST_LOG"
             self.assertEqual(out[-1], "PROGRESS " + end)              # Ergebnis am Schluss
             self.assertEqual(self.compat()[-1], "result=ok" if check == 0 else "result=no")
             self.assertFalse((self.hb / "cicapps").exists())
-            self.assertFalse(self.tmp.exists())
+            self.assertEqual(self.left(), [])
+        # Analyse: /dev/fs0 gibt es hier nicht - der Schritt schlaegt fehl, der Test laeuft weiter
+        self.stick("0.6.0", mode="analyse", binary=None)
+        out = self.run_script(sh, []).splitlines()
+        self.assertIn("PROGRESS step=flash|fail|", out)
+        self.assertEqual(out[-1], "PROGRESS end=ok|test_ok|")
+        self.assertFalse((self.usb / "CICAPPS" / "LOG" / "fs0.img").exists())
+        self.assertEqual(self.left(), [])
         (self.usb / "CICAPPS" / "bin" / "probe").unlink()
 
     def scenario(self, sh):
@@ -199,7 +242,7 @@ sed "s/^/PROGRESS /" "$2" >>"$CA_TEST_LOG"
         self.assertTrue((self.hb / "cicapps" / "data" / "tanken.csv").exists())
         self.assertIn(f"--data {self.hb}/cicapps/data", out)   # nach der Installation: Daten auf der Festplatte
         self.check_untouched()
-        self.assertFalse(self.tmp.exists())                     # /tmp aufgeraeumt
+        self.assertEqual(self.left(), [])                     # /tmp aufgeraeumt
         # 2) Update: neuer Kern 0.3.1, fehler neu installiert; installierte Apps bekommen die Kern-Version
         has2 = [("cockpit", "0.1.1"), ("tanken", "0.1.0"), ("fehler", "0.3.0")]
         self.stick("0.3.1", apps=has2, has=has2, binary="v031", lang="de")
@@ -223,12 +266,12 @@ sed "s/^/PROGRESS /" "$2" >>"$CA_TEST_LOG"
         self.stick("0.3.1", apps=has2, has=has2, binary="v031")
         out = self.run_script(sh, ["rc:139"])
         self.assertIn("RESTORE", out)
-        self.assertTrue((self.tmp / "lock").exists())
+        self.assertIn("cicapps_lock", self.left())
         out = self.run_script(sh, ["end"])
         self.assertNotIn("ARGS --stick", out)                   # gesperrt
         self.stick("0.3.1", mode="notfall", binary="v031")
         self.run_script(sh, [])
-        self.assertFalse((self.tmp / "lock").exists())
+        self.assertNotIn("cicapps_lock", self.left())
         # 6) Doom installieren (Programm + WAD), dann alles deinstallieren
         self.stick("0.3.1", apps=has2 + [("doom", "0.2.0")], has=has2 + [("doom", "0.2.0")], binary="v031", doom=True)
         out = self.run_script(sh, ["req:install doom 0.2.0\\n", "res"])
@@ -246,21 +289,22 @@ sed "s/^/PROGRESS /" "$2" >>"$CA_TEST_LOG"
         self.assertFalse((self.hb / "cicapps").exists())
         self.check_untouched()
 
+    def everything(self, sh):
+        self.probe_scenario(sh)
+        self.compat_scenario(sh)
+        self.restore_scenario(sh)
+        self.scenario(sh)
+
     def test_dash(self):
-        if not any(s[0] == "dash" for s in SHELLS):
-            self.skipTest("dash fehlt")
-        self.probe_scenario(["dash"])
-        self.compat_scenario(["dash"])
-        self.restore_scenario(["dash"])
-        self.scenario(["dash"])
+        self.everything(["dash"])
 
     def test_bash_posix(self):
-        if not any(s[0] == "bash" for s in SHELLS):
-            self.skipTest("bash fehlt")
-        self.probe_scenario(["bash", "--posix"])
-        self.compat_scenario(["bash", "--posix"])
-        self.restore_scenario(["bash", "--posix"])
-        self.scenario(["bash", "--posix"])
+        self.everything(["bash", "--posix"])
+
+    def test_mksh(self):
+        if not KSH:
+            self.skipTest("mksh fehlt")
+        self.everything([KSH])
 
 
 if __name__ == "__main__":

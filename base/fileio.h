@@ -5,6 +5,8 @@
 int file_read_all(const char *path, char *buf, int max); /* Laenge oder -1; buf wird 0-terminiert */
 int file_write_all(const char *path, const char *data, int len); /* erst .tmp, dann umbenennen; 0 = ok */
 int file_append(const char *path, const char *data, int len);     /* 0 = ok */
+/* Byte-Vergleich: 1 gleich, 0 verschieden, -1 nicht lesbar */
+int file_same(const char *a, const char *b);
 int file_exists(const char *path);
 void path_join(char *out, int n, const char *dir, const char *name);
 /* Dateien eines Ordners mit Endung ext (ohne Gross/Klein), sortiert. Rueckgabe Anzahl (max), -1 = Ordner fehlt */

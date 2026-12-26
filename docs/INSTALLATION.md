@@ -9,7 +9,7 @@ The step-by-step guide for users is in the [README](../README.md#installation-gu
 
 ## How the stick starts
 When a FAT32 stick is plugged into the glovebox port of a running CIC, the CIC runs `copie_scr.sh` from the stick
-root. The file must be encoded; the store does this automatically. The script copies the program to `/tmp/cicapps`,
+root. The file must be encoded; the store does this automatically. The script copies the program to `/tmp/cicapps_cicapps`,
 verifies the copy and starts it. The program draws on its own display layer next to the BMW interface (HmiMain)
 and gives the screen back when it closes.
 
@@ -21,7 +21,7 @@ The program opens its own display layer first and shows every step (`base/boot.c
 3. HmiMain is running and readable,
 4. its controller code has the known structure and the controller object is found.
 
-The result is written to `CICAPPS/LOG/COMPAT.TXT` (`result=ok` or `result=no` with `reason=`) and to `/tmp/cicapps/compat`.
+The result is written to `CICAPPS/LOG/COMPAT.TXT` (`result=ok` or `result=no` with `reason=`) and to `/tmp/cicapps_compat`.
 The script refuses every installation job without `ok`. If a step fails, the message stays for up to 60 seconds; **Exit**
 works as soon as the controller is readable, otherwise pull the stick. If the program itself cannot start, nothing can be
 shown – the reason is then in `START.TXT`.
@@ -36,7 +36,7 @@ not part of it. BMW files and the flash memory are never changed; the analysis s
 before the menu opens, including the program itself. New apps are not installed and nothing is downgraded. This runs
 once per plug-in; if an update fails, the app manager opens with the error.
 
-While the stick script works on a job, `cicapps --status` shows its progress file `/tmp/cicapps/progress`.
+While the stick script works on a job, `cicapps --status` shows its progress file `/tmp/cicapps_progress`.
 
 Test and analysis sticks show the same screen, check with `probe check`, and leave the result on the screen until the
 stick is removed (at most 60 seconds). Emergency and uninstall sticks always run and show nothing.
@@ -65,7 +65,7 @@ all) and the uninstall stick remove `/mnt/hbdebug/cicapps` completely.
   INSTALLED.TXT      core=<version>, app=<id>|<version>
   data/              data and settings of all apps (one file set per app)
 ```
-Nothing is written outside this folder except temporary files in `/tmp/cicapps`. The flash memory and BMW files are
+Nothing is written outside this folder except temporary files `/tmp/cicapps_*`. The flash memory and BMW files are
 never changed. The rules are enforced by `tools/stick_check.py` for every stick and tested in
 `tests/test_installer.py` (including a check that a neighbouring folder such as CarPlay's stays untouched).
 
@@ -77,7 +77,7 @@ never changed. The rules are enforced by `tools/stick_check.py` for every stick 
 - Doom runs as a separate program only after the menu has closed.
 
 ## Safety mechanisms
-- **Crash lock:** after an abnormal exit the script returns the screen and keeps `/tmp/cicapps/lock` until the CIC
+- **Crash lock:** after an abnormal exit the script returns the screen and keeps `/tmp/cicapps_lock` until the CIC
   restarts, so nothing restarts in a loop. The emergency stick clears the lock.
 - **Loop guard:** at most 20 program runs per stick insertion.
 - **Controller:** while CIC Apps is open, one value in HmiMain's memory makes the BMW menu ignore the controller.
@@ -88,3 +88,13 @@ never changed. The rules are enforced by `tools/stick_check.py` for every stick 
 Starting without a stick requires an HMI plugin in `/mnt/EFS_RO/Hmi/data/ro/Plugins/<three letters>` and the coding
 `REMOTE_HMI = aktiv` (the same mechanism CarPlay uses). This comes after the test stick has confirmed that
 self-built programs run on the CIC. No autostart before stable tests in a car, and only with a crash lock.
+
+## CIC shell: what works
+Learned from car test 1 (2026-12-26) and the bmw-cic-mmi installer. `tools/cic_lib.py` rejects scripts that break these
+rules, and `tests/test_installer.py` runs the script in an environment with the same limits.
+
+- `/tmp` is RAM (shared memory): single files only – no folders, no rename. Files are always written as a whole.
+- `mkdir` works for one level only (`mkdir -p` fails); there is no `rmdir` and no `expr`.
+- Only commands known to exist are used: `cp`, `rm`, `mv`, `mkdir`, `chmod`, `ls`, `sleep`, `sync`, `df`. Copies are compared
+  by our own program (`--verify`), because `cmp` is not known to exist.
+- In ksh patterns such as `${x#*"|"}` the `|` must be quoted.

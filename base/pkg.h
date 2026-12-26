@@ -2,9 +2,9 @@
  *
  * Quellen:  Stick   CICAPPS/MANIFEST.TXT              stick=<ver>, app=<id>|<ver>
  *           CIC     /mnt/hbdebug/cicapps/INSTALLED.TXT core=<ver>, app=<id>|<ver>
- * Auftrag an das Stick-Skript (das kopiert und prueft): /tmp/cicapps/install.req, je Zeile
+ * Auftrag an das Stick-Skript (das kopiert und prueft): /tmp/cicapps_install.req, je Zeile
  *           core <ver> | install <id> <ver> | update <id> <ver> | uninstall <id> | uninstall-all | restore <1|2>
- * Ergebnis vom Skript: /tmp/cicapps/install.res, je Zeile "OK|ERR <aktion> <id> <text>". */
+ * Ergebnis vom Skript: /tmp/cicapps_install.res, je Zeile "OK|ERR <aktion> <id> <text>". */
 #ifndef PKG_H
 #define PKG_H
 

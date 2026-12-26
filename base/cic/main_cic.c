@@ -2,16 +2,17 @@
  *
  *   cicapps --stick /fs/usb0 [--app ID] [--data DIR] [--inst FILE]
  *   (--data: App-Daten, auf dem CIC installiert /mnt/hbdebug/cicapps/data; --inst: installiertes Manifest)
- *   Rueckgabe 20: Installationsauftrag in /tmp/cicapps/install.req (pkg.h), das Stick-Skript fuehrt ihn aus.
+ *   Rueckgabe 20: Installationsauftrag in /tmp/cicapps_install.req (pkg.h), das Stick-Skript fuehrt ihn aus.
  *
- *   cicapps --status: zeigt neben der Installation den Verlauf aus /tmp/cicapps/progress (status.h).
+ *   cicapps --verify A B: Dateien vergleichen (0 = gleich); das CIC hat kein cmp.
+ *   cicapps --status: zeigt neben der Installation den Verlauf aus /tmp/cicapps_progress (status.h).
  *
  * Ablauf: eigene Bildschirmebene (Layer-Manager, libgf) -> Status-Bildschirm mit Pruefung und Backup (boot.h)
  * -> Menue -> vor einer Installation nochmals Backup -> Knopf an HmiMain zurueck
  * -> Bildschirm IMMER an HmiMain zurueck (Ebene 256) -> Ende.
  * In HmiMain wird nur das Knopf-Gate geschrieben (as_write), nie etwas in /dev/fs0*. Prioritaet 9 (nicht ueber HmiMain).
  * Ende: Langdruck/Schliessen, 2 min ohne Eingabe, Stick entfernt, SIGTERM.
- * Externe App (Freedoom): Name nach /tmp/cicapps/next, das Stick-Skript startet sie.
+ * Externe App (Freedoom): Name nach /tmp/cicapps_next, das Stick-Skript startet sie.
  *
  * Belege fuer die Schnittstellen: WISSEN_CIC.md Abschn. 3 und 4. Vieles hier ist VERMUTUNG bis zum
  * ersten Auto-Test (siehe docs/TESTING.md). */
@@ -50,7 +51,7 @@
 #define PRIO_KNOB 10
 #define POLL_US 10000
 #define FRAME_MS 100
-#define TMPDIR "/tmp/cicapps"
+#define TMPF "/tmp/cicapps_" /* Vorsatz: /tmp ist auf dem CIC RAM ohne Ordner und ohne Umbenennen */
 #define STATUS_MAX_MS 900000 /* Status-Bildschirm endet spaetestens nach 15 min */
 
 static char g_stick[128] = "/fs/usb0", g_appdir[160], g_datadir[180], g_instfile[180] = "/mnt/hbdebug/cicapps/INSTALLED.TXT";
@@ -85,10 +86,10 @@ const char *host_path(int which) {
     switch (which) {
     case HP_STICK_MANIFEST: return g_stickman;
     case HP_INSTALLED: return g_instfile;
-    case HP_REQUEST: return TMPDIR "/install.req";
+    case HP_REQUEST: return TMPF "install.req";
     case HP_PICTURES: return g_picdir;
     case HP_BACKUP: return g_bkdir;
-    default: return TMPDIR "/install.res";
+    default: return TMPF "install.res";
     }
 }
 
@@ -128,7 +129,7 @@ static int as_write(void *ctx, kc_u32 addr, const void *buf, kc_u32 n) {
 }
 
 /* Zustand fuer --restore: "pid", dann je Zeile "gate wert" */
-#define KNOB_STATE "/tmp/cicapps/knob.state"
+#define KNOB_STATE TMPF "knob.state"
 static int g_hmi_pid;
 
 static void state_write(void);
@@ -205,7 +206,7 @@ static void on_signal(int s) { g_sig = s; }
 
 static void write_next(const char *id) {
     char p[64];
-    fmt_s(p, sizeof p, "%s/next", TMPDIR);
+    fmt_s(p, sizeof p, "%snext", TMPF);
     if (!id) { unlink(p); return; }
     file_write_all(p, id, str_len(id)); /* /tmp: rename kann scheitern, file_write_all faellt zurueck */
 }
@@ -381,8 +382,8 @@ static int ck_updates(char *note, int n) {
     if (cnt) fmt_s(note, n, "%d Apps", cnt);
     else fmt_s(note, n, "%s -> %s", ps.inst_core, ps.stick_core);
     len = pkg_request(&ps, req, sizeof req);
-    if (len <= 0 || file_write_all(TMPDIR "/install.req", req, len) != 0 || file_write_all(TMPDIR "/auto", "1\n", 2) != 0) {
-        unlink(TMPDIR "/install.req");
+    if (len <= 0 || file_write_all(TMPF "install.req", req, len) != 0 || file_write_all(TMPF "auto", "1\n", 2) != 0) {
+        unlink(TMPF "install.req");
         str_cpy(note, TR("Auftrag nicht schreibbar", "Cannot write the job"), n);
         return -1;
     }
@@ -390,14 +391,14 @@ static int ck_updates(char *note, int n) {
     return 1;
 }
 
-/* Ergebnis: LOG/COMPAT.TXT fuer den Nutzer, TMPDIR/compat als Freigabe fuer das Stick-Skript */
+/* Ergebnis: LOG/COMPAT.TXT fuer den Nutzer, /tmp/cicapps_compat als Freigabe fuer das Stick-Skript */
 static void checked(int ok, const char *code, const char *why) {
     char p[220], b[200];
     int n = ok ? fmt_s(b, sizeof b, "display=%dx%d\ncontroller=%d\nresult=ok\n", CIC_W, CIC_H, g_nctrl)
                : fmt_s(b, sizeof b, "reason=%s\nresult=no\n", why);
     fmt_s(p, sizeof p, "%s/LOG/COMPAT.TXT", g_appdir);
     file_append(p, b, n < (int)sizeof b ? n : (int)sizeof b - 1);
-    file_write_all(TMPDIR "/compat", ok ? "ok\n" : "no\n", 3);
+    file_write_all(TMPF "compat", ok ? "ok\n" : "no\n", 3);
     kv_set(&g_info, "compat", ok ? "ok" : "no");
     log_line("Kompatibel: %s (%s)", ok ? "ja" : "nein", code);
 }
@@ -429,7 +430,7 @@ static int status_mode(void) {
     while (!g_sig && host_ms() - t0 < STATUS_MAX_MS) {
         ev e;
         while (evq_get(&e)) {}
-        if (file_read_all(TMPDIR "/progress", buf, sizeof buf) >= 0) st_parse(&g_sv, buf);
+        if (file_read_all(TMPF "progress", buf, sizeof buf) >= 0) st_follow(&g_sv, buf);
         present(&g_sv);
         if (g_sv.end && !ended) ended = host_ms() | 1;
         if (ended && host_ms() - ended > 900) break;
@@ -451,6 +452,7 @@ int main(int argc, char **argv) {
         else if (str_eq(argv[i], "--app") && i + 1 < argc) { start = argv[++i]; again = 1; }
         else if (str_eq(argv[i], "--data") && i + 1 < argc) str_cpy(g_datadir, argv[++i], sizeof g_datadir);
         else if (str_eq(argv[i], "--inst") && i + 1 < argc) str_cpy(g_instfile, argv[++i], sizeof g_instfile);
+        else if (str_eq(argv[i], "--verify") && i + 2 < argc) return file_same(argv[i + 1], argv[i + 2]) == 1 ? 0 : 1;
         else if (str_eq(argv[i], "--status")) status = 1;
         else if (str_eq(argv[i], "--restore")) {
             /* nach einem Absturz: HmiMains Ebene wieder zeigen (nur vom Stick-Skript bei unnormalem Ende) */
@@ -474,7 +476,7 @@ int main(int argc, char **argv) {
     signal(SIGINT, on_signal);
     signal(SIGHUP, on_signal);
     signal(SIGPIPE, SIG_IGN);
-    fmt_s(p, sizeof p, "%s/sysinfo.txt", TMPDIR);
+    fmt_s(p, sizeof p, "%ssysinfo.txt", TMPF);
     kv_load(&g_info, p);
     load_apps(&g_manifest, g_stickman);
     load_apps(&g_installed, g_instfile);
@@ -539,9 +541,9 @@ int main(int argc, char **argv) {
         char req[16];
         exit_code = 20;
         bo.must_backup = 1;
-        file_read_all(TMPDIR "/install.req", req, sizeof req); /* Anfang genuegt */
+        file_read_all(TMPF "install.req", req, sizeof req); /* Anfang genuegt */
         if (!str_starts(req, "restore") && (rc = boot_backup(&bo, &g_sv)) != BOOT_OK) {
-            unlink(TMPDIR "/install.req");
+            unlink(TMPF "install.req");
             exit_code = rc;
         }
     }
