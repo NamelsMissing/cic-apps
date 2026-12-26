@@ -116,7 +116,9 @@ def build(bin_dir: Path, out: Path, app_ids, notfall: bool = False, probe: bool 
             zi.external_attr = 0o644 << 16
             z.writestr(zi, files[name])
         for d in ("CICAPPS/LOG/", "CICAPPS/data/"):
-            z.writestr(zipfile.ZipInfo(d, date_time=(2026, 1, 1, 0, 0, 0)), b"")
+            zi = zipfile.ZipInfo(d, date_time=(2026, 1, 1, 0, 0, 0))
+            zi.external_attr = (0o40755 << 16) | 0x10  # wie docs/stickbuilder.js: Ordner muessen sich oeffnen lassen
+            z.writestr(zi, b"")
     problems = stick_check.check_zip_bytes(buf.getvalue())
     if problems:
         raise SystemExit("Stick-Pruefung fehlgeschlagen:\n  " + "\n  ".join(problems))

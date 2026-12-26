@@ -206,6 +206,9 @@ class WebBuilder(unittest.TestCase):
         self.assertEqual(zj.read("CICAPPS/README.TXT"), zp.read("CICAPPS/README.TXT"))
         self.assertEqual(zj.read("CICAPPS/bin/probe"), zp.read("CICAPPS/bin/probe"))
         self.assertEqual(sorted(zj.namelist()), sorted(zp.namelist()))
+        for z in (zj, zp):   # Rechte im ZIP: sonst laesst sich ein Ordner nach dem Entpacken nicht oeffnen
+            for i in z.infolist():
+                self.assertEqual(i.external_attr >> 16 & 0o777, 0o755 if i.is_dir() else 0o644, i.filename)
         r, out = self.run_js("probe", self.bin, "", "de")
         self.assertEqual(r.returncode, 0, r.stderr)
         stick_build.build(self.bin, py, ["all"], probe=True, lang="de")
