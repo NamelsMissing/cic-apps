@@ -6,13 +6,13 @@
 
 static u32 g_ms;
 static char g_dir[256] = "/tmp";
-static char g_en[512], g_paths[5][256];
+static char g_en[512], g_paths[6][256];
 
 void test_set_ms(unsigned ms) { g_ms = ms; }
 void test_set_data_dir(const char *dir) { str_cpy(g_dir, dir, sizeof g_dir); }
 void test_set_enabled(const char *csv) { str_cpy(g_en, csv, sizeof g_en); }
-void test_set_path(int which, const char *p) { if (which >= 0 && which < 5) str_cpy(g_paths[which], p, 256); }
-const char *host_path(int which) { return which >= 0 && which < 5 ? g_paths[which] : ""; }
+void test_set_path(int which, const char *p) { if (which >= 0 && which < 6) str_cpy(g_paths[which], p, 256); }
+const char *host_path(int which) { return which >= 0 && which < 6 ? g_paths[which] : ""; }
 
 const net_ops *host_net(void) { return 0; }
 

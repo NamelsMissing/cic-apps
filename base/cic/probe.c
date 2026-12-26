@@ -4,12 +4,16 @@
  *   probe bild [SEK]   zeigt SEK Sekunden (Standard 15, hoechstens 60) ein Testbild auf eigener Ebene,
  *                      dann Bildschirm zurueck an HmiMain
  *   probe check        Kompatibilitaetspruefung (hmi_read.h): nur lesen, nichts anzeigen
+ *   probe status VERLAUF de|en [DATEI|-] [SEK] [MARKE]
+ *                      Status-Bildschirm aus der Verlaufsdatei des Skripts (status.h), bis dort "end=" steht, dann noch
+ *                      SEK Sekunden oder bis der Stick (Datei MARKE) fehlt; DATEI: Groesse waehrend des Kopierens
  *   probe restore      nur HmiMains Ebene wieder zeigen (nach einem Absturz)
  *
  * Der Drehknopf wird nur bei "check" gesucht, nie bedient; das Testbild endet von selbst. Nichts wird geschrieben ausser stdout. */
 #include "../fmt.h"
 #include "../font.h"
 #include "../gfx.h"
+#include "../status.h"
 #include "hmi_read.h"
 #include "screen_cic.h"
 
@@ -17,6 +21,10 @@ extern int write(int fd, const void *buf, unsigned n);
 extern int getpid(void);
 extern long time(long *t);
 extern int usleep(unsigned us);
+extern int open(const char *path, int flags, ...);
+extern int read(int fd, void *buf, unsigned n);
+extern long lseek(int fd, long off, int whence);
+extern int close(int fd);
 
 #ifndef PROBE_VERSION
 #define PROBE_VERSION "0.1.0"
@@ -49,6 +57,60 @@ static void pattern(canvas *c, int left) {
     cv_ring(c, 100, 300, 40, 30, 0x5aa9ff);
 }
 
+static int read_text(const char *path, char *b, int max) {
+    int fd = open(path, 0), got = 0, r;
+    if (fd < 0) return -1;
+    while (got < max - 1 && (r = read(fd, b + got, (unsigned)(max - 1 - got))) > 0) got += r;
+    close(fd);
+    b[got] = 0;
+    return got;
+}
+
+/* laufende Notiz "123 MB kopiert" am Schritt "flash" */
+static void show_size(st_view *v, const char *path) {
+    char b[40];
+    int i, fd;
+    long n;
+    for (i = 0; i < v->n; i++) if (str_eq(v->s[i].id, "flash") && v->s[i].state == SS_RUN) break;
+    if (i == v->n || (fd = open(path, 0)) < 0) return;
+    n = lseek(fd, 0, 2);
+    close(fd);
+    if (n < 0) return;
+    fmt_s(b, sizeof b, TR("%d MB kopiert", "%d MB copied"), (int)(n >> 20));
+    st_set(v, "flash", SS_RUN, b);
+}
+
+static int gone(const char *path) {
+    int fd = path ? open(path, 0) : 0;
+    if (fd > 0) close(fd);
+    return fd < 0;
+}
+
+static int status_mode(const char *path, const char *size_of, int hold, const char *marker) {
+    static st_view v;
+    static char buf[4096];
+    canvas c;
+    u32 tick = 0, ended = 0;
+    int missing = 0;
+    cv_init(&c, g_fb, CIC_W, CIC_H);
+    if (scr_open(out, 303, 0, 0) != 0) { scr_close(); return 5; }
+    for (; tick < 36000; tick++) { /* 100-ms-Takt, spaetestens nach einer Stunde Ende */
+        if (read_text(path, buf, sizeof buf) < 0) { if (++missing > 20) break; }
+        else { missing = 0; st_parse(&v, buf); }
+        if (size_of) show_size(&v, size_of);
+        if (v.end) {
+            if (!ended) ended = tick + 1;
+            v.left_s = hold - (int)(tick + 1 - ended) / 10;
+            if (v.left_s <= 0 || (tick % 5 == 0 && gone(marker))) break;
+        }
+        st_draw(&c, &v, tick * 100);
+        scr_present(&c);
+        usleep(100000);
+    }
+    scr_close();
+    return 0;
+}
+
 int main(int argc, char **argv) {
     char b[120];
     if (argc < 2 || str_eq(argv[1], "hallo")) {
@@ -57,6 +119,10 @@ int main(int argc, char **argv) {
         fmt_s(b, sizeof b, "argc=%d pid=%d time=%u", argc, getpid(), (unsigned)time(0));
         out(b);
         return 0;
+    }
+    if (str_eq(argv[1], "status") && argc > 3) {
+        g_lang = str_eq(argv[3], "en") ? LANG_EN : LANG_DE;
+        return status_mode(argv[2], argc > 4 && argv[4][0] == '/' ? argv[4] : 0, argc > 5 ? num(argv[5]) : 1, argc > 6 ? argv[6] : 0);
     }
     if (str_eq(argv[1], "check")) return compat_check(out);
     if (str_eq(argv[1], "restore")) {

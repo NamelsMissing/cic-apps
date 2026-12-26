@@ -19,7 +19,7 @@ MODE=@MODE@
 VERSION=@VERSION@
 
 [ -d "$APP" ] || exit 0
-mkdir -p "$LOGD" "$APP/data" 2>/dev/null
+mkdir -p "$LOGD" "$APP/data" "$APP/BACKUP/1/data" "$APP/BACKUP/2/data" 2>/dev/null
 
 say() { echo "$(date 2>/dev/null) $*" >>"$LOG" 2>/dev/null; }
 flush() { sync 2>/dev/null; }
@@ -38,7 +38,7 @@ copy_ok() {
 }
 
 cleanup() {
-    rm -f "$T/cicapps" "$T/doom" "$T/probe" "$T/next" "$T/sysinfo.txt" "$T/install.req" "$T/install.res" 2>/dev/null
+    rm -f "$T/cicapps" "$T/doom" "$T/probe" "$T/next" "$T/sysinfo.txt" "$T/install.req" "$T/install.res" "$T/progress" "$T/progress.end" "$T/compat" 2>/dev/null
     [ "$KEEPLOCK" = "1" ] || rm -f "$T/lock" 2>/dev/null
     [ "$KEEPLOCK" = "1" ] || rm -f "$T/knob.state" 2>/dev/null
     rmdir "$T" 2>/dev/null
@@ -51,6 +51,34 @@ restore() {
     elif [ -f "$T/probe" ]; then run "$T/probe" restore </dev/null >>"$LOG" 2>&1
     fi
     say "restore rc=$?"
+}
+
+# ---------- Status-Bildschirm waehrend das Skript arbeitet ----------
+# Das Programm zeigt $T/progress an (base/status.h): title=, step=<id>|<stand>|<notiz>, end=<ok|fail>|<code>|<text>
+BG=""
+prog() { echo "$*" >>"$T/progress" 2>/dev/null; }
+bg_start() { # bg_start <programm> <argumente...>
+    P=$1
+    shift
+    LD_LIBRARY_PATH=$LIBS:$LD_LIBRARY_PATH "$P" "$@" </dev/null >>"$LOGD/STDOUT.TXT" 2>&1 &
+    BG=$!
+}
+bg_stop() { # bg_stop <sekunden>: nach "end=" auf das Ende warten; haengt es, beenden und Bildschirm zuruecksetzen
+    [ -n "$BG" ] || return 0
+    N=0
+    while kill -0 "$BG" 2>/dev/null && [ $N -lt "$1" ]; do sleep 1; N=$((N + 1)); done
+    if kill -0 "$BG" 2>/dev/null; then
+        say "Status-Bildschirm reagiert nicht - wird beendet"
+        kill "$BG" 2>/dev/null
+        sleep 2
+        kill -0 "$BG" 2>/dev/null && kill -9 "$BG" 2>/dev/null
+    fi
+    wait "$BG" 2>/dev/null
+    BR=$?
+    BG=""
+    [ $BR -eq 0 ] && return 0
+    say "Status-Bildschirm Ende rc=$BR"
+    [ $BR -eq 5 ] || restore
 }
 
 # ---------- Versionen und installiertes Manifest ($CA/INSTALLED.TXT) ----------
@@ -119,7 +147,12 @@ space_ok() { # space_ok <benoetigte KB>
     [ "$f" -gt "$1" ]
 }
 
-res() { echo "$*" >>"$T/install.res"; say "Ergebnis: $*"; }
+JOB=""
+res() {
+    echo "$*" >>"$T/install.res"
+    say "Ergebnis: $*"
+    if [ -n "$JOB" ]; then case "$1" in OK*) prog "step=$JOB|ok|" ;; *) prog "step=$JOB|fail|" ;; esac; fi
+}
 
 inst_core() { # inst_core <ver>
     need=$(( $(size "$APP/bin/cicapps") / 1024 * 2 + 1024 ))
@@ -171,6 +204,56 @@ inst_doom() { # Programm und Spieldaten (WAD) auf die Festplatte
     return 0
 }
 
+# Backup-Platz vom Stick zurueckspielen: Programm, Daten, zuletzt INSTALLED.TXT (backup.h)
+restore_backup() { # restore_backup <1|2>
+    case "$1" in 1 | 2) ;; *) res "ERR restore ? ungueltig"; return 1 ;; esac
+    B=$APP/BACKUP/$1
+    V=$(man_get "$B/INSTALLED.TXT" core)
+    ok_ver "$V" && [ -f "$B/cicapps" ] || { res "ERR restore Backup unvollstaendig"; return 1; }
+    space_ok $(( $(size "$B/cicapps") / 1024 * 2 + 4096 )) || { res "ERR restore zu wenig Speicher"; return 1; }
+    mkdir -p "$CA/bin" "$CA/data" 2>>"$LOG" || { res "ERR restore Ordner nicht anlegbar"; return 1; }
+    if ! copy_ok "$B/cicapps" "$CA/bin/cicapps.new"; then rm -f "$CA/bin/cicapps.new"; res "ERR restore Kopie fehlerhaft"; return 1; fi
+    for F in "$B"/data/*; do
+        [ -f "$F" ] || continue
+        if ! copy_ok "$F" "$CA/data/${F##*/}.new" || ! mv -f "$CA/data/${F##*/}.new" "$CA/data/${F##*/}"; then
+            rm -f "$CA/data/${F##*/}.new" "$CA/bin/cicapps.new"
+            res "ERR restore Daten ${F##*/}"
+            return 1
+        fi
+    done
+    copy_ok "$B/INSTALLED.TXT" "$CA/INSTALLED.TXT.new" && mv -f "$CA/bin/cicapps.new" "$CA/bin/cicapps" \
+        && mv -f "$CA/INSTALLED.TXT.new" "$CA/INSTALLED.TXT" || { res "ERR restore Abschluss"; return 1; }
+    [ -f "$CA/bin/doom" ] || inst_set doom "" # Doom ist nicht im Backup (Stick)
+    res "OK restore $V"
+}
+
+# geplante Schritte fuer den Status-Bildschirm
+plan_jobs() {
+    : >"$T/progress"
+    prog "title=install"
+    while read -r A I V; do
+        case "$A" in
+        core) prog "step=core|wait|" ;;
+        install | update | uninstall) ok_id "$I" && prog "step=$A:$I|wait|" ;;
+        uninstall-all) prog "step=remove|wait|" ;;
+        restore) prog "step=restore|wait|" ;;
+        esac
+    done <"$T/install.req"
+}
+
+# Auftrag ausfuehren, daneben den Verlauf zeigen
+install_show() {
+    if [ -f "$T/install.req" ] && [ "$COMPAT" = ok ]; then
+        plan_jobs
+        bg_start "$PROG" --status --stick "$USB" --inst "$CA/INSTALLED.TXT"
+    fi
+    install_run
+    JOB=""
+    prog "end=ok|done|"
+    bg_stop 20
+    rm -f "$T/progress"
+}
+
 install_run() {
     rm -f "$T/install.res"
     if [ "$COMPAT" != ok ]; then rm -f "$T/install.req"; res "ERR - - CIC nicht als kompatibel geprueft"; return; fi
@@ -179,6 +262,15 @@ install_run() {
     mkdir -p "$CA" 2>>"$LOG"
     while read -r A I V; do
         case "$A" in
+        core) JOB=core ;;
+        install | update | uninstall) if ok_id "$I"; then JOB="$A:$I"; else JOB=""; fi ;;
+        uninstall-all) JOB=remove ;;
+        restore) JOB=restore ;;
+        *) JOB="" ;;
+        esac
+        [ -n "$JOB" ] && prog "step=$JOB|run|"
+        case "$A" in
+        restore) restore_backup "$I" ;;
         core)
             ok_ver "$I" && [ "$I" = "$(man_get "$APP/MANIFEST.TXT" stick)" ] || { res "ERR core $I passt nicht zum Stick"; continue; }
             [ -f "$APP/bin/cicapps" ] || { res "ERR core $I Programm fehlt auf dem Stick"; continue; }
@@ -217,14 +309,18 @@ remove_all() {
     [ ! -d "$CA" ]
 }
 
-# Programm fuer das Menue: Stick-Programm (Kopie in /tmp) oder das installierte
+# Programm fuer das Menue: vom Stick oder das installierte. Laeuft immer als Kopie aus /tmp, damit es den Verlauf
+# auch dann zeigen kann, wenn das installierte Programm gerade ersetzt oder entfernt wird.
 select_prog() {
     PROG=""
     if [ -f "$APP/bin/cicapps" ]; then
         [ -f "$T/cicapps" ] || copy_ok "$APP/bin/cicapps" "$T/cicapps" || return 1
         PROG=$T/cicapps
+    elif [ -f "$T/cicapps" ]; then
+        PROG=$T/cicapps
     elif [ -f "$CA/bin/cicapps" ]; then
-        PROG=$CA/bin/cicapps
+        copy_ok "$CA/bin/cicapps" "$T/cicapps" || return 1
+        PROG=$T/cicapps
     fi
     if [ -n "$(man_get "$CA/INSTALLED.TXT" core)" ]; then DATA=$CA/data; else DATA=$APP/data; fi
     [ -n "$PROG" ]
@@ -249,31 +345,23 @@ run_doom() {
 }
 
 # ---------- Kompatibilitaetspruefung ----------
-# Laeuft beim Einstecken vor Menue und Installation. Das Programm liest nur (Bildschirm, HmiMain, Drehknopf) und
-# aendert nichts. COMPAT=ok gibt die Apps auf dem Stick frei; Ergebnis in LOG/COMPAT.TXT.
+# Das Programm prueft beim Start sichtbar (Bildschirm, BMW-Oberflaeche, Drehknopf) und schreibt das Ergebnis nach
+# LOG/COMPAT.TXT und $T/compat. Nur mit "ok" fuehrt dieses Skript Installationsauftraege aus.
 COMPAT=no
-compat_run() { # compat_run <programm> <argument>
+compat_begin() { # Kopf von COMPAT.TXT; falsches System: gar nichts starten
     COMPAT=no
     C=$LOGD/COMPAT.TXT
+    rm -f "$T/compat"
     OS=${CA_OS:-$(uname -s 2>/dev/null)}
     echo "stick=$VERSION" >"$C" 2>/dev/null
     echo "system=$(uname -a 2>/dev/null)" >>"$C" 2>/dev/null
     case "$OS" in
-    QNX | '') # leer: uname fehlt - dann entscheidet das Programm, das nur auf QNX/SH4 startet
-        run "$1" "$2" </dev/null >>"$C" 2>&1
-        CR=$?
-        ;;
-    *)
-        echo "reason=not QNX ($OS)" >>"$C" 2>/dev/null
-        CR=90
-        ;;
+    QNX | '') return 0 ;; # leer: uname fehlt - das Programm startet ohnehin nur auf QNX/SH4
     esac
-    [ $CR -eq 0 ] && COMPAT=ok
-    case $CR in 0 | 3 | 4 | 5 | 90) ;; *) echo "reason=check program did not run (rc $CR)" >>"$C" 2>/dev/null ;; esac
-    echo "result=$COMPAT" >>"$C" 2>/dev/null
-    say "Kompatibilitaet: $COMPAT (rc $CR, siehe COMPAT.TXT)"
-    flush
-    [ "$COMPAT" = ok ]
+    echo "reason=not QNX ($OS)" >>"$C" 2>/dev/null
+    echo "result=no" >>"$C" 2>/dev/null
+    say "Kompatibilitaet: kein QNX ($OS)"
+    return 1
 }
 
 say "=== CIC Apps $VERSION ($MODE)"
@@ -300,9 +388,38 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
     mkdir -p "$T" 2>/dev/null || { say "FEHLER $T"; flush; exit 80; }
     echo $$ >"$T/lock"
     KEEPLOCK=0
+    LG=$(man_get "$APP/MANIFEST.TXT" lang)
     say "uname: $(uname -a 2>/dev/null)"
     say "Lader: $(ls -l /usr/lib/ldqnx.so.2 2>&1)"
+    for L in libc.so.2 libgf.so.1 libproject_qnxapp_collect_srvlayermanager_client.so; do
+        say "$L: $(ls /lib/$L /usr/lib/$L /proc/boot/$L /lib/dll/$L 2>/dev/null)"
+    done
+    flush
+    # Zuerst das eigene Programm: startet es, zeigt es ab hier jeden Schritt an
+    RC=99
+    if copy_ok "$APP/bin/probe" "$T/probe"; then
+        run "$T/probe" hallo >"$LOGD/HALLO.TXT" 2>&1
+        RC=$?
+        say "probe hallo rc=$RC"
+    fi
+    : >"$T/progress"
+    prog "title=test"
+    prog "step=start|ok|"
+    prog "step=compat|run|"
+    prog "step=system|wait|"
+    [ "$MODE" = "analyse" ] && prog "step=flash|wait|"
+    prog "step=picture|wait|"
+    [ $RC -eq 0 ] && bg_start "$T/probe" status "$T/progress" "${LG:-de}" "$LOGD/fs0.img"
+    if compat_begin && [ $RC -eq 0 ]; then
+        run "$T/probe" check </dev/null >>"$LOGD/COMPAT.TXT" 2>&1
+        CR=$?
+        case $CR in 0) COMPAT=ok ;; 3 | 4 | 5) ;; *) echo "reason=check program did not run (rc $CR)" >>"$LOGD/COMPAT.TXT" ;; esac
+        echo "result=$COMPAT" >>"$LOGD/COMPAT.TXT" 2>/dev/null
+        say "Kompatibilitaet: $COMPAT (rc $CR)"
+    fi
+    if [ "$COMPAT" = ok ]; then prog "step=compat|ok|ok"; else prog "step=compat|fail|LOG/COMPAT.TXT"; fi
     # Systemlisten fuer die Auswertung (nur lesen)
+    prog "step=system|run|"
     {
         echo "== pidin"; pidin -f na 2>&1 | head -300
         echo "== /dev"; ls -l /dev /dev/* 2>&1 | head -400
@@ -316,38 +433,46 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
         echo "== usb"; usb 2>&1 | head -80
         echo "== coding"; /opt/bin/codingtool get gHMI fREMOTE_HMI 2>&1 | head -5
     } >"$LOGD/SYSTEM.TXT" 2>&1
+    prog "step=system|ok|LOG/SYSTEM.TXT"
     if [ "$MODE" = "analyse" ]; then
         # Kopie des Flash-Inhalts NUR LESEN, fuer die Auswertung am PC (enthaelt private Daten: nicht teilen)
+        prog "step=flash|run|"
         say "Flash lesen nach $LOGD/fs0.img, frei auf dem Stick: $(free_kb "$USB") KB"
         cat /dev/fs0 >"$LOGD/fs0.img" 2>>"$LOG"
-        RC=$?
-        say "Flash-Kopie Ende rc=$RC Groesse $(size "$LOGD/fs0.img")"
-        if [ $RC -ne 0 ]; then # z. B. Stick voll: Teilkopie weg, damit die Protokolle noch Platz haben
+        FR=$?
+        say "Flash-Kopie Ende rc=$FR Groesse $(size "$LOGD/fs0.img")"
+        if [ $FR -ne 0 ]; then # z. B. Stick voll: Teilkopie weg, damit die Protokolle noch Platz haben
             rm -f "$LOGD/fs0.img" 2>/dev/null
             say "FEHLER Flash-Kopie unvollstaendig (Stick voll?) - geloescht, Test geht weiter"
+            prog "step=flash|fail|"
+        else
+            prog "step=flash|ok|$(( $(size "$LOGD/fs0.img") / 1048576 )) MB"
         fi
         flush
     fi
-    for L in libc.so.2 libgf.so.1 libproject_qnxapp_collect_srvlayermanager_client.so; do
-        say "$L: $(ls /lib/$L /usr/lib/$L /proc/boot/$L /lib/dll/$L 2>/dev/null)"
-    done
-    if copy_ok "$APP/bin/probe" "$T/probe"; then
-        run "$T/probe" hallo >"$LOGD/HALLO.TXT" 2>&1
+    if [ $RC -eq 0 ]; then
+        cp "$T/progress" "$T/progress.end" 2>/dev/null
+        prog "end=ok|picture|"
+        bg_stop 10
+        run "$T/probe" bild 15 >"$LOGD/BILD.TXT" 2>&1
         RC=$?
-        say "probe hallo rc=$RC"
-        [ $RC -eq 0 ] && compat_run "$T/probe" check
-        if [ $RC -eq 0 ]; then
-            run "$T/probe" bild 15 >"$LOGD/BILD.TXT" 2>&1
-            RC=$?
-            say "probe bild rc=$RC"
-            if [ $RC -ne 0 ]; then
-                run "$T/probe" restore >>"$LOGD/BILD.TXT" 2>&1
-                say "restore rc=$?"
-            fi
+        say "probe bild rc=$RC"
+        if [ $RC -ne 0 ]; then
+            run "$T/probe" restore >>"$LOGD/BILD.TXT" 2>&1
+            say "restore rc=$?"
         fi
+        # Ergebnis stehen lassen, bis der Stick abgezogen wird (hoechstens 60 s)
+        mv -f "$T/progress.end" "$T/progress" 2>/dev/null
+        if [ $RC -eq 0 ]; then prog "step=picture|ok|"; else prog "step=picture|fail|"; fi
+        if [ "$COMPAT" = ok ]; then prog "end=ok|test_ok|"; else prog "end=fail|test_no|$(man_get "$LOGD/COMPAT.TXT" reason)"; fi
+        say "=== Test Ende"
+        flush
+        bg_start "$T/probe" status "$T/progress" "${LG:-de}" - 60 "$APP/MANIFEST.TXT"
+        bg_stop 75
+    else
+        say "=== Test Ende (eigenes Programm startet nicht)"
     fi
     cleanup
-    say "=== Test Ende"
     exit 0
 fi
 
@@ -369,6 +494,9 @@ say "Installiert: Kern $(man_get "$CA/INSTALLED.TXT" core)"
 {
     echo "cicapps=$VERSION"
     echo "script=copie_scr.sh $VERSION ($MODE)"
+    echo "mode=$MODE"
+    echo "hb_free=$(free_kb /mnt/hbdebug)"
+    echo "hb_need=$(( $(size "$APP/bin/cicapps") / 1024 * 2 + 1024 ))"
     echo "installed=$(man_get "$CA/INSTALLED.TXT" core)"
     echo "uname=$(uname -a 2>/dev/null)"
     echo "started=$(date 2>/dev/null)"
@@ -395,13 +523,10 @@ if ! select_prog; then
     exit 81
 fi
 
-# Erst pruefen, dann freigeben: ohne Freigabe weder Menue noch Installation
-if ! compat_run "$PROG" --check; then
-    say "CIC nicht kompatibel - Apps bleiben gesperrt, nichts installiert, nichts geaendert"
+if ! compat_begin; then
     cleanup
     exit 0
 fi
-echo "compat=ok" >>"$T/sysinfo.txt" 2>/dev/null
 
 ARGS=""
 RUNS=0
@@ -414,7 +539,7 @@ while :; do
     say "cicapps Ende rc=$RC"
     case $RC in
     0) break ;;
-    3 | 4 | 5) say "sauber beendet (siehe CICAPPS.TXT)"; break ;;
+    3 | 4 | 5 | 6 | 7) say "sauber beendet (3-5 nicht kompatibel, 6 Backup, 7 abgebrochen; siehe COMPAT.TXT, CICAPPS.TXT)"; break ;;
     10)
         N=$(cat "$T/next" 2>/dev/null)
         rm -f "$T/next"
@@ -429,7 +554,8 @@ while :; do
         ARGS="--app launcher"
         ;;
     20)
-        install_run
+        COMPAT=$(cat "$T/compat" 2>/dev/null)
+        install_show
         select_prog || break
         ARGS="--app manager"
         ;;

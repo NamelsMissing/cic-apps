@@ -16,6 +16,5 @@ int hmi_scan(int fd, const kc_mem *m, const kc_layout *l, kc_ctrl *out, int *n, 
  * Liest nur, zeigt nichts an, aendert nichts. Schreibt "name=wert"-Zeilen ueber say.
  * Rueckgabe 0 passt, 3 HmiMain fehlt/nicht lesbar, 4 Aufbau unbekannt, 5 Bildschirm passt nicht. */
 int compat_check(void (*say)(const char *line));
-void say_stdout(const char *line); /* stdout_cic.c */
 
 #endif

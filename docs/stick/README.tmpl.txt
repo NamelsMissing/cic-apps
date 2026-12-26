@@ -12,17 +12,18 @@ In the car
 1. Park, ignition on (engine running is best). Wait until the CIC has fully
    started and the navigation map is shown.
 2. Plug the stick into the USB port in the glovebox (not the armrest).
-3. The stick first checks if the CIC is compatible (read-only). Only then
-   the apps are unlocked and the CIC Apps menu appears on its own layer.
-   No menu? See CICAPPS/LOG/COMPAT.TXT for the reason. Nothing was changed.
+3. A status screen shows every step: compatibility check (read-only),
+   installed apps and updates, backup to the stick. Then the menu opens.
+   If something does not match, a message with "Exit" is shown and nothing is
+   changed. Controller not readable? Pull the stick to exit.
    Turn the controller to select, press to open, press and hold to go back.
    The tile "Close" returns to the BMW menu.
 
 Install, update, uninstall (app stick)
 - Tile "Manage": every app shows its version on the stick and on the CIC.
   Press an app to choose Install / Update / Uninstall, or use
-  "Install / update all", then "Run" and confirm. The BMW menu is visible for a moment while
-  files are copied, then the result is shown.
+  "Install / update all", then "Run" and confirm. The status screen shows the
+  progress, then the result. A backup is saved to the stick first.
 - Apps are installed to /mnt/hbdebug/cicapps on the CIC hard disk only.
   Updates keep your data. Afterwards the small start stick is enough.
 

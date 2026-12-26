@@ -13,17 +13,29 @@ root. The file must be encoded; the store does this automatically. The script co
 verifies the copy and starts it. The program draws on its own display layer next to the BMW interface (HmiMain)
 and gives the screen back when it closes.
 
-## Compatibility check
-App and start sticks run `cicapps --check` before anything else, test and analysis sticks run `probe check`. It opens
-HmiMain's memory read-only, shows nothing and changes nothing. All of these must match:
+## Status screen, compatibility check and backup
+The program opens its own display layer first and shows every step (`base/boot.c`, `base/status.c`). Checked are:
 
-1. the system is QNX and the SH4 program starts,
+1. the system is QNX (script) and the SH4 program starts,
 2. the screen is 1280×480,
 3. HmiMain is running and readable,
 4. its controller code has the known structure and the controller object is found.
 
-The result is written to `CICAPPS/LOG/COMPAT.TXT` (`result=ok` or `result=no` with `reason=`). Without `result=ok` the
-script starts no menu and refuses every installation job. Emergency and uninstall sticks always run.
+The result is written to `CICAPPS/LOG/COMPAT.TXT` (`result=ok` or `result=no` with `reason=`) and to `/tmp/cicapps/compat`.
+The script refuses every installation job without `ok`. If a step fails, the message stays for up to 60 seconds; **Exit**
+works as soon as the controller is readable, otherwise pull the stick. If the program itself cannot start, nothing can be
+shown – the reason is then in `START.TXT`.
+
+**Backup** (`base/backup.c`): program, `INSTALLED.TXT` and app data are copied to `CICAPPS/BACKUP/1` or `2` – always to the slot
+that does not hold the last good backup – read back and compared. It runs after the check and again directly before every
+installation job; if it fails, nothing is changed (on the start stick it is only a warning at startup). *Restore backup*
+returns the state before the current one, or the last backup when nothing is installed. Doom's program and game data are
+not part of it. BMW files and the flash memory are never changed; the analysis stick can copy the flash (read-only).
+
+While the stick script works on a job, `cicapps --status` shows its progress file `/tmp/cicapps/progress`.
+
+Test and analysis sticks show the same screen, check with `probe check`, and leave the result on the screen until the
+stick is removed (at most 60 seconds). Emergency and uninstall sticks always run and show nothing.
 
 ## What the app manager does
 The tile *Verwalten* (Manage) compares `CICAPPS/MANIFEST.TXT` on the stick with `/mnt/hbdebug/cicapps/INSTALLED.TXT`

@@ -86,7 +86,7 @@ void pkg_load(pkg_state *s, const char *stick_manifest, const char *installed, c
     int i;
     s->n = 0;
     s->stick_core[0] = s->inst_core[0] = 0;
-    s->uninstall_all = 0;
+    s->uninstall_all = s->restore = 0;
     tmp.n = 0;
     tmp.stick_core[0] = tmp.inst_core[0] = 0;
     /* erst alles einsammeln, dann in Anzeige-Reihenfolge uebernehmen */
@@ -120,7 +120,7 @@ void pkg_select_all(pkg_state *s) {
 }
 
 int pkg_pending(const pkg_state *s) {
-    int i, n = s->uninstall_all;
+    int i, n = s->uninstall_all + (s->restore != 0);
     for (i = 0; i < s->n; i++) n += s->it[i].action != PA_NONE;
     return n;
 }
@@ -130,6 +130,7 @@ int pkg_request(const pkg_state *s, char *buf, int n) {
     if (n <= 0) return -1;
     buf[0] = 0;
     if (s->uninstall_all) return fmt_s(buf, n, "uninstall-all\n") < n ? str_len(buf) : -1;
+    if (s->restore) return fmt_s(buf, n, "restore %d\n", s->restore) < n ? str_len(buf) : -1;
     for (i = 0; i < s->n; i++) if (s->it[i].action == PA_INSTALL || s->it[i].action == PA_UPDATE) need_core = 1;
     /* Kern: Apps brauchen das Programm des Sticks, wenn keins oder ein aelteres installiert ist */
     if (need_core && s->stick_core[0] && ver_cmp(s->stick_core, s->inst_core) > 0)
@@ -159,6 +160,17 @@ void pkg_parse_result(const char *text, pkg_result *r) {
             r->err++;
         }
     }
+}
+
+const char *pkg_summary(const pkg_state *s, char *buf, int n) {
+    int i, inst = 0, upd = 0, neu = 0;
+    for (i = 0; i < s->n; i++) {
+        if (s->it[i].inst_ver[0]) inst++;
+        if (s->it[i].status == PK_UPDATE) upd++;
+        if (s->it[i].status == PK_STICK_ONLY) neu++;
+    }
+    fmt_s(buf, n, TR("%d installiert  ·  %d Updates  ·  %d neu auf dem Stick", "%d installed  ·  %d updates  ·  %d new on the stick"), inst, upd, neu);
+    return buf;
 }
 
 const char *pkg_status_text(const pkg_item *it, char *buf, int n) {

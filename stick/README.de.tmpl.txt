@@ -12,9 +12,10 @@ Im Auto
 1. Parken, Zuendung an (am besten Motor laufen lassen). Warten, bis das CIC
    vollstaendig gestartet ist und die Navigationskarte zeigt.
 2. Stick in den USB-Anschluss im Handschuhfach stecken (nicht Mittelarmlehne).
-3. Der Stick prueft zuerst, ob das CIC passt (nur lesend). Erst dann werden
-   die Apps freigegeben und das Menue von CIC Apps erscheint.
-   Kein Menue? Der Grund steht in CICAPPS/LOG/COMPAT.TXT. Geaendert wurde nichts.
+3. Ein Status-Bildschirm zeigt jeden Schritt: Pruefung (nur lesend),
+   installierte Apps und Updates, Backup auf den Stick. Dann kommt das Menue.
+   Passt etwas nicht, erscheint eine Meldung mit "Beenden" und es wird nichts
+   geaendert. Drehknopf nicht lesbar? Stick abziehen zum Beenden.
    Drehen = Auswahl, Druecken = oeffnen, lang Druecken = zurueck.
    Die Kachel "Schliessen" fuehrt zurueck ins BMW-Menue.
 
@@ -22,7 +23,7 @@ Installieren, aktualisieren, deinstallieren (App-Stick)
 - Kachel "Verwalten": jede App zeigt ihre Version auf dem Stick und auf dem
   CIC. App druecken und Installieren / Aktualisieren / Deinstallieren waehlen
   oder "Alle installieren / aktualisieren", dann "Ausfuehren" und bestaetigen.
-  Waehrend des Kopierens ist kurz das BMW-Menue zu sehen, danach das Ergebnis.
+  Vorher wird ein Backup auf den Stick gelegt, der Fortschritt wird angezeigt.
 - Installiert wird nur nach /mnt/hbdebug/cicapps auf der Festplatte des CIC.
   Updates behalten deine Daten. Danach genuegt der kleine Start-Stick.
 

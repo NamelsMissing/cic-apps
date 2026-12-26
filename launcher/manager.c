@@ -3,6 +3,7 @@
  * das Stick-Skript kopiert, prueft (Vergleich, Speicher) und startet die Verwaltung mit dem Ergebnis neu.
  * Installiert wird nur nach /mnt/hbdebug/cicapps (Festplatte): nichts im Flash, keine BMW-Dateien. */
 #include "app.h"
+#include "backup.h"
 #include "icons.h"
 #include "fileio.h"
 #include "fmt.h"
@@ -15,11 +16,13 @@
 #define ROW_H 58
 
 static pkg_state g_s;
-static int g_sel, g_top, g_ask, g_ask_sel, g_res_shown, g_ask_all;
+static int g_sel, g_top, g_ask, g_ask_sel, g_res_shown, g_ask_all; /* g_ask_all: 1 alles deinstallieren, 2 Backup */
+static char g_bk_core[24];
+static int g_bk_slot;
 static pkg_result g_res;
 static char g_err[96];
 
-enum { R_ALL = 0, R_RUN, R_REMOVE, R_EXTRA };
+enum { R_ALL = 0, R_RUN, R_REMOVE, R_RESTORE, R_EXTRA };
 
 static int nrows(void) { return g_s.n + R_EXTRA; }
 
@@ -56,9 +59,14 @@ static int m_input(const ev *e) {
         else if (e->type == EV_PRESS) {
             g_ask = 0;
             if (g_ask_sel == 0) {
-                if (g_ask_all) { int i; for (i = 0; i < g_s.n; i++) g_s.it[i].action = PA_NONE; g_s.uninstall_all = 1; }
+                if (g_ask_all) {
+                    int i;
+                    for (i = 0; i < g_s.n; i++) g_s.it[i].action = PA_NONE;
+                    g_s.uninstall_all = g_ask_all == 1;
+                    g_s.restore = g_ask_all == 2 ? g_bk_slot : 0;
+                }
                 run();
-                g_s.uninstall_all = 0;
+                g_s.uninstall_all = g_s.restore = 0;
             }
         } else if (e->type == EV_BACK) g_ask = 0;
         return 1;
@@ -76,6 +84,15 @@ static int m_input(const ev *e) {
         } else if (g_sel == g_s.n + R_REMOVE) {
             if (!g_s.inst_core[0]) str_cpy(g_err, TR("Auf dem CIC ist nichts installiert", "Nothing is installed on the CIC"), sizeof g_err);
             else { g_ask = 1; g_ask_sel = 1; g_ask_all = 1; }
+        } else if (g_sel == g_s.n + R_RESTORE) {
+            char ca[200]; /* Installationsordner = Ordner von INSTALLED.TXT */
+            int k;
+            str_cpy(ca, host_path(HP_INSTALLED), sizeof ca);
+            for (k = str_len(ca); k > 0 && ca[k] != '/'; k--) {}
+            ca[k] = 0;
+            g_bk_slot = bk_restorable(ca, host_path(HP_BACKUP), g_bk_core, sizeof g_bk_core);
+            if (!g_bk_slot) str_cpy(g_err, TR("Kein früherer Stand auf dem Stick", "No earlier state on the stick"), sizeof g_err);
+            else { g_ask = 1; g_ask_sel = 1; g_ask_all = 2; }
         }
     } else if (e->type == EV_BACK) return 0;
     return 1;
@@ -88,7 +105,7 @@ static const char *app_name(const char *id) {
 }
 
 static void m_draw(canvas *c) {
-    char b[96], hdr[64];
+    char b[128], hdr[64];
     int i;
     cv_fill(c, COL_BG);
     fmt_s(hdr, sizeof hdr, "Stick %s  ·  CIC %s", g_s.stick_core[0] ? g_s.stick_core : "-", g_s.inst_core[0] ? g_s.inst_core : TR("nichts installiert", "nothing installed"));
@@ -107,7 +124,7 @@ static void m_draw(canvas *c) {
                 ui_badge(c, c->w - 60 - w, y + 13, pkg_action_text(it->action), ac);
             }
         } else {
-            const char *const lbl[R_EXTRA] = {TR("Alle installieren / aktualisieren", "Install / update all"), TR("Ausführen", "Run"), TR("Alles deinstallieren", "Uninstall all")};
+            const char *const lbl[R_EXTRA] = {TR("Alle installieren / aktualisieren", "Install / update all"), TR("Ausführen", "Run"), TR("Alles deinstallieren", "Uninstall all"), TR("Backup vom Stick zurückspielen", "Restore backup from the stick")};
             const char *l = lbl[k - g_s.n];
             if (k - g_s.n == R_RUN) { fmt_s(b, sizeof b, TR("Ausführen (%d Änderungen)", "Run (%d changes)"), pkg_pending(&g_s)); l = b; }
             cv_rrect(c, 30, y, c->w - 60, ROW_H - 6, 12, sel ? (k - g_s.n == R_REMOVE ? COL_BAD : COL_ACCENT) : COL_PANEL);
@@ -115,14 +132,15 @@ static void m_draw(canvas *c) {
         }
     }
     if (!g_s.n) ui_center_msg(c, TR("Keine Apps gefunden", "No apps found"), TR("Weder auf dem Stick noch auf dem CIC.", "Neither on the stick nor on the CIC."), 0, COL_DIM);
-    txt_draw(c, F_SMALL, 640, CIC_H - 26, str_eq(host_info("compat") ? host_info("compat") : "", "ok")
-        ? TR("CIC geprüft: kompatibel  ·  Drücken: Aktion wählen  ·  Ziel: /mnt/hbdebug/cicapps", "CIC checked: compatible  ·  Press: choose action  ·  Target: /mnt/hbdebug/cicapps")
-        : TR("Drücken: Aktion wählen  ·  Ziel: Festplatte des CIC (/mnt/hbdebug/cicapps)", "Press: choose action  ·  Target: CIC hard disk (/mnt/hbdebug/cicapps)"), COL_FAINT, AL_CENTER);
+    txt_draw(c, F_SMALL, 640, CIC_H - 26, pkg_summary(&g_s, b, sizeof b), COL_DIM, AL_CENTER);
     if (g_ask) {
         const char *const bt[2] = {TR("Ja", "Yes"), TR("Abbrechen", "Cancel")};
-        if (g_ask_all) ui_dialog(c, TR("Alles deinstallieren?", "Uninstall everything?"), TR("Entfernt alle Apps, Daten und Einstellungen vom CIC.", "Removes all apps, data and settings from the CIC."), bt, 2, g_ask_sel);
+        if (g_ask_all == 2) {
+            fmt_s(b, sizeof b, TR("Ersetzt Apps und Daten auf dem CIC durch das Backup (Stand %s).", "Replaces apps and data on the CIC with the backup (version %s)."), g_bk_core);
+            ui_dialog(c, TR("Backup zurückspielen?", "Restore the backup?"), b, bt, 2, g_ask_sel);
+        } else if (g_ask_all) ui_dialog(c, TR("Alles deinstallieren?", "Uninstall everything?"), TR("Entfernt alle Apps, Daten und Einstellungen vom CIC.", "Removes all apps, data and settings from the CIC."), bt, 2, g_ask_sel);
         else {
-            fmt_s(b, sizeof b, TR("%d Änderungen. Das CIC-Bild zeigt währenddessen kurz das BMW-Menü.", "%d changes. The BMW menu is shown briefly meanwhile."), pkg_pending(&g_s));
+            fmt_s(b, sizeof b, TR("%d Änderungen. Der Fortschritt wird angezeigt.", "%d changes. The progress is shown."), pkg_pending(&g_s));
             ui_dialog(c, TR("Änderungen ausführen?", "Run the changes?"), b, bt, 2, g_ask_sel);
         }
     }
@@ -138,5 +156,5 @@ static void m_draw(canvas *c) {
 }
 
 
-const app_def g_manager = {"manager", "Verwalten", "0.2.1", "Apps installieren, aktualisieren oder deinstallieren.",
+const app_def g_manager = {"manager", "Verwalten", "0.3.0", "Apps installieren, aktualisieren oder deinstallieren.",
                            0, m_open, m_input, 0, m_draw, 0, 0, icon_manage, 0, "Install, update or uninstall apps."};

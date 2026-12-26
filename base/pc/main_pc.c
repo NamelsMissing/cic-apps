@@ -6,6 +6,7 @@
  *          [--lang de|en] [--stickman MANIFEST] [--inst INSTALLED.TXT] [--result install.res]   (Auftrag: DATA/install.req)
  *          --out DIR --script "wait 500; turn 2; press; shot name; ..."
  *   cicsim --icon ID SIZE FILE.ppm
+ *   cicsim [--lang de|en] --status VERLAUF FILE.ppm [knopf]   Status-Bildschirm aus einer Verlaufsdatei (status.h)
  *
  * Skriptbefehle: wait MS | turn N | press | back | long | tilt up|down|left|right | shot NAME | scn NAME
  */
@@ -16,6 +17,7 @@
 #include "../icon.h"
 #include "../log.h"
 #include "../net.h"
+#include "../status.h"
 #include "../vdata.h"
 #include "../vdiag.h"
 #include <stdio.h>
@@ -26,7 +28,7 @@
 static u32 g_ms;
 static wall_time g_base;
 static char g_data[256] = "preview-data";
-static char g_enable[1024], g_stickman[256], g_instfile[256], g_req[300], g_res[256], g_pics[300];
+static char g_enable[1024], g_stickman[256], g_instfile[256], g_req[300], g_res[256], g_pics[300], g_bk[300];
 static kv g_info;
 static u32 g_fb[CIC_W * CIC_H];
 
@@ -59,7 +61,7 @@ static int in_manifest(const char *path, const char *id) {
 }
 
 const char *host_path(int which) {
-    return which == HP_STICK_MANIFEST ? g_stickman : which == HP_INSTALLED ? g_instfile : which == HP_REQUEST ? g_req : which == HP_PICTURES ? g_pics : g_res;
+    return which == HP_BACKUP ? g_bk : which == HP_STICK_MANIFEST ? g_stickman : which == HP_INSTALLED ? g_instfile : which == HP_REQUEST ? g_req : which == HP_PICTURES ? g_pics : g_res;
 }
 
 int host_app_enabled(const char *id) {
@@ -182,12 +184,29 @@ static int do_icon(const char *id, int size, const char *file) {
     return write_ppm(file, buf, size, size) ? 2 : 0;
 }
 
+static const char *app_name_of(const char *id) { const app_def *a = app_find(id); return a ? a->name : id; }
+
+static int do_status(const char *in, const char *file, int button) {
+    static st_view v;
+    static char buf[8192];
+    canvas c;
+    if (file_read_all(in, buf, sizeof buf) < 0) return 2;
+    v.app_name = app_name_of;
+    st_parse(&v, buf);
+    v.button = button;
+    if (v.end == SE_FAIL) v.left_s = 57;
+    cv_init(&c, g_fb, CIC_W, CIC_H);
+    st_draw(&c, &v, 700);
+    return write_ppm(file, g_fb, CIC_W, CIC_H) ? 2 : 0;
+}
+
 int main(int argc, char **argv) {
     const char *app = 0, *out = ".", *script = "shot frame", *tm = "2026-12-25 14:30", *info = 0;
     int src = VSRC_SIM, scn = SIM_PARKED, i;
     for (i = 1; i < argc; i++) {
         const char *o = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (str_eq(o, "--icon") && i + 3 < argc) return do_icon(argv[i + 1], atoi(argv[i + 2]), argv[i + 3]);
+        if (str_eq(o, "--status") && i + 2 < argc) return do_status(argv[i + 1], argv[i + 2], i + 3 < argc);
         if (str_eq(o, "--app")) { app = v; i++; }
         else if (str_eq(o, "--src")) { src = str_eq(v, "none") ? VSRC_NONE : VSRC_SIM; i++; }
         else if (str_eq(o, "--scn")) { scn = scn_of(v); if (scn < 0) { fprintf(stderr, "cicsim: Szenario?\n"); return 2; } i++; }
@@ -216,6 +235,7 @@ int main(int argc, char **argv) {
     mkdir(g_data, 0755);
     fmt_s(g_req, sizeof g_req, "%s/install.req", g_data);
     fmt_s(g_pics, sizeof g_pics, "%s/bilder", g_data);
+    fmt_s(g_bk, sizeof g_bk, "%s/BACKUP", g_data);
     {
         char lp[300];
         fmt_s(lp, sizeof lp, "%s/cicsim.log", g_data);

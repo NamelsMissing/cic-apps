@@ -4,23 +4,24 @@
  *   (--data: App-Daten, auf dem CIC installiert /mnt/hbdebug/cicapps/data; --inst: installiertes Manifest)
  *   Rueckgabe 20: Installationsauftrag in /tmp/cicapps/install.req (pkg.h), das Stick-Skript fuehrt ihn aus.
  *
- *   cicapps --check: nur die Kompatibilitaetspruefung (hmi_read.h); das Stick-Skript startet Menue und
- *   Installation erst nach Rueckgabe 0.
+ *   cicapps --status: zeigt neben der Installation den Verlauf aus /tmp/cicapps/progress (status.h).
  *
- * Ablauf: Protokoll auf dem Stick -> Systeminfo aus /tmp/cicapps/sysinfo.txt -> HmiMain finden und den
- * Drehknopf-Aufbau LESEN (knob_core) -> eigene Bildschirmebene (Layer-Manager, libgf) -> Hauptschleife
+ * Ablauf: eigene Bildschirmebene (Layer-Manager, libgf) -> Status-Bildschirm mit Pruefung und Backup (boot.h)
+ * -> Menue -> vor einer Installation nochmals Backup -> Knopf an HmiMain zurueck
  * -> Bildschirm IMMER an HmiMain zurueck (Ebene 256) -> Ende.
- * Es wird nie in HmiMain oder /dev/fs0* geschrieben. Prioritaet 9 (nicht ueber HmiMain).
+ * In HmiMain wird nur das Knopf-Gate geschrieben (as_write), nie etwas in /dev/fs0*. Prioritaet 9 (nicht ueber HmiMain).
  * Ende: Langdruck/Schliessen, 2 min ohne Eingabe, Stick entfernt, SIGTERM.
  * Externe App (Freedoom): Name nach /tmp/cicapps/next, das Stick-Skript startet sie.
  *
  * Belege fuer die Schnittstellen: WISSEN_CIC.md Abschn. 3 und 4. Vieles hier ist VERMUTUNG bis zum
  * ersten Auto-Test (siehe docs/TESTING.md). */
 #include "../app.h"
+#include "../boot.h"
 #include "../fileio.h"
 #include "../fmt.h"
 #include "../host.h"
 #include "../log.h"
+#include "../pkg.h"
 #include "../vdata.h"
 #include "../vdiag.h"
 #include "hmi_read.h"
@@ -50,9 +51,10 @@
 #define POLL_US 10000
 #define FRAME_MS 100
 #define TMPDIR "/tmp/cicapps"
+#define STATUS_MAX_MS 900000 /* Status-Bildschirm endet spaetestens nach 15 min */
 
 static char g_stick[128] = "/fs/usb0", g_appdir[160], g_datadir[180], g_instfile[180] = "/mnt/hbdebug/cicapps/INSTALLED.TXT";
-static char g_stickman[200], g_picdir[200];
+static char g_stickman[200], g_picdir[200], g_bkdir[200];
 static kv g_info, g_manifest, g_installed;
 static volatile sig_atomic_t g_sig;
 static struct timespec g_t0;
@@ -85,6 +87,7 @@ const char *host_path(int which) {
     case HP_INSTALLED: return g_instfile;
     case HP_REQUEST: return TMPDIR "/install.req";
     case HP_PICTURES: return g_picdir;
+    case HP_BACKUP: return g_bkdir;
     default: return TMPDIR "/install.res";
     }
 }
@@ -279,27 +282,155 @@ static int restore_knob(void) {
 }
 
 static u32 g_fb[CIC_W * CIC_H];
+static canvas g_cv;
+static st_view g_sv;
+static as_ctx g_as = {-1};
+static kc_u32 g_base;
+static pthread_t g_th;
+static int g_th_ok;
+static char g_ca[180];
+
+/* ---- Start-Pruefungen fuer boot.c: 0 = passt ---- */
+static int ck_hmi(char *note, int n) {
+    char p[40];
+    int pid = hmi_find(&g_base);
+    if (pid <= 0) { str_cpy(note, pid < 0 ? "HmiMain x2" : TR("HmiMain fehlt", "HmiMain missing"), n); return -1; }
+    log_line("HmiMain pid %d, Basis 0x%08x", pid, g_base);
+    fmt_s(p, sizeof p, "/proc/%d/as", pid);
+    g_hmi_pid = pid;
+    if ((g_as.fd = open(p, O_RDWR)) >= 0) g_mem.write = as_write; /* Stummschalten moeglich */
+    else if ((g_as.fd = open(p, O_RDONLY)) >= 0) log_line("%s nur lesbar: Knopf wird nicht stummgeschaltet", p);
+    else { fmt_s(note, n, TR("nicht lesbar (Fehler %d)", "not readable (error %d)"), errno); return -1; }
+    g_mem.ctx = &g_as;
+    g_mem.read = as_read;
+    return 0;
+}
+
+static int ck_layout(char *note, int n) {
+    const char *what = "";
+    int rc = kc_layout_find(&g_mem, g_base, &g_layout, &what);
+    if (rc != KC_OK) {
+        fmt_s(note, n, "%s: %s", what, kc_err(rc));
+        kv_set(&g_info, "hmi_known", TR("nein", "no"));
+        return -1;
+    }
+    log_line("CCS ok=%d proxy 0x%x gate 0x%x turn 0x%x push 0x%x | EC ok=%d gate 0x%x", g_layout.k[0].ok, g_layout.k[0].off_proxy,
+             g_layout.k[0].off_gate, g_layout.k[0].off_turn, g_layout.k[0].off_push, g_layout.k[1].ok, g_layout.k[1].off_gate);
+    return 0;
+}
+
+/* Regler suchen, Knopf fuer HmiMain stummschalten, Lese-Thread starten */
+static int ck_knob(char *note, int n) {
+    hmi_scan_info si;
+    int i, rc = hmi_scan(g_as.fd, &g_mem, &g_layout, g_ctrl, &g_nctrl, &si), ccs;
+    log_line("Suche: %d Bereiche, %d nicht lesbar, %d Regler, %d ueberzaehlig", si.maps, si.bad, g_nctrl, si.more);
+    if (rc != KC_OK) { str_cpy(note, kc_err(rc), n); return -1; }
+    for (i = 0; i < g_nctrl; i++)
+        log_line("Regler %d: Art %s obj 0x%08x von 0x%x an 0x%x", i, g_ctrl[i].kind == KC_CCS ? "CCS" : "EC", g_ctrl[i].obj, g_ctrl[i].from, g_ctrl[i].to);
+    kv_set(&g_info, "hmi_known", TR("ja (Drehknopf gefunden)", "yes (controller found)"));
+    for (i = 0; i < g_nctrl && g_ngates < MAX_GATES; i++) g_gates[g_ngates++] = g_ctrl[i].gate;
+    if (g_mem.write) {
+        int muted = 0;
+        for (i = 0; i < g_nctrl; i++) {
+            rc = kc_mute(&g_mem, &g_ctrl[i]);
+            if (rc == KC_OK && g_ctrl[i].muted) muted++;
+            else if (rc != KC_OK) log_line("Regler %d stummschalten: %s", i, kc_err(rc));
+        }
+        state_write();
+        log_line("Knopf stummgeschaltet: %d von %d Reglern", muted, g_nctrl);
+    }
+    ccs = g_ctrl[0].kind == KC_CCS;
+    kv_set(&g_info, "knob", ccs ? (g_mem.write ? TR("HmiMain (CCS), stumm", "HmiMain (CCS), muted") : TR("HmiMain lesen (CCS)", "HmiMain read (CCS)"))
+                                : (g_mem.write ? TR("HmiMain (EC), stumm", "HmiMain (EC), muted") : TR("HmiMain lesen (EC)", "HmiMain read (EC)")));
+    g_knob_run = 1;
+    if ((rc = pthread_create(&g_th, 0, knob_main, 0)) != 0) {
+        g_knob_run = 0;
+        log_line("Thread: Fehler %d", rc);
+        fmt_s(note, n, "Thread %d", rc);
+        return -1;
+    }
+    g_th_ok = 1;
+    return 0;
+}
+
+/* Stick-Manifest mit INSTALLED.TXT vergleichen; warnt, wenn das installierte Programm fehlt */
+static int ck_apps(char *note, int n) {
+    static pkg_state ps;
+    static char sm[4096], inst[4096];
+    char p[220];
+    if (file_read_all(g_stickman, sm, sizeof sm) < 0) sm[0] = 0;
+    if (file_read_all(g_instfile, inst, sizeof inst) < 0) inst[0] = 0;
+    pkg_load(&ps, sm, inst, 0, 0);
+    pkg_summary(&ps, note, n);
+    log_line("Apps: %s", note);
+    fmt_s(p, sizeof p, "%s/bin/cicapps", g_ca);
+    if (!ps.inst_core[0] || file_exists(p)) return 0;
+    str_cpy(note, TR("Programm fehlt auf dem CIC - bitte neu installieren", "program missing on the CIC - please reinstall"), n);
+    return 1;
+}
+
+/* Ergebnis: LOG/COMPAT.TXT fuer den Nutzer, TMPDIR/compat als Freigabe fuer das Stick-Skript */
+static void checked(int ok, const char *code, const char *why) {
+    char p[220], b[200];
+    int n = ok ? fmt_s(b, sizeof b, "display=%dx%d\ncontroller=%d\nresult=ok\n", CIC_W, CIC_H, g_nctrl)
+               : fmt_s(b, sizeof b, "reason=%s\nresult=no\n", why);
+    fmt_s(p, sizeof p, "%s/LOG/COMPAT.TXT", g_appdir);
+    file_append(p, b, n < (int)sizeof b ? n : (int)sizeof b - 1);
+    file_write_all(TMPDIR "/compat", ok ? "ok\n" : "no\n", 3);
+    kv_set(&g_info, "compat", ok ? "ok" : "no");
+    log_line("Kompatibel: %s (%s)", ok ? "ja" : "nein", code);
+}
+
+static void present(const st_view *v) { st_draw(&g_cv, v, host_ms()); scr_present(&g_cv); }
+static int stick_there(void) { return file_exists(g_stickman); }
+static int want_quit(void) { return g_sig != 0; }
+static void wait_ms(int ms) { usleep((unsigned)ms * 1000); }
+static const char *app_name_of(const char *id) { const app_def *a = app_find(id); return a ? app_title(a) : id; }
+
+/* immer der letzte Schritt: Knopf und Bildschirm an HmiMain zurueck */
+static int finish(int code) {
+    g_knob_run = 0;
+    if (g_th_ok) pthread_join(g_th, 0);
+    g_th_ok = 0;
+    unmute_all();
+    scr_close();
+    if (g_as.fd >= 0) close(g_as.fd);
+    log_line("=== Ende %d, Lesefehler Knopf %d", code, (int)g_knob_err);
+    return code;
+}
+
+/* Fortschritt des Stick-Skripts zeigen, bis es "end=" schreibt (laeuft neben der Installation) */
+static int status_mode(void) {
+    static char buf[8192];
+    char note[72];
+    u32 t0 = host_ms(), ended = 0;
+    if (ck_hmi(note, sizeof note) == 0 && ck_layout(note, sizeof note) == 0) ck_knob(note, sizeof note); /* nur zum Stummschalten */
+    while (!g_sig && host_ms() - t0 < STATUS_MAX_MS) {
+        ev e;
+        while (evq_get(&e)) {}
+        if (file_read_all(TMPDIR "/progress", buf, sizeof buf) >= 0) st_parse(&g_sv, buf);
+        present(&g_sv);
+        if (g_sv.end && !ended) ended = host_ms() | 1;
+        if (ended && host_ms() - ended > 900) break;
+        wait_ms(100);
+    }
+    return finish(0);
+}
 
 int main(int argc, char **argv) {
     const char *start = 0;
     char p[220];
-    int i, pid, rc, fd = -1, exit_code = 0;
-    kc_u32 base = 0;
-    as_ctx as;
-    pthread_t th;
-    int th_ok = 0;
-    canvas c;
+    int i, rc, exit_code = 0, status = 0, again = 0;
     u32 last_frame = 0, last_stick = 0;
-    const char *what = "";
-    hmi_scan_info si;
+    boot_ops bo;
 
     clock_gettime(CLOCK_MONOTONIC, &g_t0);
     for (i = 1; i < argc; i++) {
         if (str_eq(argv[i], "--stick") && i + 1 < argc) str_cpy(g_stick, argv[++i], sizeof g_stick);
-        else if (str_eq(argv[i], "--app") && i + 1 < argc) start = argv[++i];
+        else if (str_eq(argv[i], "--app") && i + 1 < argc) { start = argv[++i]; again = 1; }
         else if (str_eq(argv[i], "--data") && i + 1 < argc) str_cpy(g_datadir, argv[++i], sizeof g_datadir);
         else if (str_eq(argv[i], "--inst") && i + 1 < argc) str_cpy(g_instfile, argv[++i], sizeof g_instfile);
-        else if (str_eq(argv[i], "--check")) return compat_check(say_stdout); /* nur pruefen: nichts anzeigen, nichts aendern */
+        else if (str_eq(argv[i], "--status")) status = 1;
         else if (str_eq(argv[i], "--restore")) {
             /* nach einem Absturz: HmiMains Ebene wieder zeigen (nur vom Stick-Skript bei unnormalem Ende) */
             int rk = restore_knob(), rs = scr_restore_hmi();
@@ -310,9 +441,13 @@ int main(int argc, char **argv) {
     if (!g_datadir[0]) fmt_s(g_datadir, sizeof g_datadir, "%s/data", g_appdir);
     fmt_s(g_stickman, sizeof g_stickman, "%s/MANIFEST.TXT", g_appdir);
     fmt_s(g_picdir, sizeof g_picdir, "%s/bilder", g_appdir);
-    fmt_s(p, sizeof p, "%s/LOG/CICAPPS.TXT", g_appdir);
+    fmt_s(g_bkdir, sizeof g_bkdir, "%s/BACKUP", g_appdir);
+    str_cpy(g_ca, g_instfile, sizeof g_ca); /* Installationsordner = Ordner von INSTALLED.TXT */
+    for (i = str_len(g_ca); i > 0 && g_ca[i] != '/'; i--) {}
+    g_ca[i] = 0;
+    fmt_s(p, sizeof p, "%s/LOG/%s", g_appdir, status ? "STATUS.TXT" : "CICAPPS.TXT");
     log_open(p, 512 * 1024);
-    log_line("=== cicapps %s Start (pid %d)", CICAPPS_VERSION, (int)getpid());
+    log_line("=== cicapps %s Start (pid %d)%s", CICAPPS_VERSION, (int)getpid(), status ? " Status" : "");
     setprio(0, PRIO_MAIN);
     signal(SIGTERM, on_signal);
     signal(SIGINT, on_signal);
@@ -328,60 +463,32 @@ int main(int argc, char **argv) {
         g_lang = l < 0 ? LANG_DE : l;
         log_line("Sprache: %s", g_lang == LANG_EN ? "en" : "de");
     }
-    log_line("Apps: %d auf dem Stick, %d installiert, Daten %s", g_manifest.n, g_installed.n, g_datadir);
+    g_sv.app_name = app_name_of;
+
+    /* Zuerst der Bildschirm: ab hier sieht man immer, was passiert */
+    if (scr_open(scr_log, OUR_CID, 0, 0) != 0) {
+        log_line("Bildschirm nicht verfuegbar - Ende");
+        if (!status) checked(0, "screen", "screen is not 1280x480 or not available");
+        return finish(5);
+    }
+    cv_init(&g_cv, g_fb, CIC_W, CIC_H);
+    if (status) return status_mode();
+
     write_next(0);
+    memset(&bo, 0, sizeof bo);
+    bo.hmi = ck_hmi; bo.layout = ck_layout; bo.knob = ck_knob; bo.apps = ck_apps;
+    bo.checked = checked; bo.present = present; bo.event = evq_get;
+    bo.stick = stick_there; bo.quit = want_quit; bo.wait = wait_ms; bo.ms = host_ms;
+    bo.ca = g_ca; bo.backup_dir = g_bkdir;
+    bo.free_kb = kv_geti(&g_info, "hb_free", -1);
+    bo.need_kb = kv_geti(&g_info, "hb_need", 0);
+    bo.must_backup = !str_eq(kv_get(&g_info, "mode", "apps"), "start");
+    bo.quick = again;
+    if ((rc = boot_run(&bo, &g_sv)) != BOOT_OK) return finish(rc);
+
     vdata_init(VSRC_NONE, 0);
     vdiag_init(VDT_NONE); /* Diagnoseweg vom CIC aus noch nicht belegt */
-
-    /* Drehknopf: HmiMain finden und Aufbau lesen (nur lesen) */
-    pid = hmi_find(&base);
-    if (pid <= 0) { log_line("HmiMain: %s - Ende", pid < 0 ? "mehrere" : "nicht gefunden"); kv_set(&g_info, "knob", TR("HmiMain nicht gefunden", "HmiMain not found")); return 3; }
-    log_line("HmiMain pid %d, Basis 0x%08x", pid, base);
-    fmt_s(p, sizeof p, "/proc/%d/as", pid);
-    g_hmi_pid = pid;
-    if ((fd = open(p, O_RDWR)) >= 0) g_mem.write = as_write; /* Stummschalten moeglich */
-    else if ((fd = open(p, O_RDONLY)) >= 0) log_line("%s nur lesbar: Knopf wird nicht stummgeschaltet", p);
-    else { log_line("%s: errno %d - Ende", p, errno); return 3; }
-    as.fd = fd;
-    g_mem.ctx = &as;
-    g_mem.read = as_read;
-    if ((rc = kc_layout_find(&g_mem, base, &g_layout, &what)) != KC_OK) {
-        log_line("Drehknopf-Aufbau: %s bei %s - unbekannter Build, nichts angefasst, Ende", kc_err(rc), what);
-        kv_set(&g_info, "hmi_known", "nein");
-        close(fd);
-        return 4;
-    }
-    log_line("CCS ok=%d proxy 0x%x gate 0x%x turn 0x%x push 0x%x | EC ok=%d gate 0x%x", g_layout.k[0].ok, g_layout.k[0].off_proxy,
-             g_layout.k[0].off_gate, g_layout.k[0].off_turn, g_layout.k[0].off_push, g_layout.k[1].ok, g_layout.k[1].off_gate);
-    if ((rc = hmi_scan(fd, &g_mem, &g_layout, g_ctrl, &g_nctrl, &si)) != KC_OK) {
-        log_line("Suche: %d Bereiche, %d nicht lesbar, errno %d", si.maps, si.bad, errno);
-        log_line("Regler: %s - Ende", kc_err(rc));
-        close(fd);
-        return 4;
-    }
-    for (i = 0; i < g_nctrl; i++)
-        log_line("Regler %d: Art %s obj 0x%08x von 0x%x an 0x%x", i, g_ctrl[i].kind == KC_CCS ? "CCS" : "EC", g_ctrl[i].obj, g_ctrl[i].from, g_ctrl[i].to);
-    kv_set(&g_info, "hmi_known", TR("ja (Drehknopf gefunden)", "yes (controller found)"));
-    for (i = 0; i < g_nctrl && g_ngates < MAX_GATES; i++) g_gates[g_ngates++] = g_ctrl[i].gate;
-    if (g_mem.write) {
-        int muted = 0;
-        for (i = 0; i < g_nctrl; i++) {
-            rc = kc_mute(&g_mem, &g_ctrl[i]);
-            if (rc == KC_OK && g_ctrl[i].muted) muted++;
-            else if (rc != KC_OK) log_line("Regler %d stummschalten: %s", i, kc_err(rc));
-        }
-        state_write();
-        log_line("Knopf stummgeschaltet: %d von %d Reglern", muted, g_nctrl);
-    }
-    kv_set(&g_info, "knob", g_ctrl[0].kind == KC_CCS ? (g_mem.write ? TR("HmiMain (CCS), stumm", "HmiMain (CCS), muted") : TR("HmiMain lesen (CCS)", "HmiMain read (CCS)"))
-                                                    : (g_mem.write ? TR("HmiMain (EC), stumm", "HmiMain (EC), muted") : TR("HmiMain lesen (EC)", "HmiMain read (EC)")));
-
-    if (scr_open(scr_log, OUR_CID, 0, 0) != 0) { log_line("Bildschirm nicht verfuegbar - Ende"); scr_close(); unmute_all(); close(fd); return 5; }
-    g_knob_run = 1;
-    if (pthread_create(&th, 0, knob_main, 0) == 0) th_ok = 1;
-    else log_line("Thread: errno %d", errno);
-
-    cv_init(&c, g_fb, CIC_W, CIC_H);
+    { ev e; while (evq_get(&e)) {} } /* Eingaben waehrend der Pruefung verwerfen */
     shell_init(start ? app_find(start) : 0, host_ms());
     while (!shell_exit()) {
         ev e;
@@ -393,23 +500,28 @@ int main(int argc, char **argv) {
         if (g_sig) { log_line("Signal %d", (int)g_sig); shell_quit(EXIT_SIGNAL); break; }
         if (now - last_stick >= 1000) {
             last_stick = now;
-            if (!file_exists(g_stickman)) { shell_quit(EXIT_STICK); break; }
+            if (!stick_there()) { shell_quit(EXIT_STICK); break; }
         }
         if (had || now - last_frame >= FRAME_MS) {
-            shell_draw(&c);
-            scr_present(&c);
+            shell_draw(&g_cv);
+            scr_present(&g_cv);
             last_frame = now;
         }
         usleep(20000);
     }
     shell_stop_all();
-    g_knob_run = 0;
-    if (th_ok) pthread_join(th, 0);
-    unmute_all();
-    scr_close();
-    close(fd);
     if (shell_exit() == EXIT_EXTERNAL && shell_external()) { write_next(shell_external()); exit_code = 10; }
-    if (shell_exit() == EXIT_INSTALL) exit_code = 20;
-    log_line("=== Ende: %s, Lesefehler Knopf %d", shell_exit_name(shell_exit()), (int)g_knob_err);
-    return exit_code;
+    if (shell_exit() == EXIT_INSTALL) {
+        /* vor jeder Aenderung sichern. Nicht vor "restore": das wuerde den Stand ueberschreiben, der zurueck soll;
+         * der heutige Stand ist seit dem Einstecken gesichert. */
+        char req[16];
+        exit_code = 20;
+        bo.must_backup = 1;
+        file_read_all(TMPDIR "/install.req", req, sizeof req); /* Anfang genuegt */
+        if (!str_starts(req, "restore") && (rc = boot_backup(&bo, &g_sv)) != BOOT_OK) {
+            unlink(TMPDIR "/install.req");
+            exit_code = rc;
+        }
+    }
+    return finish(exit_code);
 }

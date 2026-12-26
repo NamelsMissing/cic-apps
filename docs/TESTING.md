@@ -9,8 +9,10 @@ per test).
 Goal: does a self-built program run, does its display layer appear, what does the reversing camera do?
 1. Store page → *More sticks* → **Test stick**; extract the ZIP to a FAT32 stick.
 2. Plug it in and **do not use the controller** (the BMW menu behind would react).
-3. Expected after a few seconds: test image with colour bars, “CIC Apps – Testbild”, German umlauts and a countdown
-   from 15 to 1. Then the BMW menu returns by itself.
+3. Expected after a few seconds: status screen “CIC-Test” / “CIC test” with every step (analysis stick: MB counter while
+   copying), then the test image with colour bars, “CIC Apps – Testbild”, German umlauts and a countdown
+   from 15 to 1. Then the result
+   stays on the screen until you pull the stick (at most 60 s) and the BMW menu returns.
 4. During the countdown (foot on the brake) engage **R**: does the reversing camera appear over the test image?
    Then back to P. Note the result.
 5. If there is no picture and the BMW menu stays: the program did not start – the logs show why.
@@ -22,7 +24,7 @@ engine running). The file contains private vehicle data – keep it private.
 
 ## Test 2 – app stick (when available)
 1. Store page → select apps → **Build stick**.
-2. Expected: launcher “CIC Apps” with tiles. Turn moves, press opens, press and hold (0.8 s) goes back. The BMW
+2. Expected: status screen (check, installed apps, backup), then the launcher “CIC Apps” with tiles. Turn moves, press opens, press and hold (0.8 s) goes back. The BMW
    menu behind must **not** react while CIC Apps is open.
 3. Check: Live Data shows “keine” (none), System Info shows REMOTE_HMI and CarPlay, Fuel Log saves an entry, games ask
    “Steht das Fahrzeug?”, Fault Codes and xDrive show “Kein Diagnosezugang”.

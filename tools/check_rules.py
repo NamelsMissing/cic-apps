@@ -78,13 +78,10 @@ callers = {n for n, body in functions(core).items() if re.search(r"\bwr32\(", bo
 if not callers <= {"kc_mute", "kc_keep_muted", "kc_unmute", "kc_restore_gate"}:
     errors.append("knob_core.c: wr32 auch in " + ", ".join(sorted(callers)))
 
-# Kompatibilitaetspruefung: darf nichts schreiben; Ausgabe nur auf stdout
+# Kompatibilitaetspruefung: darf nichts schreiben
 hr = strip_comments((ROOT / "base/cic/hmi_read.c").read_text(encoding="utf-8"))
 if re.search(r"\bwrite\s*\(|\bO_(RDWR|WRONLY|CREAT)\b|\.write\b|\bkc_(mute|keep_muted|unmute|restore_gate)\b|\bscr_(open|present)\b", hr):
     errors.append("hmi_read.c: die Pruefung darf nur lesen")
-so = strip_comments((ROOT / "base/cic/stdout_cic.c").read_text(encoding="utf-8"))
-if re.findall(r"\bwrite\s*\(\s*(\w+)", so) != ["1", "1"]:
-    errors.append("stdout_cic.c: nur write(1, ...) erlaubt")
 
 FLAG = {"APP_ALPHA": 2, "APP_PARKED": 1, "APP_EXTERNAL": 8}
 for app in cic_lib.load_apps():

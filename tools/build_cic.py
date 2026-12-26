@@ -23,8 +23,8 @@ import cic_lib  # noqa: E402
 ROOT = cic_lib.ROOT
 EXE = ".exe" if platform.system() == "Windows" else ""
 CORE = ["base/imath.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/fileio.c", "base/log.c",
-        "base/input.c", "base/vdata.c", "base/vdiag.c", "base/pkg.c", "base/qr.c", "base/sha256.c", "base/gif.c", "base/icon.c", "base/ui.c", "base/shell.c", "apps/applist.c", "apps/logic.c", "apps/icons.c", "launcher/launcher.c", "launcher/manager.c"]
-PROBE = ["base/cic/probe.c", "base/cic/hmi_read.c", "base/cic/knob_core.c", "base/cic/screen_cic.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/imath.c"]
+        "base/input.c", "base/vdata.c", "base/vdiag.c", "base/pkg.c", "base/qr.c", "base/sha256.c", "base/gif.c", "base/icon.c", "base/ui.c", "base/status.c", "base/backup.c", "base/boot.c", "base/shell.c", "apps/applist.c", "apps/logic.c", "apps/icons.c", "launcher/launcher.c", "launcher/manager.c"]
+PROBE = ["base/cic/probe.c", "base/status.c", "base/cic/hmi_read.c", "base/cic/knob_core.c", "base/cic/screen_cic.c", "base/gfx.c", "base/font.c", "base/font_data.c", "base/fmt.c", "base/imath.c"]
 
 
 class Tc:
@@ -91,7 +91,7 @@ def main(argv) -> int:
     (obj / "stubs").mkdir(parents=True, exist_ok=True)
     libs = stubs(t, obj / "stubs")
     apps = sorted(str(p.relative_to(ROOT)).replace("\\", "/") for p in (ROOT / "apps").glob("*/*.c"))
-    cic_src = CORE + apps + ["base/cic/main_cic.c", "base/cic/knob_core.c", "base/cic/hmi_read.c", "base/cic/stdout_cic.c", "base/cic/screen_cic.c", "base/cic/net_cic.c"]
+    cic_src = CORE + apps + ["base/cic/main_cic.c", "base/cic/knob_core.c", "base/cic/hmi_read.c", "base/cic/screen_cic.c", "base/cic/net_cic.c"]
     o1 = compile_all(t, cic_src, obj, [f'-DCICAPPS_VERSION="{ver}"'])
     t.run("ntosh-gcc-3.3.5", ["-m4", "-ml"] + o1 + libs + ["-o", a.out / "cicapps"])
     t.run("ntosh-strip", [a.out / "cicapps"])

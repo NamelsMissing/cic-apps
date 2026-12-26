@@ -87,8 +87,10 @@
     <summary>3. Start it in the car</summary>
     <ol>
       <li>Park, ignition on (engine running is best). Wait until the CIC has fully started and the map is shown.</li>
-      <li>Plug the stick into the glovebox USB port. It first <b>checks whether your CIC is compatible</b> (read-only: screen, BMW software,
-        controller). Only if everything matches are the apps on the stick unlocked and the CIC Apps menu appears.</li>
+      <li>Plug the stick into the glovebox USB port. A <b>status screen</b> shows every step: compatibility check (read-only), installed apps
+        and available updates, and a <b>backup</b> of the installed CIC Apps and your data to the stick. Then the menu opens.</li>
+      <li>If something does not match, a message with <b>Exit</b> (<i>Beenden</i>) stays on the screen and nothing is installed. If the controller cannot
+        be read, pull the stick to exit; the message also closes after 60 seconds.</li>
       <li><b>Turn</b> the controller to select, <b>press</b> to open, <b>press and hold</b> to go back.
         The tile <b>Close</b> (<i>Schließen</i>) returns to the BMW menu. The menu also closes after 2 minutes without input.</li>
       <li>The menus use the car language chosen when building the stick. Below, the German labels are given in italics for the German version.</li>
@@ -100,8 +102,10 @@
       <li>Open the tile <b>Manage</b> (<i>Verwalten</i>). Each app shows its state: <b>not installed</b>, <b>installed</b>, <b>Update 0.1.0 → 0.2.0</b> or <b>newer than stick</b>.</li>
       <li>Press an app to choose <b>Install</b>, <b>Update</b> or <b>Uninstall</b> (<i>Installieren, Aktualisieren, Deinstallieren</i>),
         or use <b>Install / update all</b> (<i>Alle installieren / aktualisieren</i>).</li>
-      <li>Select <b>Run</b> (<i>Ausführen</i>) and confirm with <b>Yes</b>. The BMW menu is visible for a moment while files are copied,
+      <li>Select <b>Run</b> (<i>Ausführen</i>) and confirm with <b>Yes</b>. The status screen shows the progress of every app,
         then the result is shown, e.g. “4 done, 0 errors”.</li>
+      <li><b>Backup:</b> the current state is saved to the stick and verified before every change; without a backup nothing is changed.
+        <b>Restore backup from the stick</b> (<i>Backup vom Stick zurückspielen</i>) brings the earlier state back.</li>
       <li>From now on the small <b>Start stick</b> is enough. To update, build a new App stick and use <b>Manage</b> again – your data is kept.</li>
     </ol>
     <p class="note">Apps are installed to <code>/mnt/hbdebug/cicapps</code> on the CIC hard disk only – nothing is written to the flash memory and no BMW
@@ -118,8 +122,8 @@
     <summary>6. If something goes wrong</summary>
     <ul>
       <li><b>Nothing happens:</b> the stick was plugged in before the CIC had started, wrong USB port, not FAT32/MBR, or the files are not in the root folder.</li>
-      <li><b>No menu:</b> open <code>CICAPPS/LOG/COMPAT.TXT</code> on the stick. <code>result=no</code> means this CIC is not supported (yet), the line
-        <code>reason=</code> says why. Nothing was installed or changed.</li>
+      <li><b>“CIC not compatible”:</b> this CIC is not supported (yet). <code>CICAPPS/LOG/COMPAT.TXT</code> on the stick contains the reason.
+        Nothing was installed or changed.</li>
       <li><b>Screen stuck on CIC Apps:</b> pull the stick, then plug in the <b>Emergency stick</b>. As a last resort restart the CIC by holding the radio
         on/off button for about 30 seconds.</li>
       <li><b>No menu after a crash:</b> a crash lock prevents restart loops until the CIC restarts – the Emergency stick clears it.</li>
