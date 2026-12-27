@@ -79,9 +79,9 @@ if not callers <= {"kc_mute", "kc_keep_muted", "kc_unmute", "kc_restore_gate"}:
     errors.append("knob_core.c: wr32 auch in " + ", ".join(sorted(callers)))
 
 # Kompatibilitaetspruefung: darf nichts schreiben
-hr = strip_comments((ROOT / "base/cic/hmi_read.c").read_text(encoding="utf-8"))
+hr = "".join(strip_comments((ROOT / f).read_text(encoding="utf-8")) for f in ("base/cic/hmi_read.c", "base/cic/hmi_data.c"))
 if re.search(r"\bwrite\s*\(|\bO_(RDWR|WRONLY|CREAT)\b|\.write\b|\bkc_(mute|keep_muted|unmute|restore_gate)\b|\bscr_(open|present)\b", hr):
-    errors.append("hmi_read.c: die Pruefung darf nur lesen")
+    errors.append("hmi_read.c/hmi_data.c: die Pruefung darf nur lesen")
 
 FLAG = {"APP_ALPHA": 2, "APP_PARKED": 1, "APP_EXTERNAL": 8}
 for app in cic_lib.load_apps():

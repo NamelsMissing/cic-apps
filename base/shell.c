@@ -129,8 +129,8 @@ void shell_quit(int reason) {
 }
 
 const char *shell_exit_name(int reason) {
-    static const char *const n[] = {"-", "Nutzer", "Leerlauf", "Stick entfernt", "Signal", "externe App", "Fehler", "Installation"};
-    return reason >= 0 && reason <= EXIT_INSTALL ? n[reason] : "?";
+    static const char *const n[] = {"-", "Nutzer", "Leerlauf", "Stick entfernt", "Signal", "externe App", "Fehler", "Installation", "Rueckwaertsgang"};
+    return reason >= 0 && reason <= EXIT_REVERSE ? n[reason] : "?";
 }
 
 const char *shell_external(void) { return g_ext; }

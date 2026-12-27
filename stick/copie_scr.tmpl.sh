@@ -454,6 +454,7 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
     prog "step=system|wait|"
     [ "$MODE" = "analyse" ] && prog "step=flash|wait|"
     prog "step=picture|wait|"
+    prog "step=data|wait|"
     [ $RC -eq 0 ] && bg_start "${T}_probe" status "${T}_progress" "${LG:-de}" "$LOGD/fs0.img"
     if compat_begin && [ $RC -eq 0 ]; then
         run "${T}_probe" check </dev/null >>"$LOGD/COMPAT.TXT"
@@ -519,9 +520,19 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
             run "${T}_probe" restore </dev/null >>"$LOGD/BILD.TXT" 2>&1
             say "restore rc=$?"
         fi
+        # Fahrzeugwerte live zeigen und aufzeichnen (nur lesen), wenn das CIC passt
+        DR=99
+        if [ $RC -eq 0 ] && [ "$COMPAT" = ok ]; then
+            flush
+            run "${T}_probe" daten 90 "$APP/MANIFEST.TXT" "${LG:-de}" </dev/null >"$LOGD/DATEN.TXT" 2>&1
+            DR=$?
+            say "probe daten rc=$DR"
+            case $DR in 0 | 3 | 5 | 6) ;; *) run "${T}_probe" restore </dev/null >>"$LOGD/DATEN.TXT" 2>&1 ;; esac
+        fi
         # Ergebnis stehen lassen, bis der Stick abgezogen wird (hoechstens 60 s)
         PT=$KT
         if [ $RC -eq 0 ]; then prog "step=picture|ok|"; else prog "step=picture|fail|"; fi
+        if [ $DR -eq 0 ]; then prog "step=data|ok|LOG/DATEN.TXT"; else prog "step=data|warn|LOG/DATEN.TXT"; fi
         if [ "$COMPAT" = ok ]; then prog "end=ok|test_ok|"; else prog "end=fail|test_no|$(man_get "$LOGD/COMPAT.TXT" reason)"; fi
         say "=== Test Ende"
         flush

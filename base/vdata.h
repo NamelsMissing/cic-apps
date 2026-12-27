@@ -52,7 +52,7 @@ enum {
 #define DOOR_RR 8
 #define DOOR_TAIL 16
 
-enum { VSRC_NONE = 0, VSRC_SIM };
+enum { VSRC_NONE = 0, VSRC_SIM, VSRC_HMI }; /* HMI: BMW-Oberflaeche, Werte kommen ueber vdata_inject */
 enum { SIM_PARKED = 0, SIM_CITY, SIM_HIGHWAY, SIM_LAUNCH, SIM_REGEN, SIM_COLD, SIM_DYNO, SIM_COUNT };
 
 #define VDATA_STALE_MS 3000
@@ -66,7 +66,8 @@ const char *vdata_source_name(void);
 int vdata_count_valid(void);
 /* Stand: 1 wenn Geschwindigkeit gueltig und seit PARKED_HOLD_MS 0 ist, ODER wenn die Geschwindigkeit
  * unbekannt ist und der Nutzer den Stand bestaetigt hat (Tests ohne Datenquelle). Eine gueltige Geschwindigkeit
- * > 0 hebt die Bestaetigung sofort auf. */
+ * > 0 hebt die Bestaetigung sofort auf.
+ * Quelle VSRC_HMI: Tempo 0 allein gilt NICHT als Stand (im Auto noch nicht geprueft): Bestaetigung noetig. */
 int vdata_parked(void);
 enum { PARK_NO = 0, PARK_MEASURED, PARK_CONFIRMED };
 int vdata_parked_how(void);
@@ -80,7 +81,7 @@ int vfmt(int key, char *buf, int n); /* formatiert, "--" wenn ungueltig; Rueckga
 
 /* Fehlerspeicher und Steuerbefehle: base/vdiag.h */
 
-/* fuer Tests: Werte direkt setzen (Quelle bleibt) */
+/* Wert setzen: Quelle VSRC_HMI und Tests */
 void vdata_inject(int key, int v, int ok, u32 now);
 
 #endif

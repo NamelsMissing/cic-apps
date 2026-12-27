@@ -21,7 +21,8 @@ store that builds the USB stick in your browser. The goal is to install the apps
 - Install, update and uninstall on the CIC are implemented and tested on a PC.
 - The **test stick** is available: it checks whether your CIC runs self-built programs. The app stick
   stays **locked** until this is confirmed and the apps have been tested in a car.
-- Vehicle data (speed, temperatures …) and diagnostics are not available from the stick yet; data apps show “--”.
+- Vehicle data (speed, rpm, temperatures, torque, fuel …) is read from the BMW interface – read-only and not yet
+  confirmed in a car. Diagnostics (fault codes, xDrive) are not available yet.
 - The in-car menus are available in **English and German** – choose the car language when you build the stick.
 
 ## Apps
@@ -150,7 +151,8 @@ confirmation ends when CIC Apps closes or as soon as a speed above zero is recei
 - Every app, start, test and analysis stick checks compatibility when plugged in; menu and installation stay locked
   unless the check passes.
 - Never writes to the flash memory, never stops HmiMain (the BMW interface), never changes BMW files.
-- Reads HmiMain's memory to get the controller. The only value written there makes the BMW menu ignore the
+- When reverse gear is engaged, CIC Apps closes and gives the screen to the reversing camera (car test pending).
+- Reads HmiMain's memory to get the controller and vehicle values. The only value written there makes the BMW menu ignore the
   controller while CIC Apps is open; it is restored on every exit (at the latest by restarting the CIC).
 - Clearing faults and switching xDrive off only while parked, after a confirmation; the fault list is saved first.
 - Reversing camera, parking sensors, warnings and phone calls have priority over the apps.

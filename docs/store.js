@@ -70,7 +70,7 @@ function openDetail(a) {
   const needs = a.needs.length ? a.needs.map((n) => NEEDS[n] || n).join(", ") : "no vehicle data";
   $("#dfacts").innerHTML = `
     <dt>Uses</dt><dd>${esc(needs)}</dd>
-    ${usesData(a) ? "<dt>Vehicle data</dt><dd>not available from the stick yet – values show “--”</dd>" : ""}
+    ${usesData(a) ? "<dt>Vehicle data</dt><dd>read from the BMW interface, not yet confirmed in a car</dd>" : ""}
     <dt>Tested in a car</dt><dd>not yet</dd>`;
   const t = $("#dtoggle");
   t.textContent = selected.has(a.id) ? "Remove from selection" : "Select";
@@ -86,7 +86,7 @@ function showStatus() {
   c.push('<span class="chip warn">Apps not tested in a car yet</span>');
   $("#status").innerHTML = c.join("");
   $("#honest").textContent = haveApps()
-    ? "Status: not tested in a car yet. Vehicle data and diagnostics are not available from the stick yet – data apps show “--”."
+    ? "Status: not tested in a car yet. Vehicle data is read from the BMW interface (not yet confirmed); diagnostics are not available yet."
     : "Status: all apps run in the PC preview – the pictures are real screenshots. The app stick follows once the test stick has " +
       "confirmed that self-built programs run on the CIC and the apps have been tested in a car.";
 }

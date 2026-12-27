@@ -214,7 +214,7 @@ sed -n "/./s/^/PROGRESS /p" "$2" >>"$CA_TEST_LOG"
         for check, end in ((0, "end=ok|test_ok|"), (3, "end=fail|test_no|HmiMain not found")):
             out = self.run_script(sh, [], check).splitlines()
             self.assertEqual(sorted(l for l in out if l.startswith("PROBE ")),
-                             ["PROBE bild", "PROBE check", "PROBE hallo", "PROBE status", "PROBE status"])
+                             ["PROBE bild", "PROBE check"] + (["PROBE daten"] if check == 0 else []) + ["PROBE hallo", "PROBE status", "PROBE status"])
             self.assertIn("PROGRESS end=ok|picture|", out)           # vor dem Testbild
             self.assertEqual(out[-1], "PROGRESS " + end)              # Ergebnis am Schluss
             self.assertEqual(self.compat()[-1], "result=ok" if check == 0 else "result=no")

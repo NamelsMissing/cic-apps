@@ -47,9 +47,8 @@ int hmi_find(kc_u32 *base) {
 static procfs_mapinfo g_maps[MAX_MAPS];
 static unsigned char g_scanbuf[65536];
 
-int hmi_scan(int fd, const kc_mem *m, const kc_layout *l, kc_ctrl *out, int *n, hmi_scan_info *info) {
-    int nm = 0, i, bad = 0, more = 0;
-    *n = 0;
+int hmi_walk(int fd, const kc_mem *m, hmi_block_fn fn, void *arg, hmi_scan_info *info) {
+    int nm = 0, i, bad = 0;
     memset(info, 0, sizeof *info);
     if (devctl(fd, DCMD_PROC_MAPINFO, g_maps, sizeof g_maps, &nm) != EOK) return KC_E_READ;
     if (nm > MAX_MAPS) nm = MAX_MAPS;
@@ -61,14 +60,45 @@ int hmi_scan(int fd, const kc_mem *m, const kc_layout *l, kc_ctrl *out, int *n, 
         while (off < s) {
             kc_u32 len = s - off < sizeof g_scanbuf ? s - off : (kc_u32)sizeof g_scanbuf;
             if (m->read(m->ctx, a + off, g_scanbuf, len) != (int)len) { bad++; break; }
-            more += kc_scan(m, l, a + off, g_scanbuf, len, out, n, KC_MAX);
+            fn(arg, a + off, g_scanbuf, len);
             off += len;
         }
     }
     info->maps = nm;
     info->bad = bad;
-    info->more = more;
+    return KC_OK;
+}
+
+typedef struct { const kc_mem *m; const kc_layout *l; kc_ctrl *out; int *n, more; hd_map *data; } knob_arg;
+static void knob_block(void *arg, kc_u32 addr, const unsigned char *buf, kc_u32 len) {
+    knob_arg *k = (knob_arg *)arg;
+    k->more += kc_scan(k->m, k->l, addr, buf, len, k->out, k->n, KC_MAX);
+    if (k->data) hd_scan(k->m, k->data, addr, buf, len);
+}
+
+int hmi_scan(int fd, const kc_mem *m, const kc_layout *l, kc_ctrl *out, int *n, hmi_scan_info *info, hd_map *data) {
+    knob_arg k;
+    int rc;
+    *n = 0;
+    k.m = m; k.l = l; k.out = out; k.n = n; k.more = 0; k.data = data;
+    if ((rc = hmi_walk(fd, m, knob_block, &k, info)) != KC_OK) return rc;
+    info->more = k.more;
     return *n ? KC_OK : KC_E_NONE;
+}
+
+typedef struct { const kc_mem *m; hd_map *h; } data_arg;
+static void data_block(void *arg, kc_u32 addr, const unsigned char *buf, kc_u32 len) {
+    data_arg *d = (data_arg *)arg;
+    hd_scan(d->m, d->h, addr, buf, len);
+}
+
+int hmi_data_find(int fd, const kc_mem *m, kc_u32 base, hd_map *h) {
+    hmi_scan_info si;
+    data_arg d;
+    if (hd_layout(m, base, h) == 0) return 0;
+    d.m = m; d.h = h;
+    if (hmi_walk(fd, m, data_block, &d, &si) != KC_OK) return 0;
+    return hd_choose(m, h);
 }
 
 static int check_read(void *ctx, kc_u32 addr, void *buf, kc_u32 n) { return hmi_read(*(int *)ctx, addr, buf, n); }
@@ -100,10 +130,22 @@ int compat_check(void (*say)(const char *line)) {
         close(fd);
         return 4;
     }
-    rc = hmi_scan(fd, &m, &l, ctrl, &n, &si);
+    rc = hmi_scan(fd, &m, &l, ctrl, &n, &si, 0);
     close(fd);
     fmt_s(b, sizeof b, "controller=%d (areas %d, unreadable %d)", n, si.maps, si.bad);
     say(b);
     if (rc != KC_OK) { say("reason=iDrive controller not found"); return 4; }
+    return 0;
+}
+
+int hmi_open(kc_mem *m, int *fd, kc_u32 *base) {
+    char b[40];
+    int pid = hmi_find(base);
+    if (pid <= 0) return -1;
+    fmt_s(b, sizeof b, "/proc/%d/as", pid);
+    if ((*fd = open(b, O_RDONLY)) < 0) return -1;
+    memset(m, 0, sizeof *m); /* kein write: nur lesen */
+    m->ctx = fd;
+    m->read = check_read;
     return 0;
 }

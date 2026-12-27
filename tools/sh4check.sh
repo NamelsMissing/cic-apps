@@ -15,7 +15,7 @@ mkdir -p "$OUT"
 FLAGS="-m4 -ml -Os -std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers -D_QNX_SOURCE
  -B$TC/usr/lib/gcc-cross/sh4-linux-gnu/14/ -B$TC/usr/sh4-linux-gnu/bin/ --sysroot=$TC/usr/sh4-linux-gnu -isystem $TC/usr/sh4-linux-gnu/include"
 n=0
-for f in $(cd "$ROOT" && ls base/*.c launcher/*.c apps/*.c apps/*/*.c base/cic/knob_core.c base/cic/screen_cic.c); do
+for f in $(cd "$ROOT" && ls base/*.c launcher/*.c apps/*.c apps/*/*.c base/cic/knob_core.c base/cic/hmi_data.c base/cic/screen_cic.c); do
     o=$OUT/$(echo "$f" | tr '/' '_' | sed 's/\.c$/.o/')
     $GCC $FLAGS -I"$ROOT/base" -I"$ROOT/apps" -c "$ROOT/$f" -o "$o"
     $GCC $FLAGS -I"$ROOT/base" -I"$ROOT/apps" -S "$ROOT/$f" -o "${o%.o}.s"

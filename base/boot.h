@@ -17,6 +17,7 @@ typedef struct {
     int (*hmi)(char *note, int n);
     int (*layout)(char *note, int n);
     int (*knob)(char *note, int n);      /* danach liefert event() Eingaben */
+    int (*data)(char *note, int n);      /* Fahrzeugdaten gefunden? != 0 = Hinweis, kein Abbruch; darf 0 sein */
     int (*apps)(char *note, int n);      /* Ueberblick installiert/Updates/neu; != 0 = Hinweis, kein Abbruch */
     int (*updates)(char *note, int n);   /* 1 = Update-Auftrag geschrieben, 0 = nichts zu tun, -1 = Fehler; darf 0 sein */
     void (*checked)(int ok, const char *code, const char *why); /* Ergebnis merken: COMPAT.TXT und Freigabe */

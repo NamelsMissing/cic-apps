@@ -19,10 +19,12 @@ Goal: does a self-built program run, does its display layer appear, what does th
    copying), then the test image with colour bars, “CIC Apps – Testbild”, German umlauts and a countdown
    from 15 to 1. Then the result
    stays on the screen until you pull the stick (at most 60 s) and the BMW menu returns.
-4. During the countdown (foot on the brake) engage **R**: does the reversing camera appear over the test image?
-   Then back to P. Note the result.
+4. After the test image the **data test** shows live values for 90 seconds (engine running, parked, handbrake on). One by one:
+   rev to about 2000, lights on/off, open and close the driver's door, then foot on the brake and briefly **R**, back to P.
+   In R the screen must switch to the reversing camera and return in P. Compare speed, rpm, temperatures, fuel and range with
+   the instrument cluster.
 5. If there is no picture and the BMW menu stays: the program did not start – the logs show why.
-6. Keep: `CICAPPS/LOG/COMPAT.TXT` (compatibility result), `START.TXT`, `HALLO.TXT`, `BILD.TXT`, `SYSTEM.TXT`.
+6. Keep: `CICAPPS/LOG/COMPAT.TXT` (compatibility result), `START.TXT`, `HALLO.TXT`, `BILD.TXT`, `DATEN.TXT` (vehicle values incl. mileage), `SYSTEM.TXT`.
 
 ## Test 1b – analysis stick (optional)
 Like test 1, plus a read-only copy of the flash memory as `CICAPPS/LOG/fs0.img` (takes a few minutes, keep the

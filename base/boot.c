@@ -91,12 +91,18 @@ int boot_run(const boot_ops *o, st_view *v) {
     st_set(v, "layout", SS_WAIT, "");
     st_set(v, "knob", SS_WAIT, "");
     st_set(v, "disk", SS_WAIT, "");
+    if (o->data) st_set(v, "data", SS_WAIT, "");
     st_set(v, "apps", SS_WAIT, "");
     if (!o->quick) st_set(v, "backup", SS_WAIT, "");
     if ((rc = check("hmi", o->hmi, BOOT_HMI)) != BOOT_OK) return rc;
     if ((rc = check("layout", o->layout, BOOT_LAYOUT)) != BOOT_OK) return rc;
     if ((rc = check("knob", o->knob, BOOT_LAYOUT)) != BOOT_OK) return rc;
     o->checked(1, "ok", "");
+    if (o->data) {
+        b[0] = 0;
+        rc = o->data(b, sizeof b);
+        st_set(v, "data", rc == 0 ? SS_OK : SS_WARN, b);
+    }
     if (o->free_kb < 0) st_set(v, "disk", SS_WARN, TR("freier Platz unbekannt", "free space unknown"));
     else {
         fmt_s(b, sizeof b, TR("%d MB frei", "%d MB free"), o->free_kb / 1024);

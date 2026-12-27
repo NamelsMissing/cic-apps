@@ -44,15 +44,15 @@ $(PC)/termsim: $(CORE_OBJ) $(OBJ)/base/pc/term_pc.o $(OBJ)/base/pc/net_pc.o
 TEST_C = $(wildcard tests/test_*.c)
 TEST_BIN = $(patsubst tests/%.c,$(PC)/%,$(TEST_C))
 
-$(PC)/test_%: tests/test_%.c $(CORE_OBJ) $(OBJ)/tests/host_test.o $(OBJ)/base/cic/knob_core.o tests/testlib.h
+$(PC)/test_%: tests/test_%.c $(CORE_OBJ) $(OBJ)/tests/host_test.o $(OBJ)/base/cic/knob_core.o $(OBJ)/base/cic/hmi_data.o tests/testlib.h
 	@mkdir -p $(PC)
-	$(CC) $(CFLAGS) $(INC) -Ibase/cic -Itests -o $@ $< $(CORE_OBJ) $(OBJ)/tests/host_test.o $(OBJ)/base/cic/knob_core.o
+	$(CC) $(CFLAGS) $(INC) -Ibase/cic -Itests -o $@ $< $(CORE_OBJ) $(OBJ)/tests/host_test.o $(OBJ)/base/cic/knob_core.o $(OBJ)/base/cic/hmi_data.o
 
 $(OBJ)/tests/host_test.o: tests/host_test.c $(HDRS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -c -o $@ $<
 
-$(OBJ)/base/cic/knob_core.o: base/cic/knob_core.c base/cic/knob_core.h
+$(OBJ)/base/cic/%.o: base/cic/%.c base/cic/knob_core.h base/cic/hmi_data.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -Ibase/cic -c -o $@ $<
 

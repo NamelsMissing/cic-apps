@@ -36,7 +36,7 @@ const char *app_title(const app_def *a); /* Name in der gewaehlten Sprache */
 const char *app_blurb(const app_def *a);
 
 /* ---- Shell ---- */
-enum { EXIT_NONE = 0, EXIT_USER, EXIT_IDLE, EXIT_STICK, EXIT_SIGNAL, EXIT_EXTERNAL, EXIT_ERROR, EXIT_INSTALL };
+enum { EXIT_NONE = 0, EXIT_USER, EXIT_IDLE, EXIT_STICK, EXIT_SIGNAL, EXIT_EXTERNAL, EXIT_ERROR, EXIT_INSTALL, EXIT_REVERSE };
 #define IDLE_MS 120000 /* 2 min ohne Eingabe im Menue: Bildschirm zurueck an HmiMain */
 
 void shell_init(const app_def *start, u32 now);

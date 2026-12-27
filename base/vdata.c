@@ -95,7 +95,7 @@ void vdata_init(int source, int scenario) {
 }
 
 int vdata_source(void) { return g_src; }
-const char *vdata_source_name(void) { return g_src == VSRC_SIM ? "Simulation" : TR("keine", "none"); }
+const char *vdata_source_name(void) { return g_src == VSRC_SIM ? "Simulation" : g_src == VSRC_HMI ? TR("BMW-Oberfläche", "BMW interface") : TR("keine", "none"); }
 
 int vget(int key, int *out) {
     if (key < 0 || key >= V_COUNT || !g_v[key].ok) return 0;
@@ -110,7 +110,11 @@ int vdata_count_valid(void) {
     return n;
 }
 
-int vdata_speed_known(void) { return vget(V_SPEED, 0); }
+int vdata_speed_known(void) {
+    int v;
+    if (!vget(V_SPEED, &v)) return 0;
+    return g_src != VSRC_HMI || v > 0; /* Tempo 0 aus der BMW-Oberflaeche zaehlt noch als unbekannt */
+}
 int vdata_parked_how(void) {
     if (g_parked) return PARK_MEASURED;
     if (g_confirmed && !vdata_speed_known()) return PARK_CONFIRMED;
@@ -231,7 +235,7 @@ void vdata_update(u32 now) {
     g_now = now;
     if (g_src == VSRC_SIM) sim_update(now);
     /* Stand: Geschwindigkeit gueltig und lange genug 0 */
-    if (vget(V_SPEED, &spd) && spd == 0) {
+    if (vget(V_SPEED, &spd) && spd == 0 && g_src != VSRC_HMI) {
         if (!g_zero_since_set) { g_zero_since_set = 1; g_zero_since = now; }
         g_parked = now - g_zero_since >= PARKED_HOLD_MS;
     } else {

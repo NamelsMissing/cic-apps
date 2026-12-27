@@ -82,6 +82,7 @@ const char *st_label(const st_view *v, const char *id, char *buf, int n) {
         {"hmi", "BMW-Oberfläche gefunden", "BMW interface found"},
         {"layout", "BMW-Software bekannt", "BMW software known"},
         {"knob", "Drehknopf lesbar", "Controller readable"},
+        {"data", "Fahrzeugdaten", "Vehicle data"},
         {"disk", "Festplatte", "Hard disk"},
         {"apps", "Installierte Apps", "Installed apps"},
         {"backup", "Backup auf den Stick", "Backup to the stick"},

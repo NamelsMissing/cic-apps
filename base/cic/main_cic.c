@@ -289,6 +289,8 @@ static as_ctx g_as = {-1};
 static kc_u32 g_base;
 static pthread_t g_th;
 static int g_th_ok;
+static hd_map g_hd;
+static int g_hd_n;
 static char g_ca[180];
 
 /* ---- Start-Pruefungen fuer boot.c: 0 = passt ---- */
@@ -323,7 +325,10 @@ static int ck_layout(char *note, int n) {
 /* Regler suchen, Knopf fuer HmiMain stummschalten, Lese-Thread starten */
 static int ck_knob(char *note, int n) {
     hmi_scan_info si;
-    int i, rc = hmi_scan(g_as.fd, &g_mem, &g_layout, g_ctrl, &g_nctrl, &si), ccs;
+    int i, rc, ccs, nc = hd_layout(&g_mem, g_base, &g_hd);
+    rc = hmi_scan(g_as.fd, &g_mem, &g_layout, g_ctrl, &g_nctrl, &si, nc ? &g_hd : 0);
+    if (nc) g_hd_n = hd_choose(&g_mem, &g_hd);
+    log_line("Fahrzeugdaten: %d Klassen bekannt, %d gefunden, %d verworfen", nc, g_hd_n, g_hd.rejected);
     log_line("Suche: %d Bereiche, %d nicht lesbar, %d Regler, %d ueberzaehlig", si.maps, si.bad, g_nctrl, si.more);
     if (rc != KC_OK) { str_cpy(note, kc_err(rc), n); return -1; }
     for (i = 0; i < g_nctrl; i++)
@@ -352,6 +357,38 @@ static int ck_knob(char *note, int n) {
     }
     g_th_ok = 1;
     return 0;
+}
+
+static int ck_data(char *note, int n) {
+    if (g_hd_n == HC_COUNT) { str_cpy(note, TR("gefunden", "found"), n); return 0; }
+    str_cpy(note, g_hd_n ? TR("teilweise gefunden", "partly found") : TR("nicht gefunden - Apps zeigen --", "not found - apps show --"), n);
+    return 1;
+}
+
+/* Werte aus HmiMain an die Apps geben. 1 = Rueckwaertsgang gerade eingelegt */
+static int feed(u32 now) {
+    static int rev = -1;
+    hd_values v;
+    int r = 0;
+    if (!g_hd_n) return 0;
+    hd_read(&g_mem, &g_hd, &v);
+    vdata_inject(V_SPEED, v.speed_x10, (v.ok & HV_SPEED) != 0, now);
+    vdata_inject(V_RPM, v.rpm, (v.ok & HV_RPM) != 0, now);
+    vdata_inject(V_COOLANT, v.coolant * 10, (v.ok & HV_COOLANT) != 0, now);
+    vdata_inject(V_OIL, v.oil * 10, (v.ok & HV_OIL) != 0, now);
+    vdata_inject(V_TORQUE, v.torque, (v.ok & HV_TORQUE) != 0, now);
+    vdata_inject(V_POWER, v.torque > 0 ? v.torque * v.rpm / 9549 : 0, (v.ok & (HV_TORQUE | HV_RPM)) == (HV_TORQUE | HV_RPM), now); /* berechnet */
+    vdata_inject(V_FUEL, v.fuel_l * 10, (v.ok & HV_FUEL) != 0, now);
+    vdata_inject(V_RANGE, v.range_km, (v.ok & HV_RANGE) != 0, now);
+    vdata_inject(V_ODO, v.odo_km, (v.ok & HV_ODO) != 0, now);
+    vdata_inject(V_OUTSIDE, v.outside_x10, (v.ok & HV_OUTSIDE) != 0, now);
+    /* Gang, Licht, Tueren: Bedeutung der Zahlen erst nach dem Datentest bekannt */
+    if (v.ok & HV_REVERSE) {
+        r = rev >= 0 && rev != 2 && v.reverse == 2; /* 2 = eingelegt: VERMUTUNG aus CPDCController::onReverseGear */
+        if (rev != v.reverse) log_line("Rueckwaertsgang-Wert %d", v.reverse);
+        rev = v.reverse;
+    }
+    return r;
 }
 
 /* Stick-Manifest mit INSTALLED.TXT vergleichen; warnt, wenn das installierte Programm fehlt */
@@ -443,7 +480,7 @@ int main(int argc, char **argv) {
     const char *start = 0;
     char p[220];
     int i, rc, exit_code = 0, status = 0, again = 0;
-    u32 last_frame = 0, last_stick = 0;
+    u32 last_frame = 0, last_stick = 0, last_data = 0;
     boot_ops bo;
 
     clock_gettime(CLOCK_MONOTONIC, &g_t0);
@@ -499,7 +536,7 @@ int main(int argc, char **argv) {
 
     write_next(0);
     memset(&bo, 0, sizeof bo);
-    bo.hmi = ck_hmi; bo.layout = ck_layout; bo.knob = ck_knob; bo.apps = ck_apps;
+    bo.hmi = ck_hmi; bo.layout = ck_layout; bo.knob = ck_knob; bo.apps = ck_apps; bo.data = ck_data;
     if (str_eq(kv_get(&g_info, "mode", ""), "apps")) bo.updates = ck_updates;
     bo.checked = checked; bo.present = present; bo.event = evq_get;
     bo.stick = stick_there; bo.quit = want_quit; bo.wait = wait_ms; bo.ms = host_ms;
@@ -510,7 +547,7 @@ int main(int argc, char **argv) {
     bo.quick = again;
     if ((rc = boot_run(&bo, &g_sv)) != BOOT_OK) return finish(rc); /* auch BOOT_UPDATE = 20: Auftrag ausfuehren */
 
-    vdata_init(VSRC_NONE, 0);
+    vdata_init(g_hd_n ? VSRC_HMI : VSRC_NONE, 0);
     vdiag_init(VDT_NONE); /* Diagnoseweg vom CIC aus noch nicht belegt */
     { ev e; while (evq_get(&e)) {} } /* Eingaben waehrend der Pruefung verwerfen */
     shell_init(start ? app_find(start) : 0, host_ms());
@@ -519,6 +556,10 @@ int main(int argc, char **argv) {
         u32 now = host_ms();
         int had = 0;
         while (evq_get(&e)) { shell_event(&e, now); had = 1; }
+        if (now - last_data >= 100) {
+            last_data = now;
+            if (feed(now)) { shell_quit(EXIT_REVERSE); break; } /* Rueckfahrkamera hat Vorrang: Bild sofort zurueck */
+        }
         vdata_update(now);
         shell_tick(now);
         if (g_sig) { log_line("Signal %d", (int)g_sig); shell_quit(EXIT_SIGNAL); break; }
