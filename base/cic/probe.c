@@ -110,17 +110,18 @@ static int status_mode(const char *path, const char *size_of, int hold, const ch
     static st_view v;
     static char buf[4096];
     canvas c;
-    u32 tick = 0, ended = 0;
+    u32 tick = 0;
+    long t0 = time(0), ended = 0; /* Zeit statt Bildzaehler: ein Bild dauert auf dem CIC laenger als der Takt */
     int missing = 0;
     cv_init(&c, g_fb, CIC_W, CIC_H);
     if (scr_open(out, 303, 0, 0) != 0) { scr_close(); return 5; }
-    for (; tick < 36000; tick++) { /* 100-ms-Takt, spaetestens nach einer Stunde Ende */
+    for (; time(0) - t0 < 3600; tick++) { /* spaetestens nach einer Stunde Ende */
         if (read_text(path, buf, sizeof buf) < 0) { if (++missing > 20) break; }
         else { missing = 0; st_follow(&v, buf); }
         if (size_of) show_size(&v, size_of);
         if (v.end) {
-            if (!ended) ended = tick + 1;
-            v.left_s = hold - (int)(tick + 1 - ended) / 10;
+            if (!ended) ended = time(0);
+            v.left_s = hold - (int)(time(0) - ended);
             if (v.left_s <= 0 || (tick % 5 == 0 && gone(marker))) break;
         }
         st_draw(&c, &v, tick * 100);

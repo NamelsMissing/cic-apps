@@ -4,6 +4,7 @@
 | Date | Stick | Result |
 |---|---|---|
 | 2026-12-26 | analysis stick 0.7.0 | The CIC ran the stick script. It stopped at the first step because `/tmp` on the CIC cannot hold folders; the test program was not started yet. Fixed in 0.7.1. |
+| 2026-12-26 | analysis stick 0.7.1 | F11, CIC High, QNX 6.3.2: program runs, screen 1280×480, own layer shown, BMW software and controller recognised (`result=ok`), flash copy 128 MB in 210 s. The final message did not close by itself in time and was ended by the script; fixed in 0.7.2. |
 
 All tests: car parked (P, handbrake), ignition on or engine running, CIC fully started, glovebox USB port.
 Afterwards keep the folder `CICAPPS/LOG/` from the stick (it contains no VIN, except the analysis stick's flash copy).

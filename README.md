@@ -4,11 +4,12 @@ Custom apps for the BMW **CIC Professional** head unit (CIC HIGH, 1280×480, iDr
 store that builds the USB stick in your browser. The goal is to install the apps on the CIC.
 
 > [!CAUTION]
-> **Do not install anything yet. Nothing in this project has been tested in a car.**
-> It is not known whether the programs start on a real CIC, how they behave there, or whether they cause problems.
+> **Do not install anything yet. The apps have not been tested in a car.**
+> In the first car test (F11, CIC High, 2026-12-26) our test program started, showed its picture and recognised the CIC. The app
+> menu, installing, updating and uninstalling are still untested in a car, and it is not known whether they cause problems.
 > App downloads are therefore **locked** in the store. Do not build and install app sticks from the source code either.
-> Only the test, analysis, emergency and uninstall sticks can be downloaded. They have not been tested in a car either –
-> use them at your own risk, parked only. The test and analysis sticks install nothing on the CIC.
+> Only the test, analysis, emergency and uninstall sticks can be downloaded. Only the analysis stick has been
+> tested in one car so far – use them at your own risk, parked only. The test and analysis sticks install nothing on the CIC.
 
 **👉 App store and stick builder: https://namelsmissing.github.io/cic-apps/**
 

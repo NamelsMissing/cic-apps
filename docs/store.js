@@ -83,7 +83,7 @@ function showStatus() {
   c.push(locked() ? '<span class="chip bad">🔒 App downloads locked</span>'
     : haveApps() ? '<span class="chip ok">App stick ready</span>' : '<span class="chip bad">App stick: coming soon</span>');
   if (haveProbe()) c.push('<span class="chip">Test stick available</span>');
-  c.push('<span class="chip warn">Not tested in a car yet</span>');
+  c.push('<span class="chip warn">Apps not tested in a car yet</span>');
   $("#status").innerHTML = c.join("");
   $("#honest").textContent = haveApps()
     ? "Status: not tested in a car yet. Vehicle data and diagnostics are not available from the stick yet – data apps show “--”."
@@ -113,7 +113,7 @@ const CONTENT = {
 };
 
 async function build(mode) {
-  if (locked() && LOCKED_MODES.includes(mode)) { alert("App downloads are locked: nothing has been tested in a car yet."); return; }
+  if (locked() && LOCKED_MODES.includes(mode)) { alert("App downloads are locked: the apps have not been tested in a car yet."); return; }
   const r = $("#result");
   $("#rtitle").textContent = TITLES[mode];
   $("#rbody").innerHTML = "<p>Please wait …</p>";
@@ -173,11 +173,11 @@ async function init() {
   $("#all").onclick = () => { catalog.apps.forEach((a) => selected.add(a.id)); save(); render(); };
   $("#none").onclick = () => { selected.clear(); save(); render(); };
   $("#build").onclick = () => build("apps");
-  $("#probe").onclick = () => { if (confirm("This stick has not been tested in a car yet. Use it at your own risk, parked only. Build it?")) build("probe"); };
+  $("#probe").onclick = () => { if (confirm("This stick has only been tested in one car so far. Use it at your own risk, parked only. Build it?")) build("probe"); };
   $("#sos").onclick = () => build("notfall");
   $("#start").onclick = () => build("start");
   $("#uninst").onclick = () => { if (confirm("This stick removes CIC Apps and all its data (fuel log, trips, settings) from the CIC. Build it?")) build("uninstall"); };
-  $("#analyse").onclick = () => { if (confirm("This stick has not been tested in a car yet: use it at your own risk, parked only. The flash copy contains private vehicle data such as the VIN. Do not share it. Continue?")) build("analyse"); };
+  $("#analyse").onclick = () => { if (confirm("This stick has only been tested in one car so far: use it at your own risk, parked only. The flash copy contains private vehicle data such as the VIN. Do not share it. Continue?")) build("analyse"); };
   $("#pics").onchange = async (e) => {
     for (const f of e.target.files) {
       if (f.size > 8 * 1024 * 1024) { alert(`${f.name}: larger than 8 MB`); continue; }
