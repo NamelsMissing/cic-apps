@@ -38,7 +38,8 @@ once per plug-in; if an update fails, the app manager opens with the error.
 
 While the stick script works on a job, `cicapps --status` shows its progress file `/tmp/cicapps_progress`.
 
-Test and analysis sticks show the same screen, check with `probe check`, and leave the result on the screen until the
+In 0.9.0 a BMW priority event or uncertain status suppresses the test display and final screen (see [Testing](TESTING.md)).
+Earlier test and analysis sticks show the same screen, check with `probe check`, and leave the result on the screen until the
 stick is removed (at most 60 seconds). Emergency and uninstall sticks always run and show nothing.
 
 ## What the app manager does

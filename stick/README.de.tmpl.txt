@@ -33,8 +33,10 @@ Weitere Sticks
 - Deinstallations-Stick: entfernt CIC Apps samt Daten vom CIC.
 - Notfall-Stick: gibt Bildschirm und Drehknopf an das BMW-Menue zurueck und
   hebt die Absturzsperre auf. Nutzen, wenn CIC Apps sichtbar bleibt.
-- Test-Stick: zeigt 15 Sekunden ein Testbild und prueft, ob das CIC selbst
-  gebaute Programme ausfuehrt. Waehrend des Tests den Drehknopf nicht benutzen.
+- Test-Stick: 90 Sekunden Datenaufzeichnung nach den Pruefungen. Nicht fahren.
+  Bei BMW-Vorrang oder unklarem Status ggf. ohne Bild und Abschlussmeldung.
+  Nicht am Knopf drehen. Kein Gangwechsel erforderlich. USB-Schreibvorgaenge
+  abwarten. Die Analysedauer ist wegen der Flash-Kopie deutlich laenger.
 
 Wenn etwas nicht klappt
 - Nichts passiert: Stick vor dem vollstaendigen CIC-Start eingesteckt, falscher

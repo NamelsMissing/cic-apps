@@ -143,9 +143,9 @@ static void paint(int b, const canvas *c) {
     gf_draw_end(cx);
 }
 
-void scr_present(const canvas *c) {
+int scr_present(const canvas *c) {
     int y, b, nb, vfb[3] = {-1, -1, -1};
-    if (!g_nbuf) return;
+    if (!g_nbuf) return -1;
     for (y = 0; y < c->h && y < CIC_H; y++) g_sums[y] = row_sum(c->px + y * c->stride, c->w);
     for (b = 0; b < g_nbuf; b++) paint(b, c);
     lmgrUpdateVfb(g_cid);
@@ -156,11 +156,14 @@ void scr_present(const canvas *c) {
         lmgrUpdateVfb(g_cid);
     }
     if (!g_shown) {
-        int ids[1];
+        int ids[1], rc;
         ids[0] = g_cid;
-        say("Ebene zeigen: %d (Puffer %d)", lmgrShowDisplayables(ids, 1, 0), g_nbuf, 0, 0);
+        rc = lmgrShowDisplayables(ids, 1, 0);
+        say("Ebene zeigen: %d (Puffer %d)", rc, g_nbuf, 0, 0);
+        if (rc != 0) return -1;
         g_shown = 1;
     }
+    return 0;
 }
 
 void scr_close(void) {

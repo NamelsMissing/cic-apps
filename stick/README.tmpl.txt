@@ -33,8 +33,10 @@ Other sticks
 - Uninstall stick: removes CIC Apps and its data from the CIC.
 - Emergency stick: gives screen and controller back to the BMW menu and clears
   the crash lock. Use it if the CIC Apps screen stays visible.
-- Test stick: shows a 15 second test image to check that the CIC runs
-  self-built programs. Do not use the controller during the test.
+- Test stick: records 90 seconds of data after checks. Stay parked. BMW priority
+  or uncertain states can suppress the display and the final message. Do not
+  use the controller. No gear change needed. Allow USB writes to finish.
+  Flash copying on the analysis stick takes considerably longer.
 
 If something goes wrong
 - Nothing happens: stick plugged in before the CIC had started, wrong USB port,

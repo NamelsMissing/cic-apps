@@ -295,6 +295,29 @@ sed -n "/./s/^/PROGRESS /p" "$2" >>"$CA_TEST_LOG"
         self.restore_scenario(sh)
         self.scenario(sh)
 
+    def test_priority_latches(self):
+        """BMW priority in any phase: still log data; never reopen the result screen."""
+        for phase in ("status", "bild", "daten"):
+            with self.subTest(phase=phase):
+                self.stick("0.9.0", mode="probe", binary=None)
+                (self.usb / "CICAPPS" / "bin" / "probe").write_text("""#!/bin/sh
+[ "$1" = --verify ] && exec /usr/bin/cmp -s "$2" "$3"
+echo "PHASE $*" >>"$CA_TEST_LOG"
+[ "$1" = "$CA_BLOCK" ] && exit 7
+exit 0
+""")
+                out = self.run_script(["/bin/dash"], [], CA_BLOCK=phase)
+                self.assertEqual(out.count("PHASE status "), 1)
+                self.assertEqual(out.count("PHASE daten "), 1)
+                self.assertNotIn("PHASE restore", out)
+                if phase != "daten":
+                    self.assertIn(" quiet", out)
+                if phase == "status":
+                    self.assertNotIn("PHASE bild", out)
+                self.assertIn("BMW retains display", (self.usb / "CICAPPS/LOG/START.TXT").read_text())
+                self.assertEqual(self.left(), [])
+                self.assertFalse((self.hb / "cicapps").exists())
+
     def test_dash(self):
         self.everything(["dash"])
 

@@ -12,19 +12,21 @@ Abort at any time by pulling the stick. If the picture stays: emergency stick; o
 per test).
 
 ## Test 1 – test stick
-Goal: does a self-built program run, does its display layer appear, what does the reversing camera do?
-1. Store page → *More sticks* → **Test stick**; extract the ZIP to a FAT32 stick.
-2. Plug it in and **do not use the controller** (the BMW menu behind would react).
-3. Expected after a few seconds: status screen “CIC-Test” / “CIC test” with every step (analysis stick: MB counter while
-   copying), then the test image with colour bars, “CIC Apps – Testbild”, German umlauts and a countdown
-   from 15 to 1. Then the result
-   stays on the screen until you pull the stick (at most 60 s) and the BMW menu returns.
-4. After the test image the **data test** shows live values for 90 seconds (engine running, parked, handbrake on). One by one:
-   rev to about 2000, lights on/off, open and close the driver's door, then foot on the brake and briefly **R**, back to P.
-   In R the screen must switch to the reversing camera and return in P. Compare speed, rpm, temperatures, fuel and range with
-   the instrument cluster.
-5. If there is no picture and the BMW menu stays: the program did not start – the logs show why.
-6. Keep: `CICAPPS/LOG/COMPAT.TXT` (compatibility result), `START.TXT`, `HALLO.TXT`, `BILD.TXT`, `DATEN.TXT` (vehicle values incl. mileage), `SYSTEM.TXT`.
+**0.8.0:** two recordings completed. The camera appeared, but the live data screen did not return after P.
+The final status was a new screen. Do not repeat this test to validate the new code.
+
+**0.9.0 source, pending build and vehicle validation:** check the ZIP version before testing.
+1. Prepare a clean FAT32 **test** stick, not an analysis or app stick. Keep an emergency stick ready.
+2. With the car parked and the CIC fully started, insert the stick. Do not use the controller or drive.
+3. The status, colour bars and live display are optional. If BMW has priority or the status is uncertain, the
+   test continues without the display. This is intentional and is not proof of a launch failure.
+4. While stationary, switch lights on/off and open/close the driver's door. No gear change is required.
+   Do not try to force BMW's screen away. The recording phase lasts 90 seconds, excluding checks and the test image.
+5. The final status can be suppressed. With no final message use a stick with an activity light and allow
+   ample time for the test and writes to finish. A blank screen alone does not mean it is safe to remove the stick.
+6. Keep `START.TXT`, `COMPAT.TXT`, `DATEN.TXT`, `BILD.TXT` and `STDOUT.TXT` private.
+   A data exit code of 7 means the run ended without reclaiming the display. Check `daten Ende` and `Test Ende`.
+   Always distinguish camera visibility, layer release and actual live resumption; continued recording is not resumption.
 
 ## Test 1b – analysis stick (optional)
 Like test 1, plus a read-only copy of the flash memory as `CICAPPS/LOG/fs0.img` (takes a few minutes, keep the

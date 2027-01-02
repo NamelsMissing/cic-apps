@@ -51,7 +51,7 @@ int hmi_walk(int fd, const kc_mem *m, hmi_block_fn fn, void *arg, hmi_scan_info 
     int nm = 0, i, bad = 0;
     memset(info, 0, sizeof *info);
     if (devctl(fd, DCMD_PROC_MAPINFO, g_maps, sizeof g_maps, &nm) != EOK) return KC_E_READ;
-    if (nm > MAX_MAPS) nm = MAX_MAPS;
+    if (nm > MAX_MAPS) return KC_E_READ;
     for (i = 0; i < nm; i++) {
         kc_u32 a = (kc_u32)g_maps[i].vaddr, s = (kc_u32)g_maps[i].size, off = 0;
         unsigned f = g_maps[i].flags;
@@ -95,9 +95,10 @@ static void data_block(void *arg, kc_u32 addr, const unsigned char *buf, kc_u32 
 int hmi_data_find(int fd, const kc_mem *m, kc_u32 base, hd_map *h) {
     hmi_scan_info si;
     data_arg d;
-    if (hd_layout(m, base, h) == 0) return 0;
+    if (hd_prepare(m, base, h) == 0) return 0;
     d.m = m; d.h = h;
     if (hmi_walk(fd, m, data_block, &d, &si) != KC_OK) return 0;
+    if (si.bad) h->incomplete = 1;
     return hd_choose(m, h);
 }
 

@@ -21,7 +21,17 @@ enum { HC_VEHICLE = 0, HC_KOMBI, HC_CLIMATE, HC_COUNT };
 typedef struct { const char *name, *sym; int cls; kc_u32 off; int len; } hd_item;
 extern const hd_item g_hd_items[HI_COUNT];
 
+/* Optionale Quellen separat: ihr Fehlen darf die drei Grundklassen nicht abschalten. */
+enum { HX_TEMP, HX_REAR, HX_TOP, HX_SIDE, HX_PARK, HX_PDC, HX_VIDEO, HX_COUNT };
 typedef struct {
+    kc_u32 parent, vt, obj[HD_INST];
+    int n, overflow;
+} hd_extra;
+
+typedef struct {
+    hd_extra extra[HX_COUNT];
+    kc_u32 manager;
+    int verified, incomplete;
     kc_u32 vt[HI_COUNT];               /* erwarteter Vtable-Zeiger je Element */
     int cls_ok[HC_COUNT];              /* alle Symbole der Klasse gefunden */
     kc_u32 obj[HC_COUNT][HD_INST];
@@ -30,6 +40,18 @@ typedef struct {
 } hd_map;
 
 typedef struct { int ok; unsigned char raw[HD_RAW]; } hd_raw;
+typedef struct {
+    hd_raw sources[HI_COUNT][HD_INST], selected[HI_COUNT];
+    hd_raw extra[HX_COUNT][HD_INST];
+    int app, outside_kombi, outside_ok;
+    unsigned reasons;  /* nie aus einer einzelnen Quelle eine Freigabe ableiten */
+} hd_frame;
+enum { HB_GEAR=1, HB_CAMERA=2, HB_MENU=4, HB_VIDEO=8, HB_APP=16, HB_UNKNOWN=32, HB_MOTION=64, HB_PDC=128 };
+extern const char *const hd_extra_name[HX_COUNT];
+int hd_prepare(const kc_mem *m, kc_u32 base, hd_map *h);
+void hd_sample(const kc_mem *m, const hd_map *h, hd_frame *f);
+int hd_kombi_temp(const hd_raw *r, int *out);
+unsigned hd_priority(const hd_map *h, const hd_frame *f);
 
 /* fertige Werte; ok = Bit je Feld */
 typedef struct {
@@ -42,10 +64,11 @@ enum { HV_SPEED = 1, HV_RPM = 2, HV_COOLANT = 4, HV_OIL = 8, HV_TORQUE = 16, HV_
 int hd_layout(const kc_mem *m, kc_u32 base, hd_map *h);
 /* Speicherblock nach Objekten durchsuchen (4-Byte-Raster) */
 void hd_scan(const kc_mem *m, hd_map *h, kc_u32 addr, const unsigned char *buf, kc_u32 len);
-/* nach der Suche: je Klasse das Objekt mit den meisten gueltigen Elementen waehlen. Anzahl gefundener Klassen */
+/* Bestandsaufnahme (use nur als Vergleich); aktuelle Werte immer pro Feld aus allen Instanzen. */
 int hd_choose(const kc_mem *m, hd_map *h);
-/* ein Element lesen: 1 gueltig, 0 (noch) kein Wert, -1 Lesefehler oder Objekt nicht mehr da */
+/* ein Element lesen: 1 gueltig, 0 kein Wert, -1 Lesefehler/fehlt, -2 widerspruechlich */
 int hd_get(const kc_mem *m, const hd_map *h, int item, hd_raw *r);
+void hd_decode(const hd_frame *f, hd_values *v);
 void hd_read(const kc_mem *m, const hd_map *h, hd_values *v);
 
 #endif

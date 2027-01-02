@@ -115,7 +115,7 @@ bg_stop() { # bg_stop <sekunden>: nach "end=" auf das Ende warten; haengt es, be
     BG=""
     [ $BR -eq 0 ] && return 0
     say "Status-Bildschirm Ende rc=$BR"
-    [ $BR -eq 5 ] || restore
+    case $BR in 5 | 7) ;; *) restore ;; esac
 }
 
 # ---------- Versionen und installiertes Manifest ($CA/INSTALLED.TXT) ----------
@@ -512,22 +512,34 @@ if [ "$MODE" = "probe" ] || [ "$MODE" = "analyse" ]; then
     if [ $RC -eq 0 ]; then
         KT=$PT
         prog "end=ok|picture|"
-        bg_stop 10
-        run "${T}_probe" bild 15 </dev/null >"$LOGD/BILD.TXT" 2>&1
-        RC=$?
-        say "probe bild rc=$RC"
-        if [ $RC -ne 0 ]; then
-            run "${T}_probe" restore </dev/null >>"$LOGD/BILD.TXT" 2>&1
-            say "restore rc=$?"
-        fi
-        # Fahrzeugwerte live zeigen und aufzeichnen (nur lesen), wenn das CIC passt
+        BR=0
+        bg_stop 25
+        VIEW=quiet
         DR=99
-        if [ $RC -eq 0 ] && [ "$COMPAT" = ok ]; then
+        if [ "$BR" = 0 ]; then
+            run "${T}_probe" bild 15 </dev/null >"$LOGD/BILD.TXT" 2>&1
+            RC=$?
+            say "probe bild rc=$RC"
+            case $RC in
+                0) VIEW=live ;;
+                7) ;;
+                *) run "${T}_probe" restore </dev/null >>"$LOGD/BILD.TXT" 2>&1 ;;
+            esac
+        else
+            echo "BMW priority or status error: $BR" >"$LOGD/BILD.TXT"
+        fi
+        if [ "$COMPAT" = ok ]; then
             flush
-            run "${T}_probe" daten 90 "$APP/MANIFEST.TXT" "${LG:-de}" </dev/null >"$LOGD/DATEN.TXT" 2>&1
+            run "${T}_probe" daten 90 "$APP/MANIFEST.TXT" "${LG:-de}" "$VIEW" </dev/null >"$LOGD/DATEN.TXT" 2>&1
             DR=$?
             say "probe daten rc=$DR"
-            case $DR in 0 | 3 | 5 | 6) ;; *) run "${T}_probe" restore </dev/null >>"$LOGD/DATEN.TXT" 2>&1 ;; esac
+            case $DR in 0 | 3 | 5 | 6 | 7) ;; *) run "${T}_probe" restore </dev/null >>"$LOGD/DATEN.TXT" 2>&1 ;; esac
+            [ "$DR" = 0 ] || VIEW=quiet
+        fi
+        if [ "$VIEW" = quiet ]; then
+            say "=== Test Ende (BMW retains display)"
+            cleanup
+            exit 0
         fi
         # Ergebnis stehen lassen, bis der Stick abgezogen wird (hoechstens 60 s)
         PT=$KT

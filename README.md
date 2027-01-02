@@ -151,7 +151,7 @@ confirmation ends when CIC Apps closes or as soon as a speed above zero is recei
 - Every app, start, test and analysis stick checks compatibility when plugged in; menu and installation stay locked
   unless the check passes.
 - Never writes to the flash memory, never stops HmiMain (the BMW interface), never changes BMW files.
-- When reverse gear is engaged, CIC Apps closes and gives the screen to the reversing camera (car test pending).
+- The 0.9.0 source checks multiple BMW priority signals. The test keeps recording in the background after a veto; it does not force the screen back in P. Vehicle validation pending.
 - Reads HmiMain's memory to get the controller and vehicle values. The only value written there makes the BMW menu ignore the
   controller while CIC Apps is open; it is restored on every exit (at the latest by restarting the CIC).
 - Clearing faults and switching xDrive off only while parked, after a confirmation; the fault list is saved first.

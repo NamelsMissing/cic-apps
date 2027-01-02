@@ -113,7 +113,7 @@ void st_msg(const char *code, const char **title, const char **text) {
     static const struct { const char *c, *t_de, *t_en, *x_de, *x_en; } m[] = {
         {"ready", "Alles bereit", "Ready", "Das Menü wird geöffnet.", "Opening the menu."},
         {"update", "Updates gefunden", "Updates found", "Installierte Apps werden jetzt aktualisiert.", "Installed apps are being updated now."},
-        {"picture", "Testbild folgt", "Test image follows", "15 Sekunden Farbbalken, danach das Ergebnis.", "15 seconds of colour bars, then the result."},
+        {"picture", "Testbild folgt", "Test image follows", "15 Sekunden Farbbalken, dann Datentest.", "15 seconds of colour bars, then data test."},
         {"done", "Fertig", "Done", "Ergebnis folgt im Menü.", "The menu shows the result."},
         {"hmi", "CIC nicht kompatibel", "CIC not compatible", "BMW-Oberfläche nicht gefunden. Es wurde nichts geändert.", "BMW interface not found. Nothing was changed."},
         {"layout", "CIC nicht kompatibel", "CIC not compatible", "Diese BMW-Software ist unbekannt. Es wurde nichts geändert.", "This BMW software is unknown. Nothing was changed."},

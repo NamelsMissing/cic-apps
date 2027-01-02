@@ -8,7 +8,7 @@
  *                      Status-Bildschirm aus der Verlaufsdatei des Skripts (status.h), bis dort "end=" steht, dann noch
  *                      SEK Sekunden oder bis der Stick (Datei MARKE) fehlt; DATEI: Groesse waehrend des Kopierens
  *   probe daten SEK MARKE  Fahrzeugwerte SEK Sekunden live zeigen; jede Aenderung als Zeile auf stdout.
- *                      Rueckwaertsgang: Bild sofort an HmiMain (Kamera), danach wieder da. 0 ok, 6 nichts gefunden
+ *                      BMW hat Vorrang. 0 ok, 6 keine Daten, 7 ohne erneute Anzeige beendet
  *   probe --verify A B Dateien vergleichen (0 = gleich); das CIC hat kein cmp
  *   probe restore      nur HmiMains Ebene wieder zeigen (nach einem Absturz)
  *
@@ -110,6 +110,38 @@ static int gone(const char *path) {
     return fd < 0;
 }
 
+/* Gleicher, nur lesender Schutz fuer Status, Testbild, Live-Daten und Ende.
+ * Rueckgabe 7: BMW behaelt den Bildschirm auch in den Folgeschritten. */
+static hd_map map;
+static hd_frame frame;
+static kc_mem mem;
+static int data_fd = -1;
+
+static int prepare(void) {
+    kc_u32 base = 0;
+    int n;
+    if (hmi_open(&mem, &data_fd, &base) != 0) return 0;
+    n = hmi_data_find(data_fd, &mem, base, &map);
+    if (!n) { close(data_fd); data_fd = -1; }
+    return n;
+}
+
+static int blocked(void) {
+    char line[80];
+    hd_sample(&mem, &map, &frame);
+    if (!frame.reasons) return 0;
+    fmt_s(line, sizeof line, "BMW priority=%u app=%d", frame.reasons, frame.app);
+    out(line);
+    return 1;
+}
+
+static int guarded_open(int cid) {
+    if (!prepare() || blocked()) return 0;
+    if (scr_open(out, cid, 0, 0) == 0) return 1;
+    scr_close();
+    return 0;
+}
+
 static int status_mode(const char *path, const char *size_of, int hold, const char *marker) {
     static st_view v;
     static char buf[4096];
@@ -118,7 +150,7 @@ static int status_mode(const char *path, const char *size_of, int hold, const ch
     long t0 = time(0), ended = 0; /* Zeit statt Bildzaehler: ein Bild dauert auf dem CIC laenger als der Takt */
     int missing = 0;
     cv_init(&c, g_fb, CIC_W, CIC_H);
-    if (scr_open(out, 303, 0, 0) != 0) { scr_close(); return 5; }
+    if (!guarded_open(303)) return 7;
     for (; time(0) - t0 < 3600; tick++) { /* spaetestens nach einer Stunde Ende */
         if (read_text(path, buf, sizeof buf) < 0) { if (++missing > 20) break; }
         else { missing = 0; st_follow(&v, buf); }
@@ -129,7 +161,7 @@ static int status_mode(const char *path, const char *size_of, int hold, const ch
             if (v.left_s <= 0 || (tick % 5 == 0 && gone(marker))) break;
         }
         st_draw(&c, &v, tick * 100);
-        scr_present(&c);
+        if (blocked() || scr_present(&c)) { scr_close(); return 7; }
         usleep(100000);
     }
     scr_close();
@@ -160,8 +192,8 @@ static void data_draw(canvas *c, const hd_values *v, hd_raw *raw, int left) {
     txt_draw_vc(c, F_TITLE, 28, 0, 62, TR("Datentest", "Data test"), 0xf1f4f7, AL_LEFT);
     fmt_s(b, sizeof b, TR("noch %d s", "%d s left"), left);
     txt_draw_vc(c, F_TITLE, c->w - 28, 0, 62, b, 0x34c759, AL_RIGHT);
-    txt_draw(c, F_BODY, 30, 78, TR("Nacheinander: Gas bis 2000  ·  Licht an/aus  ·  Fahrertür auf/zu  ·  Bremse + kurz R",
-                                   "One by one: rev to 2000  ·  lights on/off  ·  driver's door  ·  brake + briefly R"), 0xff9f0a, AL_LEFT);
+    txt_draw(c, F_BODY, 30, 78, TR("Im Stand: Licht an/aus  ·  Fahrertür auf/zu",
+                                   "While parked: lights on/off  ·  driver's door"), 0xff9f0a, AL_LEFT);
     fmt_s(b, sizeof b, "%d km/h", v->speed_x10 / 10); tile(c, 0, TR("Tempo", "Speed"), v->ok & HV_SPEED, b);
     fmt_s(b, sizeof b, "%d", v->rpm); tile(c, 1, TR("Drehzahl", "RPM"), v->ok & HV_RPM, b);
     fmt_s(b, sizeof b, "%d °C", v->coolant); tile(c, 2, TR("Motor", "Engine"), v->ok & HV_COOLANT, b);
@@ -172,74 +204,110 @@ static void data_draw(canvas *c, const hd_values *v, hd_raw *raw, int left) {
     fmt_fixed(b, sizeof b - 8, v->outside_x10, 1); tile(c, 7, TR("Außen °C", "Outside °C"), v->ok & HV_OUTSIDE, b);
     fmt_s(b, sizeof b, "%d", v->gear); tile(c, 8, TR("Getriebe (Zahl)", "Gearbox (number)"), v->ok & HV_GEAR, b);
     fmt_s(b, sizeof b, "%d", v->reverse); tile(c, 9, TR("R-Gang (Zahl)", "Reverse (number)"), v->ok & HV_REVERSE, b);
-    fmt_s(b, sizeof b, "%u %u", rawnum(&raw[HI_DOORS]), raw[HI_DOORS].raw[4]); tile(c, 10, TR("Türen (Zahl)", "Doors (number)"), raw[HI_DOORS].ok, b);
-    fmt_s(b, sizeof b, "%u %u", raw[HI_LIGHTS].raw[4], raw[HI_LIGHTS].raw[8]); tile(c, 11, TR("Licht (Zahl)", "Lights (number)"), raw[HI_LIGHTS].ok, b);
-    txt_draw(c, F_BODY, 30, 428, TR("Bei R wechselt das Bild zur Kamera und kommt nach P von selbst zurück.",
-                                    "In R the screen switches to the camera and returns by itself in P."), 0x8b97a6, AL_LEFT);
+    fmt_s(b, sizeof b, "%u %u", rawnum(&raw[HI_DOORS]), raw[HI_DOORS].raw[4]); tile(c, 10, TR("Türen (Zahl)", "Doors (number)"), raw[HI_DOORS].ok == 1, b);
+    fmt_s(b, sizeof b, "%u %u", raw[HI_LIGHTS].raw[4], raw[HI_LIGHTS].raw[8]); tile(c, 11, TR("Licht (Zahl)", "Lights (number)"), raw[HI_LIGHTS].ok == 1, b);
+    txt_draw(c, F_BODY, 30, 428, TR("BMW hat Vorrang. Messung läuft im Hintergrund weiter.",
+                                    "BMW takes priority. Recording continues in the background."), 0x8b97a6, AL_LEFT);
 }
 
-static int data_mode(int secs, const char *marker) {
-    static hd_map h;
-    static hd_raw cur[HI_COUNT], old[HI_COUNT];
-    static u32 at[HI_COUNT];
-    canvas c;
-    kc_mem m;
-    kc_u32 base = 0;
-    char b[200];
-    int fd, i, k, n, shown, rev0 = -1;
-    u32 t0, now, last = 0, back = 0;
-    if (hmi_open(&m, &fd, &base) != 0) { out("daten: HmiMain nicht lesbar"); return 3; }
-    t0 = ms_now();
-    n = hmi_data_find(fd, &m, base, &h);
-    fmt_s(b, sizeof b, "daten: %d Klassen in %u ms, verworfen %d", n, ms_now() - t0, h.rejected);
-    out(b);
-    for (i = 0; i < HC_COUNT; i++) {
-        fmt_s(b, sizeof b, "klasse %d: symbole %d objekte %d benutzt %d", i, h.cls_ok[i], h.n[i], h.use[i]);
-        out(b);
+/* Pro Quelle nur Aenderungen; keine Adressen, keine ungueltigen Nutzbytes.
+ * Downsampling nur fuer laufende Messwerte, nicht fuer Vorrangwechsel. */
+typedef struct { hd_raw raw; u32 at; int seen; } history;
+static history before[HI_COUNT + HX_COUNT][HD_INST + 1];
+
+static void record(u32 now, int i, int k, const hd_raw *r, int len, int urgent) {
+    history *prev = &before[i][k];
+    const char *name = i < HI_COUNT ? g_hd_items[i].name : hd_extra_name[i - HI_COUNT];
+    char line[180];
+    int j, n;
+    if (prev->seen && prev->raw.ok == r->ok) {
+        for (j = 0; j < len && prev->raw.raw[j] == r->raw[j]; j++) {}
+        if (j == len || (!urgent && now - prev->at < 250)) return;
     }
-    if (!n) { close(fd); return 6; }
+    prev->seen = 1; prev->raw = *r; prev->at = now;
+    if (k == HD_INST) n = fmt_s(line, sizeof line, "%u %s %d", now, name, r->ok);
+    else n = fmt_s(line, sizeof line, "%u %s.%d %d", now, name, k, r->ok);
+    if (r->ok == 1) {
+        for (j = 0; j < len && n < (int)sizeof line - 4; j++)
+            n += fmt_s(line + n, sizeof line - n, "%s%02x", j ? "" : " ", r->raw[j]);
+    }
+    out(line);
+}
+
+static void record_frame(u32 now) {
+    int i, k;
+    for (i = 0; i < HI_COUNT; i++) {
+        int count = map.n[g_hd_items[i].cls], len = g_hd_items[i].len;
+        int urgent = i == HI_GEAR || i == HI_REVERSE || i == HI_PDC;
+        if (!len || i == HI_ODO) continue;
+        record(now, i, HD_INST, &frame.selected[i], len, urgent);
+        for (k = 0; k < count; k++) record(now, i, k, &frame.sources[i][k], len, urgent);
+    }
+    for (i = 0; i < HX_COUNT; i++) {
+        for (k = 0; k < map.extra[i].n; k++) {
+            hd_raw r = frame.extra[i][k];
+            int len = 4;
+            /* Nur die untersuchten Felder exportieren, keine Zwischenraeume. */
+            if (i == HX_TEMP) {
+                r.raw[0] = r.raw[4]; r.raw[1] = r.raw[5];
+                for (len = 2; len < 6; len++) r.raw[len] = r.raw[len + 6];
+            } else if (i == HX_PARK) len = 8;
+            else if (i >= HX_REAR && i <= HX_SIDE) {
+                int at = i == HX_REAR ? 20 : i == HX_TOP ? 16 : 12;
+                for (len = 4; len < 8; len++) r.raw[len] = r.raw[at + len - 4];
+            }
+            record(now, HI_COUNT + i, k, &r, len, 1);
+        }
+    }
+}
+
+static int data_mode(int secs, const char *marker, int quiet) {
+    canvas c;
+    char b[150];
+    int i, n, shown = 0, app = -2;
+    u32 t0 = ms_now(), now, last = 0, reason = ~0u;
+    n = prepare();
+    fmt_s(b, sizeof b, "daten: %d classes in %u ms, rejected %d, incomplete %d", n, ms_now() - t0, map.rejected, map.incomplete);
+    out(b);
+    if (!n) { out("No verified data layout"); return 6; }
+    for (i = 0; i < HC_COUNT; i++) {
+        fmt_s(b, sizeof b, "class %d symbols=%d sources=%d", i, map.cls_ok[i], map.n[i]); out(b);
+    }
+    for (i = 0; i < HX_COUNT; i++) {
+        fmt_s(b, sizeof b, "%s sources=%d overflow=%d", hd_extra_name[i], map.extra[i].n, map.extra[i].overflow); out(b);
+    }
+    if (quiet) out("BMW priority carried over");
     cv_init(&c, g_fb, CIC_W, CIC_H);
-    shown = scr_open(out, 304, 0, 0) == 0;
-    if (!shown) scr_close();
     t0 = ms_now();
-    for (i = 0; i < HI_COUNT; i++) old[i].ok = -2;
     while ((now = ms_now() - t0) < (u32)secs * 1000) {
         hd_values v;
-        for (i = 0; i < HI_COUNT; i++) {
-            int same = 1, len = g_hd_items[i].len;
-            cur[i].ok = hd_get(&m, &h, i, &cur[i]);
-            for (k = 0; k < len; k++) if (cur[i].raw[k] != old[i].raw[k]) same = 0;
-            if ((same && cur[i].ok == old[i].ok) || (old[i].ok != -2 && now - at[i] < 250)) continue;
-            at[i] = now;
-            n = fmt_s(b, sizeof b, "%u %s %d", now, g_hd_items[i].name, cur[i].ok);
-            for (k = 0; k < len && n < (int)sizeof b - 4; k++) n += fmt_s(b + n, (int)sizeof b - n, "%s%02x", k ? "" : " ", cur[i].raw[k]);
-            out(b);
-            old[i] = cur[i];
+        hd_sample(&mem, &map, &frame);
+        if (frame.reasons) {
+            if (shown) { scr_close(); shown = 0; out("Live layer closed"); }
+            quiet = 1;
         }
-        hd_read(&m, &h, &v);
-        if (v.ok & HV_REVERSE) {
-            if (rev0 < 0) rev0 = v.reverse; /* Test beginnt auf P */
-            if (v.reverse != rev0) {
-                back = now;
-                if (shown) { scr_close(); shown = 0; out("R-Gang: Bild an HmiMain"); }
-            } else if (!shown && back && now - back > 1500) {
-                back = 0;
-                shown = scr_open(out, 304, 0, 0) == 0;
-                if (!shown) scr_close();
-            }
+        if (app != frame.app || reason != frame.reasons) {
+            app = frame.app; reason = frame.reasons;
+            fmt_s(b, sizeof b, "%u app=%d priority=%u quiet=%d", now, app, reason, quiet); out(b);
         }
-        if (shown && (now - last > 400 || !last)) {
+        if (!quiet && !shown) {
+            if (scr_open(out, 304, 0, 0) != 0) { scr_close(); quiet = 1; out("Live open failed"); }
+            else shown = 1;
+        }
+        if (shown && (!last || now - last >= 400)) {
+            hd_decode(&frame, &v);
+            data_draw(&c, &v, frame.selected, secs - (int)(now / 1000));
+            if (scr_present(&c) != 0) { scr_close(); quiet = 1; shown = 0; out("Live show failed"); }
             last = now | 1;
-            data_draw(&c, &v, cur, secs - (int)(now / 1000));
-            scr_present(&c);
         }
-        if (gone(marker)) { out("Stick entfernt"); break; }
+        record_frame(now);
+        if (gone(marker)) { out("Stick removed"); quiet = 1; break; }
         usleep(50000);
     }
     if (shown) scr_close();
-    close(fd);
-    out("daten Ende");
-    return 0;
+    close(data_fd);
+    out(quiet ? "daten Ende: BMW" : "daten Ende");
+    return quiet ? 7 : 0;
 }
 
 int main(int argc, char **argv) {
@@ -258,7 +326,7 @@ int main(int argc, char **argv) {
     }
     if (str_eq(argv[1], "daten")) {
         if (argc > 4) g_lang = str_eq(argv[4], "en") ? LANG_EN : LANG_DE;
-        return data_mode(argc > 2 ? num(argv[2]) : 60, argc > 3 ? argv[3] : 0);
+        return data_mode(argc > 2 ? num(argv[2]) : 60, argc > 3 ? argv[3] : 0, argc > 5 && str_eq(argv[5], "quiet"));
     }
     if (str_eq(argv[1], "check")) return compat_check(out);
     if (str_eq(argv[1], "restore")) {
@@ -273,15 +341,14 @@ int main(int argc, char **argv) {
         if (secs < 3) secs = 3;
         if (secs > 60) secs = 60;
         cv_init(&c, g_fb, CIC_W, CIC_H);
-        if (scr_open(out, 302, 0, 0) != 0) {
-            out("bild: Bildschirm nicht verfuegbar");
-            scr_close();
-            return 5;
-        }
-        for (t = secs * 2; t > 0; t--) {
-            pattern(&c, (t + 1) / 2);
-            scr_present(&c);
-            usleep(500000);
+        if (!guarded_open(302)) return 7;
+        for (t = secs * 10; t > 0; t--) {
+            if (blocked()) { scr_close(); return 7; }
+            if (t % 10 == 0) {
+                pattern(&c, t / 10);
+                if (scr_present(&c)) { scr_close(); return 7; }
+            }
+            usleep(100000);
         }
         scr_close();
         out("bild ok");

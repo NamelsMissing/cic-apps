@@ -325,12 +325,22 @@ static int ck_layout(char *note, int n) {
 /* Regler suchen, Knopf fuer HmiMain stummschalten, Lese-Thread starten */
 static int ck_knob(char *note, int n) {
     hmi_scan_info si;
-    int i, rc, ccs, nc = hd_layout(&g_mem, g_base, &g_hd);
+    int i, rc, ccs, nc = hd_prepare(&g_mem, g_base, &g_hd);
+    if (!nc) { str_cpy(note, "Unknown data layout", n); return -1; }
     rc = hmi_scan(g_as.fd, &g_mem, &g_layout, g_ctrl, &g_nctrl, &si, nc ? &g_hd : 0);
-    if (nc) g_hd_n = hd_choose(&g_mem, &g_hd);
+    if (si.bad) g_hd.incomplete = 1;
+    g_hd_n = hd_choose(&g_mem, &g_hd);
     log_line("Fahrzeugdaten: %d Klassen bekannt, %d gefunden, %d verworfen", nc, g_hd_n, g_hd.rejected);
     log_line("Suche: %d Bereiche, %d nicht lesbar, %d Regler, %d ueberzaehlig", si.maps, si.bad, g_nctrl, si.more);
     if (rc != KC_OK) { str_cpy(note, kc_err(rc), n); return -1; }
+    {
+        static hd_frame initial;
+        hd_sample(&g_mem, &g_hd, &initial);
+        if (!g_hd_n || initial.reasons) {
+            str_cpy(note, TR("BMW hat Vorrang", "BMW takes priority"), n);
+            return -1;
+        }
+    }
     for (i = 0; i < g_nctrl; i++)
         log_line("Regler %d: Art %s obj 0x%08x von 0x%x an 0x%x", i, g_ctrl[i].kind == KC_CCS ? "CCS" : "EC", g_ctrl[i].obj, g_ctrl[i].from, g_ctrl[i].to);
     kv_set(&g_info, "hmi_known", TR("ja (Drehknopf gefunden)", "yes (controller found)"));
@@ -365,13 +375,17 @@ static int ck_data(char *note, int n) {
     return 1;
 }
 
-/* Werte aus HmiMain an die Apps geben. 1 = Rueckwaertsgang gerade eingelegt */
+/* Werte aus HmiMain an die Apps geben. 1 = BMW hat Vorrang oder Status unklar */
 static int feed(u32 now) {
-    static int rev = -1;
+    static hd_frame sample;
     hd_values v;
-    int r = 0;
-    if (!g_hd_n) return 0;
-    hd_read(&g_mem, &g_hd, &v);
+    if (!g_hd_n) return 1;
+    hd_sample(&g_mem, &g_hd, &sample);
+    if (sample.reasons) {
+        log_line("BMW priority: %u", sample.reasons);
+        return 1;
+    }
+    hd_decode(&sample, &v);
     vdata_inject(V_SPEED, v.speed_x10, (v.ok & HV_SPEED) != 0, now);
     vdata_inject(V_RPM, v.rpm, (v.ok & HV_RPM) != 0, now);
     vdata_inject(V_COOLANT, v.coolant * 10, (v.ok & HV_COOLANT) != 0, now);
@@ -382,13 +396,7 @@ static int feed(u32 now) {
     vdata_inject(V_RANGE, v.range_km, (v.ok & HV_RANGE) != 0, now);
     vdata_inject(V_ODO, v.odo_km, (v.ok & HV_ODO) != 0, now);
     vdata_inject(V_OUTSIDE, v.outside_x10, (v.ok & HV_OUTSIDE) != 0, now);
-    /* Gang, Licht, Tueren: Bedeutung der Zahlen erst nach dem Datentest bekannt */
-    if (v.ok & HV_REVERSE) {
-        r = rev >= 0 && rev != 2 && v.reverse == 2; /* 2 = eingelegt: VERMUTUNG aus CPDCController::onReverseGear */
-        if (rev != v.reverse) log_line("Rueckwaertsgang-Wert %d", v.reverse);
-        rev = v.reverse;
-    }
-    return r;
+    return 0;
 }
 
 /* Stick-Manifest mit INSTALLED.TXT vergleichen; warnt, wenn das installierte Programm fehlt */
